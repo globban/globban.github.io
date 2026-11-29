@@ -521,8 +521,8 @@
     .skin-swatch:hover { transform: scale(1.12); border-color: #fff; }
     .skin-swatch.active { border-color: #38bdf8; transform: scale(1.14); }
 
-    /* Keybinds & Peak Gen Modals */
-    #keybindsPanel, #peakGenPanel {
+    /* Keybinds, Peak Gen & Multiplayer Modals */
+    #keybindsPanel, #peakGenPanel, #mpPanel {
       position: fixed;
       inset: 0;
       z-index: 28;
@@ -534,7 +534,203 @@
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
     }
-    #keybindsPanel.open, #peakGenPanel.open { display: flex; }
+    #keybindsPanel.open, #peakGenPanel.open, #mpPanel.open { display: flex; }
+    .mp-input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      outline: none;
+    }
+    .mp-input:focus { border-color: #38bdf8; background: rgba(255, 255, 255, 0.12); }
+    .mp-join-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
+    .mp-status {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-align: center;
+      color: #38bdf8;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+    .mp-status.error {
+      color: #f87171;
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+    .mp-code-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .mp-code-val {
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 0.22em;
+      color: #fde047;
+    }
+    .mp-players {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+    .mp-player-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.06);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+    .mp-player-row strong { color: #fde047; font-variant-numeric: tabular-nums; }
+    #mpHud {
+      position: fixed;
+      top: max(62px, calc(env(safe-area-inset-top) + 46px));
+      right: max(18px, env(safe-area-inset-right));
+      z-index: 10;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 156px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: rgba(10, 20, 34, 0.42);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      pointer-events: none;
+    }
+    #mpHud.active { display: flex; }
+    .mp-hud-title {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #38bdf8;
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      padding-bottom: 3px;
+      margin-bottom: 2px;
+    }
+    .mp-hud-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.9);
+      font-variant-numeric: tabular-nums;
+    }
+    .mp-hud-row.me { color: #fde047; }
+
+    /* In-Game Chat (Top-Left, Open with T) */
+    #mpChatWrap {
+      position: fixed;
+      top: max(58px, calc(env(safe-area-inset-top) + 42px));
+      left: max(18px, env(safe-area-inset-left));
+      z-index: 15;
+      width: min(300px, 78vw);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      pointer-events: none;
+    }
+    #mpChatWrap.open { pointer-events: auto; }
+    #mpChatLog {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      max-height: 155px;
+      overflow-y: auto;
+    }
+    .mp-chat-msg {
+      padding: 4px 9px;
+      border-radius: 9px;
+      background: rgba(10, 20, 34, 0.56);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 11px;
+      line-height: 1.35;
+      color: #ffffff;
+      word-break: break-word;
+      transition: opacity 0.45s ease;
+    }
+    .mp-chat-msg.faded { opacity: 0; pointer-events: none; }
+    #mpChatWrap.open .mp-chat-msg.faded { opacity: 0.78; }
+    .mp-chat-msg b { color: #38bdf8; margin-right: 5px; }
+    .mp-chat-msg.me b { color: #fde047; }
+    .mp-chat-msg.sys { color: rgba(186, 230, 253, 0.92); font-style: italic; }
+    #mpChatInputRow {
+      display: none;
+      gap: 6px;
+      align-items: center;
+    }
+    #mpChatWrap.open #mpChatInputRow { display: flex; }
+    #mpChatInput {
+      flex: 1;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.65);
+      background: rgba(10, 20, 34, 0.86);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      outline: none;
+      user-select: text;
+    }
+    #mpChatInput::placeholder { color: rgba(255, 255, 255, 0.45); }
+    #camModeBanner {
+      position: fixed;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(10, 20, 34, 0.68);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #e0f2fe;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    #camModeBanner.active { display: flex; }
+    #camModeBanner b { color: #fde047; }
     .peakgen-box {
       width: min(460px, 95vw);
       max-height: 88vh;
@@ -658,38 +854,87 @@
       font-size: 10px;
     }
 
-    /* Minimal Mobile Touch Controls */
-    .mobile-controls {
-      position: fixed;
-      left: max(14px, env(safe-area-inset-left));
-      right: max(14px, env(safe-area-inset-right));
-      bottom: max(16px, env(safe-area-inset-bottom));
-      z-index: 12;
+    /* Mobile Portrait Rotate Prompt & Landscape Main Menu Fix */
+    #rotatePrompt {
       display: none;
-      justify-content: space-between;
-      align-items: flex-end;
-      pointer-events: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(250, 204, 21, 0.22);
+      border: 1px solid rgba(250, 204, 21, 0.65);
+      color: #fef08a;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      text-align: center;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
     }
-    .touch-cluster { display: flex; gap: 10px; pointer-events: auto; }
-    .touch-btn {
-      width: 56px;
-      height: 56px;
-      border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.26);
+    @media (pointer: coarse) and (orientation: portrait), (max-width: 540px) and (orientation: portrait) {
+      #rotatePrompt { display: inline-flex; }
+    }
+    /* Mobile Vertical Zoom Slider on Right Edge */
+    #mobileZoomWrap {
+      position: fixed;
+      right: max(10px, env(safe-area-inset-right));
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 14;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 6px;
+      border-radius: 999px;
       background: rgba(10, 20, 34, 0.36);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
-      color: #fff;
-      font-size: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      pointer-events: auto;
+    }
+    @media (pointer: coarse) {
+      #mobileZoomWrap { display: flex; }
+    }
+    #mobileZoomWrap span {
+      font-size: 9px;
       font-weight: 800;
-      display: grid;
-      place-items: center;
+      letter-spacing: 0.08em;
+      color: rgba(255, 255, 255, 0.72);
+    }
+    #mobileZoomSlider {
+      writing-mode: vertical-lr;
+      direction: rtl;
+      width: 22px;
+      height: 120px;
+      accent-color: #38bdf8;
       cursor: pointer;
     }
-    .touch-btn.active { background: rgba(255, 255, 255, 0.32); }
-    .touch-btn.action-btn { width: 60px; height: 60px; font-size: 10px; letter-spacing: 0.06em; }
-    @media (pointer: coarse), (max-width: 820px) {
-      .mobile-controls { display: flex; }
+    @media (max-height: 540px) {
+      #scenicMenu {
+        padding: max(12px, env(safe-area-inset-top)) 20px max(12px, env(safe-area-inset-bottom));
+        justify-content: center;
+        gap: 12px;
+      }
+      .menu-title { font-size: clamp(24px, 5.5vw, 42px); }
+      .menu-sub { margin-top: 3px; font-size: 10px; }
+      .menu-actions {
+        width: min(440px, 92vw);
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .menu-highscore {
+        grid-column: 1 / -1;
+        justify-self: center;
+        padding: 4px 14px;
+        font-size: 11px;
+      }
+      #playBtn { grid-column: 1 / -1; }
+      .menu-btn { padding: 10px 14px; font-size: 12px; }
+      .settings-box { max-height: 92dvh; overflow-y: auto; padding: 16px; gap: 11px; }
     }
   </style>
 </head>
@@ -713,6 +958,31 @@
 
   <div id="popupFeed" class="ui-hideable ingame-only"></div>
 
+  <!-- Live Multiplayer Room HUD -->
+  <div id="mpHud" class="ui-hideable ingame-only">
+    <div class="mp-hud-title">
+      <span id="mpHudRoom">ROOM ----</span>
+      <span id="mpHudCount">1P</span>
+    </div>
+    <div id="mpHudList"></div>
+  </div>
+
+  <!-- Top-Left In-Game Chat (Press T to chat) -->
+  <div id="mpChatWrap" class="ui-hideable ingame-only">
+    <div id="mpChatLog"></div>
+    <div id="mpChatInputRow">
+      <input id="mpChatInput" type="text" maxlength="120" placeholder="Type message... (Enter to send, Esc to close)" autocomplete="off" />
+    </div>
+  </div>
+  <div id="camModeBanner" class="ui-hideable"></div>
+
+  <!-- Mobile Right-Edge Zoom Slider -->
+  <div id="mobileZoomWrap" class="ui-hideable ingame-only">
+    <span>OUT</span>
+    <input id="mobileZoomSlider" type="range" min="0" max="2.6" step="0.02" value="1" aria-label="Camera zoom" />
+    <span>FPV</span>
+  </div>
+
   <!-- Crash / Wipeout Score Overlay -->
   <div id="crashOverlay">
     <div class="crash-card">
@@ -734,28 +1004,20 @@
     </div>
   </div>
 
-  <div class="mobile-controls ui-hideable ingame-only">
-    <div class="touch-cluster">
-      <button class="touch-btn" id="touchLeft" type="button" aria-label="Left">◀</button>
-      <button class="touch-btn" id="touchRight" type="button" aria-label="Right">▶</button>
-    </div>
-    <div class="touch-cluster">
-      <button class="touch-btn action-btn" id="touchFlip" type="button" aria-label="Flip">FLIP</button>
-      <button class="touch-btn action-btn" id="touchJump" type="button" aria-label="Jump">JUMP</button>
-    </div>
-  </div>
-
   <!-- Scenic Start Menu -->
   <div id="scenicMenu">
     <div class="menu-title-wrap">
       <div class="menu-title">POWDER PINBALL</div>
       <div class="menu-sub">Endless Alpine Free-Ski</div>
     </div>
+    <div id="rotatePrompt">↻ SWITCH TO LANDSCAPE MODE</div>
     <div class="menu-actions">
       <div class="menu-highscore" id="menuHighscore">HIGHSCORE <strong id="menuHighscoreVal">0</strong></div>
       <button class="menu-btn primary" id="playBtn" type="button">PLAY</button>
+      <button class="menu-btn secondary" id="menuMpBtn" type="button">MULTIPLAYER</button>
       <button class="menu-btn secondary" id="menuCustomBtn" type="button">CUSTOMIZE</button>
       <button class="menu-btn secondary" id="menuSettingsBtn" type="button">SETTINGS</button>
+      <button class="menu-btn secondary" id="menuFullscreenBtn" type="button">FULLSCREEN</button>
     </div>
   </div>
 
@@ -782,6 +1044,8 @@
         <button class="mini-btn" id="openKeybindsBtn" type="button">KEYBINDS</button>
         <button class="mini-btn" id="openPeakGenBtn" type="button">PEAK GEN</button>
         <button class="mini-btn" id="newSeedBtn" type="button">NEW PEAK</button>
+        <button class="mini-btn" id="settingsMpBtn" type="button">MULTIPLAYER</button>
+        <button class="mini-btn" id="settingsFreecamBtn" type="button">FREECAM (C)</button>
       </div>
       <div class="controls-mini" id="controlsHint">
         <b>A/D</b> Carve &amp; Spin · <b>Q/E</b> Cork · <b>W/S</b> Tuck/Flip<br>
@@ -807,6 +1071,14 @@
   <div id="peakGenPanel">
     <div class="peakgen-box">
       <div class="settings-title">PEAK GENERATION</div>
+      <div class="mp-status error" id="pgHostLockNotice" style="display:none;">LOCKED — ONLY ROOM HOST CAN CHANGE PEAK SETTINGS</div>
+      <div id="pgControlsWrap" style="display:flex;flex-direction:column;gap:12px;">
+
+      <div class="custom-section-title">Peak Type</div>
+      <div class="peakgen-toggles">
+        <button class="toggle-btn" id="pgTypeBackcountry" type="button">BACKCOUNTRY</button>
+        <button class="toggle-btn off" id="pgTypePark" type="button">TERRAIN PARK</button>
+      </div>
 
       <div class="custom-section-title">Features &amp; Obstacles</div>
       <div class="peakgen-toggles">
@@ -814,6 +1086,8 @@
         <button class="toggle-btn" id="pgToggleRocks" type="button">ROCKS: ON</button>
         <button class="toggle-btn" id="pgToggleJumps" type="button">JUMPS: ON</button>
         <button class="toggle-btn" id="pgToggleFlags" type="button">FLAGS: ON</button>
+        <button class="toggle-btn" id="pgToggleRails" type="button">RAILS: ON</button>
+        <button class="toggle-btn" id="pgToggleBoxes" type="button">BOXES: ON</button>
       </div>
       <button class="toggle-btn" id="pgToggleAlternating" type="button">ALTERNATING SPAWN: ON</button>
 
@@ -835,7 +1109,11 @@
         <input id="pgFlagRate" type="range" min="25" max="300" step="5" value="100" />
       </div>
 
-      <div class="custom-section-title">Slope &amp; Terrain Shaping</div>
+      <div class="custom-section-title">Slope &amp; Snow Shaping</div>
+      <div class="peakgen-slider-row">
+        <div class="setting-label"><span>Powder Amount</span><strong id="pgPowderAmountVal">100%</strong></div>
+        <input id="pgPowderAmount" type="range" min="0" max="200" step="5" value="100" />
+      </div>
       <div class="peakgen-slider-row">
         <div class="setting-label"><span>Slope Width</span><strong id="pgSlopeWidthVal">100%</strong></div>
         <input id="pgSlopeWidth" type="range" min="50" max="200" step="5" value="100" />
@@ -856,11 +1134,55 @@
         <div class="setting-label"><span>Jump Size</span><strong id="pgJumpSizeVal">100%</strong></div>
         <input id="pgJumpSize" type="range" min="60" max="180" step="5" value="100" />
       </div>
+      </div>
 
       <div class="setting-btn-row" style="margin-top:6px;">
         <button class="mini-btn" id="resetPeakGenBtn" type="button">RESET DEFAULTS</button>
         <button class="menu-btn primary" id="closePeakGenBtn" type="button" style="padding:10px;">DONE</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Multiplayer P2P Room Modal (PeerJS WebRTC) -->
+  <div id="mpPanel">
+    <div class="peakgen-box">
+      <div class="settings-title">MULTIPLAYER (P2P)</div>
+      <div class="mp-status" id="mpStatus">OFFLINE — HOST OR JOIN A ROOM</div>
+
+      <div class="setting-row">
+        <div class="setting-label"><span>Your Skier Name</span></div>
+        <input class="mp-input" id="mpNameInput" type="text" maxlength="14" placeholder="SKIER NAME" />
+      </div>
+
+      <div id="mpConnectControls" style="display:flex;flex-direction:column;gap:10px;">
+        <button class="menu-btn primary" id="mpHostBtn" type="button" style="padding:11px;">HOST NEW ROOM</button>
+        <div class="mp-join-row">
+          <input class="mp-input" id="mpJoinCodeInput" type="text" maxlength="6" placeholder="ROOM CODE (E.G. K7XP)" />
+          <button class="mini-btn" id="mpJoinBtn" type="button" style="padding:0 16px;">JOIN</button>
+        </div>
+      </div>
+
+      <div id="mpRoomControls" style="display:none;flex-direction:column;gap:10px;">
+        <div class="mp-code-box">
+          <div>
+            <div style="font-size:10px;opacity:0.6;letter-spacing:0.12em;">ROOM CODE</div>
+            <div class="mp-code-val" id="mpRoomCodeVal">----</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="mini-btn" id="mpCopyCodeBtn" type="button">COPY CODE</button>
+            <button class="mini-btn" id="mpCopyLinkBtn" type="button">COPY LINK</button>
+          </div>
+        </div>
+        <div class="custom-section-title">Skiers In Room</div>
+        <div class="mp-players" id="mpPlayerList"></div>
+        <div class="setting-btn-row">
+          <button class="mini-btn" id="mpTpBtn" type="button">TP TO FRIEND</button>
+          <button class="mini-btn" id="mpSpectateBtn" type="button">SPECTATE (V)</button>
+          <button class="mini-btn" id="mpLeaveBtn" type="button" style="grid-column: 1 / -1; border-color:rgba(239,68,68,0.5);color:#fca5a5;">LEAVE ROOM</button>
+        </div>
+      </div>
+
+      <button class="menu-btn secondary" id="closeMpBtn" type="button" style="padding:10px;margin-top:4px;">DONE</button>
     </div>
   </div>
 
@@ -976,6 +1298,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script>
     (function () {
       'use strict';
@@ -1065,15 +1388,19 @@
       syncHighScoreUI();
 
       const DEFAULT_PEAK_GEN = {
+        peakType: 'backcountry', // 'backcountry' | 'park'
         trees: true,
         rocks: true,
         jumps: true,
         flags: true,
+        rails: true,
+        boxes: true,
         alternatingSpawn: true,
         treeRate: 100,
         rockRate: 100,
         jumpRate: 100,
         flagRate: 100,
+        powderAmount: 100,
         slopeWidth: 100,
         steepness: 100,
         bumpiness: 100,
@@ -1086,6 +1413,15 @@
         if (savedPg && typeof savedPg === 'object') peakGen = { ...DEFAULT_PEAK_GEN, ...savedPg };
       } catch {}
       let peakGenOpen = false;
+      let mpOpen = false;
+      let chatOpen = false;
+      let freecamActive = false;
+      let spectateTargetId = null;
+      let mpRole = 'offline'; // 'offline' | 'host' | 'guest'
+      function getEffectivePowder() {
+        const base = peakGen.peakType === 'park' ? 0.32 : 1.0;
+        return base * ((peakGen.powderAmount ?? 100) / 100);
+      }
       let motionBlurEnabled = lsGet(BLUR_KEY) !== '0';
       blurBtn.textContent = motionBlurEnabled ? 'BLUR: ON' : 'BLUR: OFF';
       blurBtn.addEventListener('click', () => {
@@ -1106,9 +1442,10 @@
         { name: 'EXTREME', segX: 260, chunkSegZ: 168, shadowMap: 4096, dprCap: 3.0, flakes: 2600, particles: 650, bump: true,  texSize: 512, trackRadius: 0.68, normalInterval: 0.055 }
       ];
 
+      const isMobileDefault = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
       const savedQualityRaw = lsGet(QUALITY_KEY);
       const savedQualityNum = savedQualityRaw !== null ? parseInt(savedQualityRaw, 10) : NaN;
-      let qualityIdx = Number.isFinite(savedQualityNum) ? Math.max(0, Math.min(5, savedQualityNum)) : 3;
+      let qualityIdx = Number.isFinite(savedQualityNum) ? Math.max(0, Math.min(5, savedQualityNum)) : (isMobileDefault ? 0 : 3);
       qualitySlider.value = String(qualityIdx);
       qualityLabel.textContent = QUALITY_PRESETS[qualityIdx].name;
 
@@ -1118,8 +1455,46 @@
       let audioCtx = null;
       let carveGain = null;
       let carveFilter = null;
+      let grindGain = null;
+      let grindFilter = null;
+      let railBonkBuffer = null;
+      let railBonkLoading = false;
+      let trick3xBuffer = null;
+      let trick3xLoading = false;
       let muted = lsGet(MUTE_KEY) === '1';
       muteBtn.textContent = muted ? 'SFX: OFF' : 'SFX: ON';
+
+      function loadRailBonkAudio(ac) {
+        if (!ac) return;
+        if (!railBonkBuffer && !railBonkLoading) {
+          railBonkLoading = true;
+          fetch('./rail-bonk.mp3')
+            .then((r) => (r.ok ? r.arrayBuffer() : null))
+            .then((buf) => (buf ? ac.decodeAudioData(buf) : null))
+            .then((decoded) => { if (decoded) railBonkBuffer = decoded; })
+            .catch(() => {});
+        }
+        if (!trick3xBuffer && !trick3xLoading) {
+          trick3xLoading = true;
+          fetch('./3x.mp3')
+            .then((r) => (r.ok ? r.arrayBuffer() : null))
+            .then((buf) => (buf ? ac.decodeAudioData(buf) : null))
+            .then((decoded) => { if (decoded) trick3xBuffer = decoded; })
+            .catch(() => {});
+        }
+      }
+
+      function playTrick3xSfx() {
+        const ac = ensureAudio();
+        if (!ac || !trick3xBuffer) return false;
+        const src = ac.createBufferSource();
+        src.buffer = trick3xBuffer;
+        const gain = ac.createGain();
+        gain.gain.value = 0.78;
+        src.connect(gain).connect(ac.destination);
+        src.start(ac.currentTime);
+        return true;
+      }
 
       function ensureAudio() {
         if (muted) return null;
@@ -1145,10 +1520,106 @@
           carveGain.gain.value = 0.0001;
 
           noise.connect(carveFilter).connect(carveGain).connect(audioCtx.destination);
+
+          // Dedicated Rail / PVC Pipe / Box grinding audio channel
+          grindFilter = audioCtx.createBiquadFilter();
+          grindFilter.type = 'bandpass';
+          grindFilter.frequency.value = 1750;
+          grindFilter.Q.value = 2.8;
+
+          grindGain = audioCtx.createGain();
+          grindGain.gain.value = 0.0001;
+
+          noise.connect(grindFilter).connect(grindGain).connect(audioCtx.destination);
           noise.start();
+          loadRailBonkAudio(audioCtx);
         }
         if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        loadRailBonkAudio(audioCtx);
         return audioCtx;
+      }
+
+      // Rail landing SFX: uses custom rail-bonk.mp3 on rails (falls back to procedural bonk) + HDPE slap on boxes!
+      function playRailBonk(kind) {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const now = ac.currentTime;
+        if (kind !== 'box' && railBonkBuffer) {
+          const src = ac.createBufferSource();
+          src.buffer = railBonkBuffer;
+          src.playbackRate.value = (kind === 'pvc_pipe' ? 0.88 : 1.0) * (0.95 + Math.random() * 0.10);
+          const gain = ac.createGain();
+          gain.gain.value = 0.65;
+          src.connect(gain).connect(ac.destination);
+          src.start(now);
+          return;
+        }
+        if (kind === 'box') {
+          // Crisp HDPE plastic box slap / thump
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(165, now);
+          osc.frequency.exponentialRampToValueAtTime(68, now + 0.11);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+          osc.connect(gain).connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + 0.14);
+        } else if (kind === 'pvc_pipe') {
+          // Hollow resonant PVC pipe bonk!
+          [220, 540].forEach((f, i) => {
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, now);
+            osc.frequency.exponentialRampToValueAtTime(f * 0.72, now + 0.14);
+            gain.gain.setValueAtTime(i === 0 ? 0.22 : 0.10, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+            osc.connect(gain).connect(ac.destination);
+            osc.start(now);
+            osc.stop(now + 0.17);
+          });
+        } else {
+          // Steel rail metallic BONK / CLANG!
+          [320, 710, 1420].forEach((f, i) => {
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = i === 0 ? 'triangle' : 'sine';
+            osc.frequency.setValueAtTime(f, now);
+            osc.frequency.exponentialRampToValueAtTime(f * 0.94, now + 0.19);
+            gain.gain.setValueAtTime(i === 0 ? 0.18 : (i === 1 ? 0.12 : 0.06), now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + (i === 2 ? 0.12 : 0.21));
+            osc.connect(gain).connect(ac.destination);
+            osc.start(now);
+            osc.stop(now + 0.22);
+          });
+        }
+      }
+
+      function setGrindAudio(active, kind = 'rail', speed = 15) {
+        if (!grindGain || !grindFilter || !audioCtx) return;
+        if (!active || muted) {
+          grindGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.035);
+          return;
+        }
+        const spdRatio = Math.min(1.5, Math.max(0.3, speed / 22));
+        if (kind === 'box') {
+          // Slick plastic box glide swoosh
+          grindFilter.frequency.setTargetAtTime(640 + speed * 14, audioCtx.currentTime, 0.04);
+          grindFilter.Q.setTargetAtTime(1.15, audioCtx.currentTime, 0.04);
+          grindGain.gain.setTargetAtTime(0.075 * spdRatio, audioCtx.currentTime, 0.04);
+        } else if (kind === 'pvc_pipe') {
+          // Hollow PVC pipe slide
+          grindFilter.frequency.setTargetAtTime(940 + speed * 16, audioCtx.currentTime, 0.04);
+          grindFilter.Q.setTargetAtTime(1.9, audioCtx.currentTime, 0.04);
+          grindGain.gain.setTargetAtTime(0.08 * spdRatio, audioCtx.currentTime, 0.04);
+        } else {
+          // Bright metallic steel rail grind scrape
+          grindFilter.frequency.setTargetAtTime(1650 + speed * 26, audioCtx.currentTime, 0.04);
+          grindFilter.Q.setTargetAtTime(3.4, audioCtx.currentTime, 0.04);
+          grindGain.gain.setTargetAtTime(0.085 * spdRatio, audioCtx.currentTime, 0.04);
+        }
       }
 
       function playChime(f1, f2, f3) {
@@ -1193,6 +1664,7 @@
         if (muted && carveGain && audioCtx) {
           carveGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.05);
         }
+        if (muted) setGrindAudio(false);
       });
 
       function showPopup(text, tone = 'cyan') {
@@ -1515,14 +1987,192 @@
         };
       }
 
-      // Deterministic snow-sculpted kickers per chunk (baked directly into deformable snow mesh!)
+      // Deterministic snow-sculpted kickers & park features per chunk (baked directly into snow mesh!)
       const kickerCache = new Map();
+      const parkFeatureCache = new Map();
+
+      function getChunkParkFeatures(chunkIdx) {
+        if (chunkIdx < 0 || peakGen.peakType !== 'park') return [];
+        if (parkFeatureCache.has(chunkIdx)) return parkFeatureCache.get(chunkIdx);
+        const list = [];
+        const wantRails = peakGen.rails !== false;
+        const wantBoxes = peakGen.boxes !== false;
+        if (!wantRails && !wantBoxes) {
+          parkFeatureCache.set(chunkIdx, list);
+          return list;
+        }
+        const rand = makeChunkRand(chunkIdx + 77777);
+        const zStart = chunkIdx * CHUNK_LEN;
+        const widthScale = (peakGen.slopeWidth ?? 100) / 100;
+        const laneOffset = Math.min(MAP_W * 0.34, Math.max(7.5, 11.5 * widthScale));
+        const slots = [
+          { zBase: zStart + (chunkIdx === 0 ? 50 : 24), lane: -1 },
+          { zBase: zStart + 80, lane: 1 }
+        ];
+        const railColors = [0xfacc15, 0xef4444, 0x38bdf8, 0x22c55e, 0xf97316, 0xa855f7];
+        const railKinds = ['rail', 'pvc_pipe', 'rainbow', 'kick_rail', 'staircase', 's_rail', 'popper'];
+        const RAIL_SCALE = 1.75;
+        for (const slot of slots) {
+          if (slot.zBase < 38) continue;
+          const isRail = (wantRails && wantBoxes) ? (rand() < 0.74) : wantRails;
+          const kind = isRail ? railKinds[Math.floor(rand() * railKinds.length)] : 'box';
+          const vc = getValleyCenter(slot.zBase + 18);
+          const jitterX = (rand() - 0.5) * 4.5 * widthScale;
+          const x = Math.max(-(MAP_W / 2 - 14), Math.min(MAP_W / 2 - 14, vc + slot.lane * laneOffset + jitterX));
+          const col = kind === 'pvc_pipe' ? 0xf8fafc : railColors[Math.floor(rand() * railColors.length)];
+
+          if (kind === 'popper') {
+            // Popper Rail: 3-4 stepped rails one after another — your skier drops/jumps down at every step!
+            const stepCount = rand() < 0.5 ? 4 : 3;
+            const stepLen = (7.2 + rand() * 2.2) * RAIL_SCALE * 0.75; // ~9.5-12m per step (~35-45m total!)
+            const stepGap = 2.4;
+            const rampLen = 7.4;
+            const startTop = 2.65;
+            const dropPerStep = 0.62;
+            let curZ = slot.zBase + rampLen + 1.1;
+            for (let s = 0; s < stepCount; s++) {
+              const stepTop = Math.max(0.85, startTop - s * dropPerStep);
+              list.push({
+                kind: 'popper',
+                isRail: true,
+                stepIndex: s,
+                x,
+                zRampStart: s === 0 ? slot.zBase : 0,
+                zRampEnd: s === 0 ? slot.zBase + rampLen : 0,
+                rampLen: s === 0 ? rampLen : 0,
+                rampHeight: s === 0 ? startTop + 0.12 : 0,
+                rampHalfW: 3.2,
+                zStart: curZ,
+                zEnd: curZ + stepLen,
+                len: stepLen,
+                topOffset: stepTop,
+                halfW: 0.58 * RAIL_SCALE,
+                boxWidth: 0.24 * RAIL_SCALE,
+                sDir: 1,
+                color: col
+              });
+              curZ += stepLen + stepGap;
+            }
+            continue;
+          }
+
+          const isRideOn = (kind === 'box' || kind === 'kick_rail');
+          const baseLen = kind === 'box' ? (13 + rand() * 6)
+            : (kind === 'rainbow' || kind === 's_rail' || kind === 'staircase' ? (17 + rand() * 7) : (15 + rand() * 7));
+          const len = isRail ? baseLen * RAIL_SCALE : baseLen;
+          const rampLen = kind === 'kick_rail' ? 0 : (kind === 'box' ? 5.6 : 7.0);
+          const gap = isRideOn ? 0.15 : 1.15;
+          const zFeatureStart = slot.zBase + rampLen + gap;
+          const zFeatureEnd = zFeatureStart + len;
+          const topOffset = kind === 'kick_rail' ? 0.16 : (kind === 'box' ? 0.92 : 1.32);
+          list.push({
+            kind,
+            isRail,
+            x,
+            zRampStart: slot.zBase,
+            zRampEnd: slot.zBase + rampLen,
+            rampLen,
+            rampHeight: kind === 'kick_rail' ? 0 : (kind === 'box' ? topOffset : topOffset + 0.18),
+            rampHalfW: kind === 'box' ? 3.0 : 3.2,
+            zStart: zFeatureStart,
+            zEnd: zFeatureEnd,
+            len,
+            topOffset,
+            halfW: kind === 'box' ? 1.45 : (kind === 'pvc_pipe' ? 0.65 * RAIL_SCALE : 0.56 * RAIL_SCALE),
+            boxWidth: kind === 'box' ? 2.35 : (kind === 'pvc_pipe' ? 0.44 * RAIL_SCALE : 0.24 * RAIL_SCALE),
+            sDir: rand() < 0.5 ? 1 : -1,
+            color: col
+          });
+        }
+        parkFeatureCache.set(chunkIdx, list);
+        return list;
+      }
+
+      function getParkFeatureCenterX(f, z) {
+        const t = Math.max(0, Math.min(1, (z - f.zStart) / Math.max(0.1, f.len)));
+        if (f.kind === 's_rail') {
+          return f.x + Math.sin(t * Math.PI * 2) * 3.1 * (f.sDir || 1);
+        }
+        return f.x;
+      }
+
+      function getParkFeatureExtraY(f, t) {
+        if (f.kind === 'rainbow') {
+          return Math.sin(t * Math.PI) * 3.8;
+        }
+        if (f.kind === 'kick_rail') {
+          // Rises straight out of the snow like a giant cannon / jump rail!
+          return Math.pow(t, 1.35) * 4.8;
+        }
+        if (f.kind === 'staircase') {
+          // 4 flat-down stair kinks
+          const steps = 4;
+          const s = t * steps;
+          const i = Math.min(steps - 1, Math.floor(s));
+          const lt = s - i;
+          const dropPerStep = 0.85;
+          const flatPart = lt < 0.58 ? 0 : ((lt - 0.58) / 0.42);
+          return (steps - 1) * dropPerStep * 0.55 - (i + flatPart) * dropPerStep * 0.55;
+        }
+        return 0;
+      }
+
       function getChunkKickers(chunkIdx) {
         if (chunkIdx < 0 || !peakGen.jumps) return [];
         if (kickerCache.has(chunkIdx)) return kickerCache.get(chunkIdx);
         const rand = makeChunkRand(chunkIdx + 50000);
         const zStart = chunkIdx * CHUNK_LEN;
         const list = [];
+        const widthScale = (peakGen.slopeWidth ?? 100) / 100;
+        const sizeMult = (peakGen.jumpSize ?? 100) / 100;
+
+        if (peakGen.peakType === 'park') {
+          // Terrain Park: clean groomed park kickers + GIANT hill-with-kick tabletops
+          const rate = (peakGen.jumpRate ?? 100) / 100;
+          const baseCount = rand() < 0.55 ? 2 : 1;
+          const expected = baseCount * rate;
+          const count = Math.min(5, Math.floor(expected) + (rand() < (expected - Math.floor(expected)) ? 1 : 0));
+          const parkFeats = getChunkParkFeatures(chunkIdx);
+          for (let i = 0; i < count; i++) {
+            const kz = zStart + 34 + (i / Math.max(1, count)) * (CHUNK_LEN - 54) + (rand() - 0.5) * 14;
+            if (chunkIdx === 0 && kz < 50) continue;
+            const vc = getValleyCenter(kz);
+            const isGiant = (i === 0 && (chunkIdx % 2 === 0 || rand() < 0.55));
+            const laneShift = (rand() - 0.5) * Math.min(MAP_W * 0.3, 14 * widthScale);
+            let kx = Math.max(-(MAP_W / 2 - 14), Math.min(MAP_W / 2 - 14, vc + laneShift));
+            if (parkFeats.some(f => Math.abs(f.x - kx) < 7.5 && kz > f.zRampStart - 16 && kz < f.zEnd + 18)) {
+              kx = vc;
+            }
+            if (isGiant) {
+              const sizeScale = (1.35 + rand() * 0.45) * sizeMult;
+              list.push({
+                kind: 'mega_tabletop',
+                x: kx,
+                z: kz,
+                sizeScale,
+                halfW: 7.4 * (0.85 + 0.15 * sizeMult),
+                len: 21.0 * (0.85 + 0.15 * sizeMult),
+                tableLen: 11.5 * (0.85 + 0.15 * sizeMult),
+                landingLen: 18.0 * (0.85 + 0.15 * sizeMult),
+                height: 7.4 * sizeScale
+              });
+            } else {
+              const sizeScale = (0.95 + rand() * 0.45) * sizeMult;
+              list.push({
+                kind: 'park_kicker',
+                x: kx,
+                z: kz,
+                sizeScale,
+                halfW: 5.8 * (0.85 + 0.15 * sizeMult),
+                len: 13.5 * (0.82 + 0.2 * sizeMult),
+                height: 4.9 * sizeScale
+              });
+            }
+          }
+          kickerCache.set(chunkIdx, list);
+          return list;
+        }
+
         const baseCount = rand() < 0.5 ? 2 : 1;
         const rate = (peakGen.jumpRate ?? 100) / 100;
         let count = baseCount;
@@ -1531,30 +2181,29 @@
           const expected = (peakGen.alternatingSpawn ? baseCount : 1.5) * rate * wave;
           count = Math.min(8, Math.floor(expected) + (rand() < (expected - Math.floor(expected)) ? 1 : 0));
         }
-        const widthScale = (peakGen.slopeWidth ?? 100) / 100;
         const spreadX = Math.min(MAP_W * 0.42, 20 * widthScale);
-        const sizeMult = (peakGen.jumpSize ?? 100) / 100;
         for (let i = 0; i < count; i++) {
           const kz = zStart + 26 + rand() * (CHUNK_LEN - 48);
           if (chunkIdx === 0 && kz < 46) continue;
           const vc = getValleyCenter(kz);
           const kx = Math.max(-(MAP_W / 2 - 10), Math.min(MAP_W / 2 - 10, vc + (rand() - 0.5) * spreadX));
-          // Random kicker sizes: small rollers (0.58x) -> medium (1.0x) -> mega booters (1.55x), scaled by Jump Size
           const sizeScale = (0.58 + rand() * 0.97) * sizeMult;
           list.push({
+            kind: 'kicker',
             x: kx,
             z: kz,
             sizeScale,
             halfW: 4.6 * (0.78 + 0.25 * sizeScale),
-            len: 11.8 * (0.74 + 0.28 * sizeScale),
-            height: 2.85 * sizeScale
+            len: 11.2 * (0.74 + 0.28 * sizeScale),
+            height: 4.4 * sizeScale
           });
         }
         kickerCache.set(chunkIdx, list);
         return list;
       }
 
-      function kickerBoostAt(x, z) {
+      // Sculpted jumps/tabletops ONLY (used so rails/boxes placed over a jump sit ON TOP of it!)
+      function kickerBoostOnlyAt(x, z) {
         let boost = 0;
         const ci = Math.floor(z / CHUNK_LEN);
         for (let d = -1; d <= 1; d++) {
@@ -1562,27 +2211,86 @@
           for (const k of list) {
             const dx = Math.abs(x - k.x);
             if (dx >= k.halfW) continue;
-            const dz = z - (k.z - k.len * 0.5); // 0 at ramp start, k.len at lip
-            if (dz < 0 || dz > k.len + 2.2) continue;
-            const sideFalloff = Math.cos((dx / k.halfW) * (Math.PI * 0.5));
-            let profile = 0;
-            if (dz <= k.len) {
-              const t = dz / k.len;
-              profile = Math.pow(t, 1.55);
+            const dz = z - (k.z - k.len * 0.5);
+            if (k.kind === 'mega_tabletop') {
+              const totalSpan = k.len + k.tableLen + k.landingLen;
+              if (dz < 0 || dz > totalSpan) continue;
+              const nx = dx / k.halfW;
+              const sideFalloff = nx < 0.74 ? 1.0 : Math.cos(((nx - 0.74) / 0.26) * (Math.PI * 0.5));
+              let profile = 0;
+              if (dz <= k.len) {
+                const t = dz / k.len;
+                const hillCurve = Math.sin(t * Math.PI * 0.5) * 0.64;
+                const kickT = Math.max(0, (t - 0.58) / 0.42);
+                const topKick = Math.pow(kickT, 2.0) * 0.46;
+                profile = hillCurve + topKick;
+              } else if (dz <= k.len + k.tableLen) {
+                const td = (dz - k.len) / k.tableLen;
+                profile = 0.66 * (1 - td * 0.12);
+              } else {
+                const ld = (dz - k.len - k.tableLen) / k.landingLen;
+                profile = 0.58 * Math.cos(ld * Math.PI * 0.5);
+              }
+              const b = k.height * sideFalloff * profile;
+              if (b > boost) boost = b;
             } else {
-              // Steep crisp drop behind the lip
-              const backT = (dz - k.len) / 2.2;
+              if (dz < 0 || dz > k.len + 2.2) continue;
+              const nx = dx / k.halfW;
+              const sideFalloff = k.kind === 'park_kicker'
+                ? (nx < 0.70 ? 1.0 : Math.cos(((nx - 0.70) / 0.30) * (Math.PI * 0.5)))
+                : Math.cos(nx * (Math.PI * 0.5));
+              let profile = 0;
+              if (dz <= k.len) {
+                const t = dz / k.len;
+                profile = Math.pow(t, k.kind === 'park_kicker' ? 2.05 : 1.95);
+              } else {
+                const backT = (dz - k.len) / 2.2;
+                profile = Math.max(0, 1 - backT * backT);
+              }
+              const b = k.height * sideFalloff * profile;
+              if (b > boost) boost = b;
+            }
+          }
+        }
+        return boost;
+      }
+
+      // Groomed snow approach ramps leading onto park rails & boxes
+      function parkRampBoostAt(x, z) {
+        if (peakGen.peakType !== 'park') return 0;
+        let boost = 0;
+        const ci = Math.floor(z / CHUNK_LEN);
+        for (let d = -1; d <= 1; d++) {
+          const feats = getChunkParkFeatures(ci + d);
+          for (const f of feats) {
+            if (f.rampLen <= 0 || f.rampHeight <= 0) continue;
+            const dx = Math.abs(x - f.x);
+            if (dx >= f.rampHalfW) continue;
+            const dz = z - f.zRampStart;
+            if (dz < 0 || dz > f.rampLen + 1.0) continue;
+            const nx = dx / f.rampHalfW;
+            const sideFalloff = nx < 0.70 ? 1.0 : Math.cos(((nx - 0.70) / 0.30) * (Math.PI * 0.5));
+            let profile = 0;
+            if (dz <= f.rampLen) {
+              const t = dz / f.rampLen;
+              profile = Math.pow(t, f.kind === 'box' ? 1.4 : 1.85);
+            } else {
+              const backT = (dz - f.rampLen) / 1.0;
               profile = Math.max(0, 1 - backT * backT);
             }
-            const b = k.height * sideFalloff * profile;
+            const b = f.rampHeight * sideFalloff * profile;
             if (b > boost) boost = b;
           }
         }
         return boost;
       }
 
-      // Continuous infinite downhill heightfield (includes snow-sculpted kickers!)
-      function baseMountainHeight(x, z) {
+      function kickerBoostAt(x, z) {
+        return Math.max(kickerBoostOnlyAt(x, z), parkRampBoostAt(x, z));
+      }
+
+      // Raw terrain height without park kickers/ramps
+      function baseSlopeHeightNoKickers(x, z) {
         const steepScale = (peakGen.steepness ?? 100) / 100;
         const widthScale = (peakGen.slopeWidth ?? 100) / 100;
         const bumpScale = (peakGen.bumpiness ?? 100) / 100;
@@ -1593,12 +2301,153 @@
         const edgeRatio = Math.max(0, (Math.abs(distFromCenter) - effCanyonW) / (48 * Math.max(0.65, widthScale)));
         y += edgeRatio * edgeRatio * mGen.wallSteep;
 
-        y += Math.sin(x * mGen.mFreqX1 + z * mGen.mFreqZ1 + mGen.mPhase1) * mGen.mAmp1 * bumpScale;
-        y += Math.cos(x * mGen.mFreqX2 - z * mGen.mFreqZ2 + mGen.mPhase2) * mGen.mAmp2 * bumpScale;
-        y += Math.sin(z * mGen.rollerFreq + mGen.rollerPhase) * mGen.rollerAmp * bumpScale;
-        y += Math.sin(x * 0.25 + z * 0.2 + mGen.mPhase1) * 0.14 * bumpScale;
-        y += kickerBoostAt(x, z);
+        let localBump = bumpScale;
+        if (peakGen.peakType === 'park') {
+          const pisteHalfW = Math.max(18, effCanyonW * 0.92);
+          const edgeT = Math.max(0, Math.min(1, (Math.abs(distFromCenter) - pisteHalfW * 0.8) / 10));
+          const smoothT = edgeT * edgeT * (3 - 2 * edgeT);
+          localBump *= (0.14 + 0.86 * smoothT);
+        }
+
+        y += Math.sin(x * mGen.mFreqX1 + z * mGen.mFreqZ1 + mGen.mPhase1) * mGen.mAmp1 * localBump;
+        y += Math.cos(x * mGen.mFreqX2 - z * mGen.mFreqZ2 + mGen.mPhase2) * mGen.mAmp2 * localBump;
+        y += Math.sin(z * mGen.rollerFreq + mGen.rollerPhase) * mGen.rollerAmp * localBump;
+        y += Math.sin(x * 0.25 + z * 0.2 + mGen.mPhase1) * 0.14 * localBump;
         return y;
+      }
+
+      // Terrain INCLUDING jumps/tabletops (excluding rail approach ramps) — rails/boxes sit ON TOP of jumps!
+      function baseTerrainWithKickersOnly(x, z) {
+        return baseSlopeHeightNoKickers(x, z) + kickerBoostOnlyAt(x, z);
+      }
+
+      // Continuous infinite downhill heightfield (includes snow-sculpted kickers & park ramps!)
+      function baseMountainHeight(x, z) {
+        return baseSlopeHeightNoKickers(x, z) + kickerBoostAt(x, z);
+      }
+
+      function getParkFeatureTopY(f, z) {
+        const t = Math.max(0, Math.min(1, (z - f.zStart) / Math.max(0.1, f.len)));
+        const fx = getParkFeatureCenterX(f, z);
+        const yStart = baseTerrainWithKickersOnly(getParkFeatureCenterX(f, f.zStart), f.zStart);
+        const yEnd = baseTerrainWithKickersOnly(getParkFeatureCenterX(f, f.zEnd), f.zEnd);
+        const linearGround = yStart + (yEnd - yStart) * t;
+        const actualGround = baseTerrainWithKickersOnly(fx, z);
+        // Never sink inside a jump or bump — always sit cleanly ON TOP of terrain/jumps!
+        const supportY = Math.max(linearGround, actualGround);
+        return supportY + f.topOffset + getParkFeatureExtraY(f, t);
+      }
+
+      // Full-ski footprint hitbox: land ANYWHERE along either ski on a rail or box!
+      function findParkFeatureUnderSkis(x, y, z, heading, airQuat, vy) {
+        if (peakGen.peakType !== 'park' || vy > 6.5) return null;
+        _vLocalFwd.copy(_vFwd).applyQuaternion(airQuat);
+        const localSkiYaw = Math.atan2(_vLocalFwd.x, _vLocalFwd.z);
+        const skiWorldAngle = heading + localSkiYaw;
+        const sfx = Math.sin(skiWorldAngle), sfz = Math.cos(skiWorldAngle);
+        const srx = Math.cos(skiWorldAngle), srz = -Math.sin(skiWorldAngle);
+
+        const sampleOffsets = [
+          [0, 0],
+          [sfx * 1.25, sfz * 1.25],
+          [-sfx * 1.25, -sfz * 1.25],
+          [sfx * 0.62 + srx * 0.28, sfz * 0.62 + srz * 0.28],
+          [sfx * 0.62 - srx * 0.28, sfz * 0.62 - srz * 0.28],
+          [-sfx * 0.62 + srx * 0.28, -sfz * 0.62 + srz * 0.28],
+          [-sfx * 0.62 - srx * 0.28, -sfz * 0.62 - srz * 0.28]
+        ];
+
+        const ci = Math.floor(z / CHUNK_LEN);
+        for (let d = -1; d <= 1; d++) {
+          const feats = getChunkParkFeatures(ci + d);
+          for (const f of feats) {
+            if (z < f.zStart - 1.8 || z > f.zEnd + 1.8) continue;
+            for (const [ox, oz] of sampleOffsets) {
+              const px = x + ox, pz = z + oz;
+              if (pz < f.zStart - 0.35 || pz > f.zEnd + 0.35) continue;
+              const cx = getParkFeatureCenterX(f, pz);
+              if (Math.abs(px - cx) <= f.halfW + 0.24) {
+                const topY = getParkFeatureTopY(f, pz);
+                if (y >= topY - 0.55 && y <= topY + 0.92) {
+                  return { feat: f, topY };
+                }
+              }
+            }
+          }
+        }
+        return null;
+      }
+
+      // Under-rail/box collision: side impact = CRASH, front/back approach = AUTO-JUMP ON!
+      function checkUnderParkFeature(prevX, prevZ, x, y, z, vx, vz, heading, airQuat) {
+        if (peakGen.peakType !== 'park') return null;
+        _vLocalFwd.copy(_vFwd).applyQuaternion(airQuat);
+        const localSkiYaw = Math.atan2(_vLocalFwd.x, _vLocalFwd.z);
+        const skiWorldAngle = heading + localSkiYaw;
+        const sfx = Math.sin(skiWorldAngle), sfz = Math.cos(skiWorldAngle);
+        const pts = [
+          [x, z],
+          [x + sfx * 1.15, z + sfz * 1.15],
+          [x - sfx * 1.15, z - sfz * 1.15]
+        ];
+        const ci = Math.floor(z / CHUNK_LEN);
+        for (let d = -1; d <= 1; d++) {
+          const feats = getChunkParkFeatures(ci + d);
+          for (const f of feats) {
+            if (z < f.zStart - 1.6 || z > f.zEnd + 1.6) continue;
+            for (const [px, pz] of pts) {
+              if (pz < f.zStart - 0.25 || pz > f.zEnd + 0.25) continue;
+              const cx = getParkFeatureCenterX(f, pz);
+              const hitW = f.kind === 'box' ? (f.boxWidth * 0.5 + 0.18) : (f.halfW * 0.85);
+              if (Math.abs(px - cx) <= hitW) {
+                const topY = getParkFeatureTopY(f, pz);
+                const groundY = baseTerrainWithKickersOnly(cx, pz);
+                // Skis are underneath the top deck of the rail/box!
+                if (y < topY - 0.36 && y > groundY - 0.4) {
+                  const prevCx = getParkFeatureCenterX(f, Math.max(f.zStart, Math.min(f.zEnd, prevZ)));
+                  const nearEnd = (prevZ <= f.zStart + 1.45 || prevZ >= f.zEnd - 1.45);
+                  const movingAlong = Math.abs(vz) >= Math.abs(vx) * 0.85;
+                  const cameFromSide = !nearEnd && Math.abs(prevX - prevCx) > hitW * 0.72;
+                  if (cameFromSide || (!nearEnd && !movingAlong)) {
+                    return { action: 'crash', feat: f, topY };
+                  }
+                  return { action: 'auto_jump', feat: f, topY };
+                }
+              }
+            }
+          }
+        }
+        return null;
+      }
+
+      function findParkRampAt(x, z) {
+        if (peakGen.peakType !== 'park') return null;
+        const ci = Math.floor(z / CHUNK_LEN);
+        for (let d = -1; d <= 1; d++) {
+          const feats = getChunkParkFeatures(ci + d);
+          for (const f of feats) {
+            if (f.rampLen <= 0) continue;
+            if (Math.abs(x - f.x) <= f.rampHalfW + 0.2 && z >= f.zRampStart && z <= f.zRampEnd) {
+              return f;
+            }
+          }
+        }
+        return null;
+      }
+
+      function findCrossedParkRamp(x, prevZ, curZ) {
+        if (peakGen.peakType !== 'park' || curZ <= prevZ) return null;
+        const ci = Math.floor(curZ / CHUNK_LEN);
+        for (let d = -1; d <= 1; d++) {
+          const feats = getChunkParkFeatures(ci + d);
+          for (const f of feats) {
+            if (f.rampLen <= 0) continue;
+            if (Math.abs(x - f.x) <= f.rampHalfW + 0.3 && prevZ <= f.zRampEnd && curZ >= f.zRampEnd) {
+              return f;
+            }
+          }
+        }
+        return null;
       }
 
       // Shared prop materials
@@ -1611,6 +2460,141 @@
       const redFlagMat = new THREE.MeshStandardMaterial({ color: 0xef4444, flatShading: true });
       const blueFlagMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, flatShading: true });
       const poleMat = new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true });
+      const railPostMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, flatShading: true, metalness: 0.55, roughness: 0.4 });
+      const boxDeckMat = new THREE.MeshStandardMaterial({ color: 0xf0f9ff, flatShading: true, roughness: 0.2, metalness: 0.1 });
+      const boxCopingMat = new THREE.MeshStandardMaterial({ color: 0x334155, flatShading: true, metalness: 0.65, roughness: 0.3 });
+      const parkPoleDarkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, flatShading: true });
+
+      const pvcMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, flatShading: false, roughness: 0.16, metalness: 0.04 });
+      const pvcCollarMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, flatShading: true, roughness: 0.35 });
+      const stairConcreteMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, flatShading: true, roughness: 0.85 });
+      const rainbowMats = [0xef4444, 0xf97316, 0xfacc15, 0x22c55e, 0x38bdf8, 0xa855f7].map(
+        c => new THREE.MeshStandardMaterial({ color: c, flatShading: true, metalness: 0.3, roughness: 0.35 })
+      );
+
+      function buildParkFeatureMesh(f) {
+        const g = new THREE.Group();
+        const paintMat = f.kind === 'pvc_pipe'
+          ? pvcMat
+          : new THREE.MeshStandardMaterial({ color: f.color, flatShading: true, metalness: 0.35, roughness: 0.32 });
+
+        if (f.kind === 'box') {
+          // Segmented box so it follows jumps/terrain cleanly without burying
+          const segs = 6;
+          for (let i = 0; i < segs; i++) {
+            const z0 = f.zStart + (i / segs) * f.len;
+            const z1 = f.zStart + ((i + 1) / segs) * f.len;
+            const y0 = getParkFeatureTopY(f, z0);
+            const y1 = getParkFeatureTopY(f, z1);
+            const midZ = (z0 + z1) * 0.5;
+            const midY = (y0 + y1) * 0.5;
+            const segLen = Math.hypot(z1 - z0, y1 - y0) + 0.08;
+            const pitch = -Math.atan2(y1 - y0, z1 - z0);
+
+            const boxGroup = new THREE.Group();
+            boxGroup.position.set(f.x, midY, midZ);
+            boxGroup.rotation.x = pitch;
+
+            const deck = new THREE.Mesh(new THREE.BoxGeometry(f.boxWidth, 0.14, segLen), boxDeckMat);
+            deck.position.y = -0.07;
+            deck.receiveShadow = true;
+            deck.castShadow = true;
+            boxGroup.add(deck);
+
+            const bodyH = f.topOffset + 0.7;
+            const body = new THREE.Mesh(new THREE.BoxGeometry(f.boxWidth - 0.12, bodyH, segLen - 0.04), paintMat);
+            body.position.y = -0.14 - bodyH * 0.5;
+            body.castShadow = true;
+            boxGroup.add(body);
+
+            [-f.boxWidth * 0.5, f.boxWidth * 0.5].forEach((ox) => {
+              const cope = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, segLen, 6), boxCopingMat);
+              cope.rotation.x = Math.PI / 2;
+              cope.position.set(ox, -0.05, 0);
+              boxGroup.add(cope);
+            });
+            g.add(boxGroup);
+          }
+        } else {
+          // Curved / segmented rail builder supporting ALL 1.75x scaled rail variations:
+          // rail, pvc_pipe, rainbow, kick_rail, staircase, s_rail, popper
+          const segs = (f.kind === 'rainbow' || f.kind === 's_rail') ? 22 : (f.kind === 'staircase' ? 16 : 10);
+          const radius = f.kind === 'pvc_pipe' ? 0.40 : 0.23; // 1.75x bigger!
+          const radialSegs = f.kind === 'pvc_pipe' ? 12 : 8;
+          const upVec = new THREE.Vector3(0, 1, 0);
+          const p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), dir = new THREE.Vector3(), mid = new THREE.Vector3();
+
+          for (let i = 0; i < segs; i++) {
+            const z0 = f.zStart + (i / segs) * f.len;
+            const z1 = f.zStart + ((i + 1) / segs) * f.len;
+            p0.set(getParkFeatureCenterX(f, z0), getParkFeatureTopY(f, z0) - radius * 0.65, z0);
+            p1.set(getParkFeatureCenterX(f, z1), getParkFeatureTopY(f, z1) - radius * 0.65, z1);
+            dir.subVectors(p1, p0);
+            const segLen = dir.length() + 0.08;
+            mid.addVectors(p0, p1).multiplyScalar(0.5);
+
+            const segMat = f.kind === 'rainbow'
+              ? rainbowMats[Math.floor((i / segs) * rainbowMats.length) % rainbowMats.length]
+              : paintMat;
+            const bar = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, segLen, radialSegs), segMat);
+            bar.position.copy(mid);
+            bar.quaternion.setFromUnitVectors(upVec, dir.normalize());
+            bar.castShadow = true;
+            g.add(bar);
+
+            // PVC pipe blue joint collars every 2 segments
+            if (f.kind === 'pvc_pipe' && i > 0 && i % 2 === 0) {
+              const collar = new THREE.Mesh(new THREE.CylinderGeometry(radius + 0.05, radius + 0.05, 0.38, 10), pvcCollarMat);
+              collar.position.copy(p0);
+              collar.quaternion.copy(bar.quaternion);
+              g.add(collar);
+            }
+          }
+
+          // Stanchion legs planted cleanly down to terrain/jump surface (1.75x thicker!)
+          const legCount = Math.max(3, Math.round(f.len / 5.5));
+          for (let i = 0; i < legCount; i++) {
+            const t = legCount === 1 ? 0.5 : i / (legCount - 1);
+            if (f.kind === 'kick_rail' && t < 0.15) continue;
+            const lz = f.zStart + 0.5 + t * (f.len - 1.0);
+            const lx = getParkFeatureCenterX(f, lz);
+            const topY = getParkFeatureTopY(f, lz) - radius;
+            const groundY = baseTerrainWithKickersOnly(lx, lz) - 0.5;
+            const legH = Math.max(0.45, topY - groundY);
+            const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, legH, 6), railPostMat);
+            leg.position.set(lx, groundY + legH * 0.5, lz);
+            leg.castShadow = true;
+            g.add(leg);
+          }
+
+          // Visible stair blocks underneath staircase rails!
+          if (f.kind === 'staircase') {
+            const stepCount = 12;
+            for (let s = 0; s < stepCount; s++) {
+              const st = (s + 0.5) / stepCount;
+              const sz = f.zStart + st * f.len;
+              const sx = getParkFeatureCenterX(f, sz);
+              const gy = baseTerrainWithKickersOnly(sx, sz);
+              const stepBox = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.9, (f.len / stepCount) + 0.12), stairConcreteMat);
+              stepBox.position.set(sx, gy + 0.15, sz);
+              stepBox.receiveShadow = true;
+              g.add(stepBox);
+            }
+          }
+        }
+
+        // Small orange approach markers at front of groomed ramp (if feature has an approach ramp)
+        if (f.rampLen > 0) {
+          [-f.rampHalfW + 0.25, f.rampHalfW - 0.25].forEach((ox) => {
+            const mx = f.x + ox;
+            const my = baseMountainHeight(mx, f.zRampEnd);
+            const mk = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.35, 5), kickerStripeMat);
+            mk.position.set(mx, my + 0.62, f.zRampEnd);
+            g.add(mk);
+          });
+        }
+        return g;
+      }
 
       const colFresh = new THREE.Color(0xf9fcff);
       const colShade = new THREE.Color(0xe0edf9);
@@ -1726,6 +2710,7 @@
       }
 
       const chunks = new Map(); // chunkIdx -> chunk object
+      const snowTrailCache = new Map(); // chunkIdx -> Float32Array(sDepth) persisted until peak settings change!
 
       function createChunk(chunkIdx) {
         const preset = QUALITY_PRESETS[qualityIdx];
@@ -1754,10 +2739,16 @@
 
           const valleyCenter = getValleyCenter(vz);
           const sideDist = Math.abs(vx - valleyCenter);
-          const rockStart = 58 * Math.max(0.6, (peakGen.slopeWidth ?? 100) / 100);
+          const widthScaleV = (peakGen.slopeWidth ?? 100) / 100;
+          const rockStart = 58 * Math.max(0.6, widthScaleV);
+          const pisteHalfWV = Math.max(18, mGen.canyonW * widthScaleV * 0.92);
           if (sideDist > rockStart) {
             const rockT = Math.min(1, (sideDist - rockStart) / 26);
             tmpCol.copy(colShade).lerp(colRock, rockT);
+          } else if (peakGen.peakType === 'park' && sideDist < pisteHalfWV) {
+            // Subtle crisp groomed corduroy lines on the Terrain Park piste
+            const corduroy = ((Math.sin((vx - valleyCenter) * 2.4) + 1) * 0.5) * 0.14;
+            tmpCol.copy(colFresh).lerp(colShade, 0.06 + corduroy);
           } else {
             const jitter = ((Math.sin(vx * 1.7 + vz * 1.3) + 1) * 0.5) * 0.3;
             tmpCol.copy(colFresh).lerp(colShade, jitter);
@@ -1768,6 +2759,23 @@
           colArr[i * 3] = tmpCol.r;
           colArr[i * 3 + 1] = tmpCol.g;
           colArr[i * 3 + 2] = tmpCol.b;
+        }
+        let restoredTracks = false;
+        const savedDepth = snowTrailCache.get(chunkIdx);
+        if (savedDepth && savedDepth.length === vCount) {
+          sDepth.set(savedDepth);
+          for (let i = 0; i < vCount; i++) {
+            const d = sDepth[i];
+            if (d > 0.001) {
+              pos.setY(i, baseH[i] - d);
+              const tint = Math.min(1, d / 0.56);
+              const br = baseC[i * 3], bg = baseC[i * 3 + 1], bb = baseC[i * 3 + 2];
+              colArr[i * 3] = br + (colSunk.r - br) * tint;
+              colArr[i * 3 + 1] = bg + (colSunk.g - bg) * tint;
+              colArr[i * 3 + 2] = bb + (colSunk.b - bb) * tint;
+              restoredTracks = true;
+            }
+          }
         }
         geo.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
         pos.needsUpdate = true;
@@ -1829,24 +2837,44 @@
           const sculptedKickers = getChunkKickers(chunkIdx);
           for (const k of sculptedKickers) {
             const lipZ = k.z + k.len * 0.5;
+            const markerH = k.kind === 'mega_tabletop' ? 3.0 : 1.9;
             [-k.halfW + 0.3, k.halfW - 0.3].forEach((ox) => {
               const mx = k.x + ox;
               const my = baseMountainHeight(mx, lipZ);
-              const marker = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1.9, 5), kickerStripeMat);
-              marker.position.set(mx, my + 0.9, lipZ);
+              const marker = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, markerH, 5), kickerStripeMat);
+              marker.position.set(mx, my + markerH * 0.48, lipZ);
               marker.castShadow = true;
               group.add(marker);
             });
-            chunkKickers.push({ x: k.x, z: k.z, halfW: k.halfW, len: k.len, lipZ });
+            if (k.kind === 'mega_tabletop') {
+              // Knuckle landing markers at the end of the tabletop deck
+              const knuckleZ = lipZ + k.tableLen;
+              [-k.halfW + 0.35, k.halfW - 0.35].forEach((ox) => {
+                const mx = k.x + ox;
+                const my = baseMountainHeight(mx, knuckleZ);
+                const km = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.8, 5), parkPoleDarkMat);
+                km.position.set(mx, my + 0.85, knuckleZ);
+                group.add(km);
+              });
+            }
+            chunkKickers.push({ x: k.x, z: k.z, halfW: k.halfW, len: k.len, lipZ, kind: k.kind, tableLen: k.tableLen || 0, landingLen: k.landingLen || 0 });
+          }
+
+          // Terrain Park Rails & Boxes
+          const parkFeats = getChunkParkFeatures(chunkIdx);
+          for (const f of parkFeats) {
+            group.add(buildParkFeatureMesh(f));
           }
 
           // Dynamic per-chunk tree & rock density wave (alternating wave by default, or steady if toggled off)
           if (peakGen.trees || peakGen.rocks) {
+            const isPark = peakGen.peakType === 'park';
+            const pisteHalfW = Math.max(18, mGen.canyonW * widthScale * 0.92);
             const densityWave = peakGen.alternatingSpawn
               ? (0.55 + 0.55 * Math.sin(chunkIdx * 0.85 + mGen.vPhase1) + (rand() - 0.5) * 0.75)
               : 1.0;
             const basePropCount = Math.max(12, Math.min(95, Math.round(46 * Math.max(0.22, densityWave))));
-            const baseTreeRatio = 0.55 + rand() * 0.35; // some chunks rockier, some dense pine glades
+            const baseTreeRatio = isPark ? 0.82 : (0.55 + rand() * 0.35);
             const treeCount = peakGen.trees ? Math.min(180, Math.round(basePropCount * baseTreeRatio * ((peakGen.treeRate ?? 100) / 100))) : 0;
             const rockCount = peakGen.rocks ? Math.min(140, Math.round(basePropCount * (1 - baseTreeRatio) * ((peakGen.rockRate ?? 100) / 100))) : 0;
 
@@ -1854,14 +2882,22 @@
               const z = zStart + rand() * CHUNK_LEN;
               if (chunkIdx === 0 && z < 26) return;
               const vc = getValleyCenter(z);
-              const onRun = rand() < (0.24 + Math.max(0, densityWave - 0.5) * 0.16);
-              const x = onRun
-                ? vc + (rand() - 0.5) * (48 * widthScale)
-                : vc + (rand() < 0.5 ? -1 : 1) * (24 * widthScale + rand() * 52);
+              let x;
+              if (isPark) {
+                // Trees & rocks flank the groomed park run like off-piste glades!
+                const side = rand() < 0.5 ? -1 : 1;
+                x = vc + side * (pisteHalfW + 3.5 + rand() * 44);
+              } else {
+                const onRun = rand() < (0.24 + Math.max(0, densityWave - 0.5) * 0.16);
+                x = onRun
+                  ? vc + (rand() - 0.5) * (48 * widthScale)
+                  : vc + (rand() < 0.5 ? -1 : 1) * (24 * widthScale + rand() * 52);
+              }
 
               if (Math.abs(x) > MAP_W / 2 - 6) return;
               if (chunkGates.some(g => Math.abs(g.z - z) < 11 && Math.abs(g.x - x) < 10)) return;
-              if (chunkKickers.some(k => Math.abs(k.z - z) < 15 && Math.abs(k.x - x) < 12)) return;
+              if (chunkKickers.some(k => Math.abs(k.z - z) < (k.kind === 'mega_tabletop' ? 34 : 15) && Math.abs(k.x - x) < k.halfW + 7)) return;
+              if (parkFeats.some(f => z > f.zRampStart - 6 && z < f.zEnd + 6 && Math.abs(f.x - x) < f.rampHalfW + 5)) return;
 
               const y = baseMountainHeight(x, z);
               if (kind === 'tree') {
@@ -1915,6 +2951,7 @@
           sDepth,
           baseC,
           dirty: false,
+          hasTracks: restoredTracks,
           obstacles: chunkObstacles,
           poles: chunkPoles,
           gates: chunkGates,
@@ -1928,6 +2965,7 @@
           ch.geo.dispose();
         }
         chunks.clear();
+        snowTrailCache.clear();
         jigglingTrees.clear();
         bendingPoles.clear();
       }
@@ -1939,6 +2977,7 @@
 
         for (const [idx, ch] of chunks.entries()) {
           if (idx < minIdx || idx > maxIdx) {
+            if (ch.hasTracks) snowTrailCache.set(idx, ch.sDepth);
             scene.remove(ch.group);
             ch.geo.dispose();
             chunks.delete(idx);
@@ -2094,6 +3133,7 @@
           ch.pos.needsUpdate = true;
           colAttr.needsUpdate = true;
           ch.dirty = true;
+          ch.hasTracks = true;
         }
       }
 
@@ -2538,6 +3578,7 @@
 
         if (save) {
           try { localStorage.setItem(SKIN_KEY, JSON.stringify(skierSkin)); } catch {}
+          if (typeof mpBroadcastProfile === 'function') mpBroadcastProfile();
         }
       }
 
@@ -2618,7 +3659,35 @@
       document.getElementById('closeCustomBtn').addEventListener('click', closeCustomizer);
       applySkinAndGoggles(false);
 
-      function createRiggedSkier() {
+      const DEFAULT_SKIER_MATS = {
+        mSkiTop, mSkiAccent, mBoot, mPants, mJacket, mJacketTrim, mScarf,
+        mGlove, mSkin, mHelmet, mGoggle, mPack, mPole, mHair, mFrame, mMetal
+      };
+      function cloneSkierMats(skinCfg) {
+        const s = { ...DEFAULT_SKIN, ...(skinCfg || {}) };
+        const mats = {};
+        for (const [k, mat] of Object.entries(DEFAULT_SKIER_MATS)) mats[k] = mat.clone();
+        mats.mGoggle.color.set(s.goggles);
+        mats.mHelmet.color.set(s.helmet);
+        mats.mHair.color.set(s.hair || DEFAULT_SKIN.hair);
+        mats.mJacket.color.set(s.jacket);
+        mats.mJacketTrim.color.set(s.trim);
+        mats.mScarf.color.set(s.scarf);
+        mats.mPants.color.set(s.pants);
+        mats.mSkiTop.color.set(s.skis);
+        mats.mSkiAccent.color.set(s.skiAccent);
+        mats.mPack.color.set(s.pack);
+        mats.mGlove.color.set(s.gloves);
+        mats.mBoot.color.set(s.boots);
+        mats.mSkin.color.set(s.skin);
+        return mats;
+      }
+
+      function createRiggedSkier(customMats = null) {
+        const {
+          mSkiTop, mSkiAccent, mBoot, mPants, mJacket, mJacketTrim, mScarf,
+          mGlove, mSkin, mHelmet, mGoggle, mPack, mPole, mHair, mFrame, mMetal
+        } = customMats || DEFAULT_SKIER_MATS;
         const root = new THREE.Group();
         const leanPivot = new THREE.Group();
         const trickPivot = new THREE.Group();
@@ -3251,6 +4320,8 @@
         switchStance: false,
         grounded: true, airTime: 0, sinkVisual: 0.14, landSquash: 0,
         butterActive: false, butterType: null, butterTime: 0, butterSpinTotal: 0,
+        butterBlend: 0, butterDirBlend: -1, butterCharge: 0,
+        butterAlignTimer: 0, butterAlignTarget: 0,
         score: 0,
         // Gimbal-lock-free Quaternion orientation & local angular velocity (rad/s)
         airQuat: new THREE.Quaternion(),
@@ -3258,7 +4329,9 @@
         grabScale: 1.0,
         airSpinTotal: 0, airFlipTotal: 0, airCorkTotal: 0,
         completedSpins: 0, completedFlips: 0, completedCorks: 0,
-        flipDir: 0, grabType: null, grabTime: 0, trickScore: 0,
+        flipDir: 0, grabType: null, scoredGrabType: null, grabFinished: false, grabTime: 0, trickScore: 0,
+        grinding: false, grindFeature: null, grindTime: 0, grindType: null, grindCooldown: 0,
+        grindYaw: 0, grindSpinTotal: 0, grindTipTilt: 0, peakRampVy: 0,
         prevEdgeSign: 0, onRamp: false, landingStickTimer: 0
       };
 
@@ -3273,8 +4346,8 @@
         return out.setFromAxisAngle(_vUp, isSwitch ? Math.PI : 0);
       }
 
-      function applyTakeoffImpulse() {
-        const boostRad = THREE.MathUtils.degToRad(FREESTYLE_CONFIG.takeoffTorqueBoost);
+      function applyTakeoffImpulse(spinBoost = 1.0) {
+        const boostRad = THREE.MathUtils.degToRad(FREESTYLE_CONFIG.takeoffTorqueBoost) * spinBoost;
         // Swapped in air: A/D = Spin (yaw Y), Q/E = Cork/Roll (roll Z + subtle yaw blend), W/S = Flip (pitch X)
         const pitchIn = (keys.up ? 1 : 0) - (keys.down ? 1 : 0);
         const rollIn = (keys.spinRight ? 1 : 0) - (keys.spinLeft ? 1 : 0);
@@ -3287,6 +4360,41 @@
         }
       }
 
+      // Clean Visual & Audio Hooks for the Fluid Spring-Loaded Ski Buttering System
+      const BUTTER_HOOKS = {
+        onFlexUpdate(concaveFlex, noseFlex, tailFlex, pivotShiftZ) {
+          rig.leftLeg.frontTip.rotation.x = -0.45 - concaveFlex - noseFlex;
+          rig.rightLeg.frontTip.rotation.x = -0.45 - concaveFlex - noseFlex;
+          rig.leftLeg.tailTip.rotation.x = 0.32 + concaveFlex + tailFlex;
+          rig.rightLeg.tailTip.rotation.x = 0.32 + concaveFlex + tailFlex;
+          // Shift pivot forward toward ski tips (nose butter) or back toward tails (tail butter)
+          rig.leanPivot.position.z = pivotShiftZ;
+        },
+        onSpray(x, y, z, vx, vz, rightX, rightZ, blend, effPowder) {
+          if (effPowder <= 0.03 || blend <= 0.08) return;
+          if (Math.random() < Math.min(1, 0.55 + blend * 0.45)) {
+            const spread = 0.65 + blend * 0.75;
+            const side = Math.random() < 0.5 ? -1 : 1;
+            emitSnowSpray(
+              x + rightX * side * spread, y + 0.05, z + rightZ * side * spread,
+              rightX * side * (2.2 + blend * 2.4) - vx * 0.14,
+              1.3 + blend * 1.4,
+              rightZ * side * (2.2 + blend * 2.4) - vz * 0.14,
+              Math.max(2, Math.round((3 + blend * 4) * Math.min(1.5, effPowder)))
+            );
+          }
+        },
+        onAudioUpdate(active, speed, blend) {
+          if (!carveGain || !carveFilter || !audioCtx || muted) return false;
+          if (!active && blend < 0.05) return false;
+          // Warm, muffled low-pass sliding sound while buttering across snow
+          const vol = Math.min(0.11, (0.02 + (speed / 38) * 0.06) * Math.max(0.25, blend));
+          carveGain.gain.setTargetAtTime(vol, audioCtx.currentTime, 0.06);
+          carveFilter.frequency.setTargetAtTime(270 + speed * 8, audioCtx.currentTime, 0.06);
+          return true;
+        }
+      };
+
       function resetTrickState(preserveQuat = false) {
         skier.angVel.set(0, 0, 0);
         skier.grabScale = 1.0;
@@ -3298,6 +4406,8 @@
         skier.completedCorks = 0;
         skier.flipDir = 0;
         skier.grabType = null;
+        skier.scoredGrabType = null;
+        skier.grabFinished = false;
         skier.grabTime = 0;
         skier.trickScore = 0;
         if (!preserveQuat) {
@@ -3329,8 +4439,8 @@
             pts += skier.completedSpins * 320;
           }
         }
-        if (skier.grabTime > 0.14) {
-          parts.push(skier.grabType || 'MUTE GRAB');
+        if (skier.grabTime > 0.14 && skier.scoredGrabType) {
+          parts.push(skier.scoredGrabType);
           pts += Math.round(skier.grabTime * 280);
         }
         const comboMult = parts.length > 1 ? 1 + (parts.length - 1) * 0.5 : 1;
@@ -3348,7 +4458,9 @@
         if (newPeak) {
           randomizeMountainParams();
           kickerCache.clear();
+          parkFeatureCache.clear();
           clearAllChunks();
+          if (typeof mpBroadcastWorld === 'function') mpBroadcastWorld();
         }
         document.body.classList.remove('ragdoll-mode');
         ragdollGroup.visible = false;
@@ -3366,6 +4478,18 @@
         skier.edgeAngle = 0;
         skier.switchStance = false;
         skier.grounded = true;
+        skier.grinding = false;
+        skier.grindFeature = null;
+        skier.grindTime = 0;
+        skier.grindType = null;
+        skier.grindCooldown = 0;
+        skier.grindYaw = 0;
+        skier.grindSpinTotal = 0;
+        skier.peakRampVy = 0;
+        skier.butterBlend = 0;
+        skier.butterDirBlend = -1;
+        skier.butterCharge = 0;
+        skier.butterAlignTimer = 0;
         skier.airTime = 0;
         skier.sinkVisual = 0.14;
         skier.landSquash = 0;
@@ -3389,6 +4513,7 @@
         trickBanner.classList.remove('active');
         popupFeed.innerHTML = '';
         if (carveGain && audioCtx) carveGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.06);
+        setGrindAudio(false);
         playImpact(1.2);
         emitSnowSpray(skier.x, skier.y + 0.5, skier.z, skier.vx * 0.2, 5.2, skier.vz * 0.2, 46);
         spawnRagdoll(skier.vx, skier.vy, skier.vz);
@@ -3430,6 +4555,10 @@
       hudSettingsBtn.addEventListener('click', openSettings);
       closeSettingsBtn.addEventListener('click', closeSettings);
       newSeedBtn.addEventListener('click', () => {
+        if (typeof mpRole !== 'undefined' && mpRole === 'guest') {
+          showPopup('HOST ONLY', 'cyan');
+          return;
+        }
         resetRun(true);
         if (state !== 'menu') {
           closeSettings();
@@ -3450,8 +4579,18 @@
       }
 
       window.addEventListener('wheel', (e) => {
-        if (settingsOpen || customizerOpen || keybindsOpen || peakGenOpen || fpvLockEnabled) return;
+        if (settingsOpen || customizerOpen || keybindsOpen || peakGenOpen || mpOpen) return;
         e.preventDefault();
+        if (freecamActive) {
+          freecamSpeed = Math.max(6, Math.min(110, freecamSpeed - Math.sign(e.deltaY) * 4));
+          updateCamModeBanner();
+          return;
+        }
+        if (spectateTargetId) {
+          spectateDist = Math.max(4.0, Math.min(34.0, spectateDist + e.deltaY * 0.012));
+          return;
+        }
+        if (fpvLockEnabled) return;
         // Scroll all the way in (0.0) for First-Person View, or out up to 2.6
         camZoomTarget = Math.max(0.0, Math.min(2.6, camZoomTarget + e.deltaY * 0.0012));
         if (camZoomSaveTimer) clearTimeout(camZoomSaveTimer);
@@ -3463,16 +4602,21 @@
       // PEAK GENERATION SETTINGS MODAL (SAVED TO LOCALSTORAGE)
       // =====================================================================
       const peakGenPanel = document.getElementById('peakGenPanel');
+      const pgTypeBackcountry = document.getElementById('pgTypeBackcountry');
+      const pgTypePark = document.getElementById('pgTypePark');
       const pgToggleTrees = document.getElementById('pgToggleTrees');
       const pgToggleRocks = document.getElementById('pgToggleRocks');
       const pgToggleJumps = document.getElementById('pgToggleJumps');
       const pgToggleFlags = document.getElementById('pgToggleFlags');
+      const pgToggleRails = document.getElementById('pgToggleRails');
+      const pgToggleBoxes = document.getElementById('pgToggleBoxes');
       const pgToggleAlternating = document.getElementById('pgToggleAlternating');
       const pgSliders = [
         ['treeRate', 'pgTreeRate', 'pgTreeRateVal'],
         ['rockRate', 'pgRockRate', 'pgRockRateVal'],
         ['jumpRate', 'pgJumpRate', 'pgJumpRateVal'],
         ['flagRate', 'pgFlagRate', 'pgFlagRateVal'],
+        ['powderAmount', 'pgPowderAmount', 'pgPowderAmountVal'],
         ['slopeWidth', 'pgSlopeWidth', 'pgSlopeWidthVal'],
         ['steepness', 'pgSteepness', 'pgSteepnessVal'],
         ['bumpiness', 'pgBumpiness', 'pgBumpinessVal'],
@@ -3496,6 +4640,27 @@
       }
 
       function syncPeakGenUI() {
+        const isGuestLocked = typeof mpRole !== 'undefined' && mpRole === 'guest';
+        const lockNotice = document.getElementById('pgHostLockNotice');
+        const controlsWrap = document.getElementById('pgControlsWrap');
+        if (lockNotice) lockNotice.style.display = isGuestLocked ? 'block' : 'none';
+        if (controlsWrap) {
+          controlsWrap.style.opacity = isGuestLocked ? '0.52' : '1';
+          controlsWrap.style.pointerEvents = isGuestLocked ? 'none' : 'auto';
+        }
+        if (resetPeakGenBtn) {
+          resetPeakGenBtn.disabled = isGuestLocked;
+          resetPeakGenBtn.style.opacity = isGuestLocked ? '0.45' : '1';
+        }
+        if (newSeedBtn) {
+          newSeedBtn.textContent = isGuestLocked ? 'NEW PEAK (HOST)' : 'NEW PEAK';
+          newSeedBtn.style.opacity = isGuestLocked ? '0.5' : '1';
+        }
+
+        const isPark = peakGen.peakType === 'park';
+        if (pgTypeBackcountry) pgTypeBackcountry.classList.toggle('off', isPark);
+        if (pgTypePark) pgTypePark.classList.toggle('off', !isPark);
+
         const setToggle = (btn, label, on) => {
           if (!btn) return;
           btn.textContent = `${label}: ${on ? 'ON' : 'OFF'}`;
@@ -3505,6 +4670,10 @@
         setToggle(pgToggleRocks, 'ROCKS', !!peakGen.rocks);
         setToggle(pgToggleJumps, 'JUMPS', !!peakGen.jumps);
         setToggle(pgToggleFlags, 'FLAGS', !!peakGen.flags);
+        setToggle(pgToggleRails, 'RAILS', peakGen.rails !== false);
+        setToggle(pgToggleBoxes, 'BOXES', peakGen.boxes !== false);
+        if (pgToggleRails) pgToggleRails.style.opacity = isPark ? '1' : '0.45';
+        if (pgToggleBoxes) pgToggleBoxes.style.opacity = isPark ? '1' : '0.45';
         setToggle(pgToggleAlternating, 'ALTERNATING SPAWN', !!peakGen.alternatingSpawn);
 
         for (const [key, inpId, valId] of pgSliders) {
@@ -3528,18 +4697,42 @@
 
       function rebuildPeakForSettings() {
         kickerCache.clear();
+        parkFeatureCache.clear();
         clearAllChunks();
         ensureChunksAround(skier.z);
+        skier.grinding = false;
+        skier.grindFeature = null;
         const groundY = sampleTerrainHeight(skier.x, skier.z);
         if (state === 'menu' || skier.grounded || skier.y < groundY) {
           skier.y = groundY;
           if (rig && rig.root) rig.root.position.set(skier.x, skier.y - skier.sinkVisual, skier.z);
         }
+        if (typeof mpBroadcastWorld === 'function') mpBroadcastWorld();
+      }
+
+      if (pgTypeBackcountry) {
+        pgTypeBackcountry.addEventListener('click', () => {
+          if (mpRole === 'guest' || peakGen.peakType === 'backcountry') return;
+          peakGen.peakType = 'backcountry';
+          savePeakGen();
+          syncPeakGenUI();
+          rebuildPeakForSettings();
+        });
+      }
+      if (pgTypePark) {
+        pgTypePark.addEventListener('click', () => {
+          if (mpRole === 'guest' || peakGen.peakType === 'park') return;
+          peakGen.peakType = 'park';
+          savePeakGen();
+          syncPeakGenUI();
+          rebuildPeakForSettings();
+        });
       }
 
       const bindPgToggle = (btn, key) => {
         if (!btn) return;
         btn.addEventListener('click', () => {
+          if (mpRole === 'guest') return;
           peakGen[key] = !peakGen[key];
           savePeakGen();
           syncPeakGenUI();
@@ -3550,6 +4743,8 @@
       bindPgToggle(pgToggleRocks, 'rocks');
       bindPgToggle(pgToggleJumps, 'jumps');
       bindPgToggle(pgToggleFlags, 'flags');
+      bindPgToggle(pgToggleRails, 'rails');
+      bindPgToggle(pgToggleBoxes, 'boxes');
       bindPgToggle(pgToggleAlternating, 'alternatingSpawn');
 
       for (const [key, inpId, valId] of pgSliders) {
@@ -3557,12 +4752,14 @@
         const lbl = document.getElementById(valId);
         if (!inp) continue;
         inp.addEventListener('input', () => {
+          if (mpRole === 'guest') { syncPeakGenUI(); return; }
           const v = Number(inp.value);
           peakGen[key] = v;
           if (lbl) lbl.textContent = `${v}%`;
           savePeakGen();
         });
         inp.addEventListener('change', () => {
+          if (mpRole === 'guest') { syncPeakGenUI(); return; }
           peakGen[key] = Number(inp.value);
           savePeakGen();
           rebuildPeakForSettings();
@@ -3572,6 +4769,7 @@
 
       if (resetPeakGenBtn) {
         resetPeakGenBtn.addEventListener('click', () => {
+          if (mpRole === 'guest') return;
           if (resetPeakGenBtn.dataset.confirming !== '1') {
             resetPeakGenBtn.dataset.confirming = '1';
             resetPeakGenBtn.textContent = 'ARE YOU SURE?';
@@ -3754,6 +4952,7 @@
         rig.root.visible = true;
         for (const k in keys) keys[k] = false;
         if (carveGain && audioCtx) carveGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.05);
+        setGrindAudio(false);
       }
 
       window.addEventListener('keydown', (e) => {
@@ -3768,6 +4967,10 @@
           return;
         }
         if (e.code === 'Escape') {
+          if (chatOpen) { e.preventDefault(); closeGameChat(); return; }
+          if (freecamActive) { e.preventDefault(); setFreecam(false); return; }
+          if (spectateTargetId) { e.preventDefault(); stopSpectating(); return; }
+          if (mpOpen) { closeMpPanel(); return; }
           if (peakGenOpen) { closePeakGen(); return; }
           if (keybindsOpen) { closeKeybinds(); return; }
           if (customizerOpen) { closeCustomizer(); return; }
@@ -3778,7 +4981,33 @@
             return;
           }
         }
+        if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) return;
+        if (e.code === 'KeyT' && !settingsOpen && !customizerOpen && !keybindsOpen && !peakGenOpen && !mpOpen && (state === 'playing' || state === 'ragdoll')) {
+          e.preventDefault();
+          openGameChat();
+          return;
+        }
+        if (e.code === 'KeyC' && !settingsOpen && !customizerOpen && !keybindsOpen && !peakGenOpen && !mpOpen && !chatOpen) {
+          e.preventDefault();
+          setFreecam(!freecamActive);
+          return;
+        }
+        if (e.code === 'KeyV' && !settingsOpen && !customizerOpen && !keybindsOpen && !peakGenOpen && !mpOpen && !chatOpen) {
+          e.preventDefault();
+          cycleSpectate();
+          return;
+        }
+        if (freecamActive) {
+          if (e.code === 'KeyW' || e.code === 'ArrowUp') freecamKeys.w = true;
+          if (e.code === 'KeyS' || e.code === 'ArrowDown') freecamKeys.s = true;
+          if (e.code === 'KeyA' || e.code === 'ArrowLeft') freecamKeys.a = true;
+          if (e.code === 'KeyD' || e.code === 'ArrowRight') freecamKeys.d = true;
+          if (e.code === 'Space' || e.code === 'KeyE') { e.preventDefault(); freecamKeys.up = true; }
+          if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyQ') freecamKeys.down = true;
+          return;
+        }
         if (matchesBind(e.code, 'restart')) {
+          if (spectateTargetId) stopSpectating();
           if (state === 'ragdoll' || state === 'playing') {
             e.preventDefault();
             resetRun(false);
@@ -3786,7 +5015,7 @@
             return;
           }
         }
-        if (state === 'ragdoll' || settingsOpen || customizerOpen || keybindsOpen || peakGenOpen) return;
+        if (state === 'ragdoll' || settingsOpen || customizerOpen || keybindsOpen || peakGenOpen || mpOpen || chatOpen || spectateTargetId) return;
 
         if (matchesBind(e.code, 'left')) keys.left = true;
         if (matchesBind(e.code, 'right')) keys.right = true;
@@ -3813,6 +5042,12 @@
       });
 
       window.addEventListener('keyup', (e) => {
+        if (e.code === 'KeyW' || e.code === 'ArrowUp') freecamKeys.w = false;
+        if (e.code === 'KeyS' || e.code === 'ArrowDown') freecamKeys.s = false;
+        if (e.code === 'KeyA' || e.code === 'ArrowLeft') freecamKeys.a = false;
+        if (e.code === 'KeyD' || e.code === 'ArrowRight') freecamKeys.d = false;
+        if (e.code === 'Space' || e.code === 'KeyE') freecamKeys.up = false;
+        if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyQ') freecamKeys.down = false;
         if (matchesBind(e.code, 'left')) keys.left = false;
         if (matchesBind(e.code, 'right')) keys.right = false;
         if (matchesBind(e.code, 'up')) keys.up = false;
@@ -3829,32 +5064,174 @@
         if (matchesBind(e.code, 'jump')) keys.jump = false;
       });
 
-      function bindTouch(el, keyName, isJump = false) {
-        const set = (val) => (e) => {
-          e.preventDefault();
-          if (isJump && val && !keys.jump) jumpPressedThisFrame = true;
-          keys[keyName] = val;
-          el.classList.toggle('active', val);
-        };
-        el.addEventListener('pointerdown', set(true));
-        el.addEventListener('pointerup', set(false));
-        el.addEventListener('pointerleave', set(false));
-        el.addEventListener('pointercancel', set(false));
+      // =====================================================================
+      // MOBILE TWO-SIDE GESTURE CONTROLS (NO BUTTONS) + FIRST-TAP FULLSCREEN
+      // =====================================================================
+      const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+      let mobileFullscreenTried = false;
+      function tryMobileFullscreen() {
+        if (!isTouchDevice || mobileFullscreenTried) return;
+        mobileFullscreenTried = true;
+        const el = document.documentElement;
+        const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+        if (req) {
+          try {
+            const p = req.call(el);
+            if (p && typeof p.then === 'function') {
+              p.then(() => { screen.orientation?.lock?.('landscape').catch(() => {}); }).catch(() => {});
+            }
+          } catch {}
+        }
       }
-      bindTouch(document.getElementById('touchLeft'), 'left');
-      bindTouch(document.getElementById('touchRight'), 'right');
-      bindTouch(document.getElementById('touchFlip'), 'down');
-      bindTouch(document.getElementById('touchJump'), 'jump', true);
+      const menuFullscreenBtn = document.getElementById('menuFullscreenBtn');
+      function isInFullscreen() {
+        return !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+      }
+      function syncFullscreenBtn() {
+        if (menuFullscreenBtn) menuFullscreenBtn.textContent = isInFullscreen() ? 'EXIT FULLSCREEN' : 'FULLSCREEN';
+      }
+      function toggleFullscreen() {
+        if (isInFullscreen()) {
+          const exit = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+          if (exit) { try { exit.call(document); } catch {} }
+        } else {
+          const el = document.documentElement;
+          const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+          if (req) {
+            try {
+              const p = req.call(el);
+              if (p && typeof p.then === 'function') {
+                p.then(() => { if (isTouchDevice) screen.orientation?.lock?.('landscape').catch(() => {}); }).catch(() => {});
+              }
+            } catch {}
+          }
+        }
+      }
+      if (menuFullscreenBtn) {
+        menuFullscreenBtn.addEventListener('click', toggleFullscreen);
+        document.addEventListener('fullscreenchange', syncFullscreenBtn);
+        document.addEventListener('webkitfullscreenchange', syncFullscreenBtn);
+        syncFullscreenBtn();
+      }
+      if (isTouchDevice) {
+        window.addEventListener('pointerdown', tryMobileFullscreen, { passive: true });
+      }
+
+      const activeTouches = new Map(); // pointerId -> { side: 'left'|'right', startY, curY, startTime }
+      const DRAG_THRESH = 24;
+      let bothTapJumpConsumed = false;
+
+      // Mobile Right-Side Zoom Slider
+      const mobileZoomSlider = document.getElementById('mobileZoomSlider');
+      const mobileZoomWrap = document.getElementById('mobileZoomWrap');
+      if (mobileZoomSlider) {
+        mobileZoomSlider.value = String(camZoomTarget);
+        const stopProp = (e) => e.stopPropagation();
+        mobileZoomWrap.addEventListener('pointerdown', stopProp);
+        mobileZoomWrap.addEventListener('pointermove', stopProp);
+        mobileZoomSlider.addEventListener('input', () => {
+          if (fpvLockEnabled) return;
+          camZoomTarget = Math.max(0.0, Math.min(2.6, parseFloat(mobileZoomSlider.value) || 0));
+          if (camZoomSaveTimer) clearTimeout(camZoomSaveTimer);
+          camZoomSaveTimer = setTimeout(saveCamZoomNow, 150);
+        });
+      }
+
+      function syncTouchControls() {
+        let leftTouch = null;
+        let rightTouch = null;
+        for (const t of activeTouches.values()) {
+          if (t.side === 'left' && !leftTouch) leftTouch = t;
+          else if (t.side === 'right' && !rightTouch) rightTouch = t;
+        }
+        const leftDy = leftTouch ? (leftTouch.curY - leftTouch.startY) : 0;
+        const rightDy = rightTouch ? (rightTouch.curY - rightTouch.startY) : 0;
+        const leftFwd = !!leftTouch && leftDy < -DRAG_THRESH;
+        const rightFwd = !!rightTouch && rightDy < -DRAG_THRESH;
+        const leftBack = !!leftTouch && leftDy > DRAG_THRESH;
+        const rightBack = !!rightTouch && rightDy > DRAG_THRESH;
+
+        // Reset touch-mapped keys cleanly
+        keys.left = false;
+        keys.right = false;
+        keys.up = false;
+        keys.down = false;
+        keys.spinLeft = false;
+        keys.spinRight = false;
+
+        if (leftTouch && rightTouch) {
+          // Tap on both sides simultaneously (within 240ms & not dragged) -> JUMP!
+          if (!bothTapJumpConsumed && !leftFwd && !rightFwd && !leftBack && !rightBack &&
+              Math.abs(leftTouch.startTime - rightTouch.startTime) < 240) {
+            bothTapJumpConsumed = true;
+            jumpPressedThisFrame = true;
+          }
+          if (leftFwd && rightFwd) {
+            keys.up = true;        // Both sides dragged forward -> W
+          } else if (leftBack && rightBack) {
+            keys.down = true;      // Both sides dragged backward -> S
+          } else {
+            if (leftFwd) keys.spinLeft = true;   // Left side forward -> Q
+            if (rightFwd) keys.spinRight = true; // Right side forward -> E
+          }
+        } else {
+          bothTapJumpConsumed = false;
+          if (leftTouch) {
+            if (leftFwd) {
+              keys.spinLeft = true;  // Left side forward -> Q
+            } else {
+              keys.left = true;      // Hold left side -> A
+            }
+          } else if (rightTouch) {
+            if (rightFwd) {
+              keys.spinRight = true; // Right side forward -> E
+            } else {
+              keys.right = true;     // Hold right side -> D
+            }
+          }
+        }
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (e.pointerType !== 'touch') return;
+        if (state !== 'playing' || settingsOpen || customizerOpen || keybindsOpen || peakGenOpen || mpOpen || chatOpen || freecamActive || spectateTargetId) return;
+        e.preventDefault();
+        const side = e.clientX < window.innerWidth * 0.5 ? 'left' : 'right';
+        activeTouches.set(e.pointerId, { side, startY: e.clientY, curY: e.clientY, startTime: performance.now() });
+        syncTouchControls();
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (e.pointerType !== 'touch') return;
+        const t = activeTouches.get(e.pointerId);
+        if (!t) return;
+        e.preventDefault();
+        t.curY = e.clientY;
+        syncTouchControls();
+      });
+
+      const endTouchControl = (e) => {
+        if (e.pointerType !== 'touch') return;
+        if (activeTouches.delete(e.pointerId)) {
+          syncTouchControls();
+        }
+      };
+      canvas.addEventListener('pointerup', endTouchControl);
+      canvas.addEventListener('pointercancel', endTouchControl);
+      window.addEventListener('blur', () => {
+        if (activeTouches.size) {
+          activeTouches.clear();
+          syncTouchControls();
+        }
+      });
 
       // =====================================================================
-      // PROCEDURAL SKIER JOINT ANIMATION
+      // PROCEDURAL SKIER JOINT ANIMATION (SHARED BY LOCAL & REMOTE SKIERS!)
       // =====================================================================
-      function animateSkierRig(dt, steerInput, speed) {
+      function animateRigPose(targetRig, pose, dt) {
         const lerpRate = Math.min(1, 13 * dt);
-        skier.landSquash = Math.max(0, skier.landSquash - dt * 3.5);
-
-        let hipY = 1.02 - skier.landSquash * 0.26;
-        let spinePitch = skier.grounded ? 0.04 : 0.22;
+        let hipY = 1.02 - (pose.landSquash || 0) * 0.26;
+        let spinePitch = pose.grounded ? 0.04 : 0.22;
         let lHipX = -0.35, rHipX = -0.35;
         let lKneeX = 0.65, rKneeX = 0.65;
         let lSkiY = 0, rSkiY = 0;
@@ -3862,28 +5239,33 @@
         let lArmZ = 0.35, rArmZ = -0.35;
         let lElbowX = -0.65, rElbowX = -0.65;
 
-        if (!skier.grounded) {
-          if (skier.grabType === 'MUTE GRAB') {
+        if (pose.grinding) {
+          hipY = 0.84; spinePitch = 0.16;
+          lHipX = -0.68; rHipX = -0.68; lKneeX = 1.15; rKneeX = 1.15;
+          lArmZ = 1.05; rArmZ = -1.05; lArmX = -0.25; rArmX = -0.25;
+          lElbowX = -0.35; rElbowX = -0.35;
+        } else if (!pose.grounded) {
+          if (pose.grabType === 'MUTE GRAB') {
             hipY = 0.88; spinePitch = 0.65;
             lHipX = -1.25; rHipX = -1.1; lKneeX = 1.65; rKneeX = 1.45;
             lSkiY = -0.35; rSkiY = 0.35; lArmX = -1.25; rArmX = -0.9; lArmZ = -0.25; rArmZ = -0.75; lElbowX = -0.35; rElbowX = -0.5;
-          } else if (skier.grabType === 'SAFETY GRAB') {
+          } else if (pose.grabType === 'SAFETY GRAB') {
             hipY = 0.86; spinePitch = 0.42;
             lHipX = -1.15; rHipX = -1.30; lKneeX = 1.55; rKneeX = 1.72;
             lSkiY = 0.08; rSkiY = -0.08; lArmX = -0.3; rArmX = -1.35; lArmZ = 1.1; rArmZ = -0.2; lElbowX = -0.3; rElbowX = -0.25;
-          } else if (skier.grabType === 'TAIL GRAB') {
+          } else if (pose.grabType === 'TAIL GRAB') {
             hipY = 0.90; spinePitch = -0.18;
             lHipX = 0.35; rHipX = 0.35; lKneeX = 1.65; rKneeX = 1.65;
             lSkiY = -0.15; rSkiY = 0.15; lArmX = 0.95; rArmX = 0.85; lArmZ = 0.25; rArmZ = -0.25; lElbowX = -0.2; rElbowX = -0.2;
-          } else if (skier.grabType === 'NOSE GRAB') {
+          } else if (pose.grabType === 'NOSE GRAB') {
             hipY = 0.88; spinePitch = 0.88;
             lHipX = -1.35; rHipX = -1.35; lKneeX = 0.25; rKneeX = 0.25;
             lSkiY = 0.12; rSkiY = -0.12; lArmX = -1.45; rArmX = -1.45; lArmZ = 0.12; rArmZ = -0.12; lElbowX = -0.1; rElbowX = -0.1;
-          } else if (skier.grabType === 'JAPAN GRAB') {
+          } else if (pose.grabType === 'JAPAN GRAB') {
             hipY = 0.84; spinePitch = 0.28;
             lHipX = -0.85; rHipX = -0.25; lKneeX = 1.85; rKneeX = 1.55;
             lSkiY = 0.48; rSkiY = -0.48; lArmX = 0.75; rArmX = -1.15; lArmZ = 0.95; rArmZ = -0.15; lElbowX = -0.8; rElbowX = -0.4;
-          } else if (skier.grabType === 'DAFFY') {
+          } else if (pose.grabType === 'DAFFY') {
             hipY = 0.96; spinePitch = 0.08;
             lHipX = -1.18; rHipX = 0.92; lKneeX = 0.12; rKneeX = 0.22;
             lSkiY = 0.05; rSkiY = -0.05; lArmZ = 1.25; rArmZ = -1.25; lArmX = -0.15; rArmX = -0.15; lElbowX = -0.15; rElbowX = -0.15;
@@ -3891,63 +5273,81 @@
             lHipX = -0.65; rHipX = -0.65; lKneeX = 1.05; rKneeX = 1.05;
             lArmZ = 0.72; rArmZ = -0.72; lArmX = -0.35; rArmX = -0.35;
           }
-        } else if (skier.butterActive) {
-          if (skier.butterType === 'NOSE BUTTER') {
+        } else if (pose.butterType) {
+          if (pose.butterType === 'NOSE BUTTER') {
             hipY = 0.88; spinePitch = 0.32;
             lHipX = -0.72; rHipX = -0.72; lKneeX = 1.10; rKneeX = 1.10;
             lArmZ = 0.88; rArmZ = -0.88; lArmX = -0.55; rArmX = -0.55;
           } else {
-            // TAIL BUTTER: weight shifted back onto ski tails with tips popped high!
             hipY = 0.86; spinePitch = -0.22;
             lHipX = -0.68; rHipX = -0.68; lKneeX = 1.12; rKneeX = 1.12;
             lArmZ = 0.92; rArmZ = -0.92; lArmX = -0.65; rArmX = -0.65;
           }
-        } else if (keys.up) {
-          // Athletic crouch without leaning forward into the snow
-          hipY = 0.86 - skier.landSquash * 0.14; spinePitch = 0.10;
+        } else if (pose.tuck) {
+          hipY = 0.86 - (pose.landSquash || 0) * 0.14; spinePitch = 0.10;
           lHipX = -0.64; rHipX = -0.64; lKneeX = 1.04; rKneeX = 1.04;
           lArmX = -0.78; rArmX = -0.78; lArmZ = 0.14; rArmZ = -0.14; lElbowX = -1.05; rElbowX = -1.05;
-        } else if (keys.down) {
-          hipY = 0.9 - skier.landSquash * 0.18; spinePitch = 0.12;
+        } else if (pose.brake) {
+          hipY = 0.9 - (pose.landSquash || 0) * 0.18; spinePitch = 0.12;
           lHipX = -0.58; rHipX = -0.58; lKneeX = 0.95; rKneeX = 0.95;
           lSkiY = -0.36; rSkiY = 0.36; lArmZ = 0.58; rArmZ = -0.58;
         } else {
-          const wobble = Math.sin(performance.now() * 0.009) * Math.min(0.06, speed * 0.002);
-          const edgeMag = Math.abs(skier.edgeAngle);
-          lHipX = -0.38 - (skier.edgeAngle > 0 ? edgeMag * 0.45 : 0) + wobble;
-          rHipX = -0.38 - (skier.edgeAngle < 0 ? edgeMag * 0.45 : 0) - wobble;
-          lKneeX = 0.68 + (skier.edgeAngle > 0 ? edgeMag * 0.55 : 0);
-          rKneeX = 0.68 + (skier.edgeAngle < 0 ? edgeMag * 0.55 : 0);
-          lArmZ = 0.36 + skier.edgeAngle * 0.35;
-          rArmZ = -0.36 + skier.edgeAngle * 0.35;
+          const wobble = Math.sin(performance.now() * 0.009) * Math.min(0.06, (pose.speed || 0) * 0.002);
+          const edgeAngle = pose.edgeAngle || 0;
+          const edgeMag = Math.abs(edgeAngle);
+          lHipX = -0.38 - (edgeAngle > 0 ? edgeMag * 0.45 : 0) + wobble;
+          rHipX = -0.38 - (edgeAngle < 0 ? edgeMag * 0.45 : 0) - wobble;
+          lKneeX = 0.68 + (edgeAngle > 0 ? edgeMag * 0.55 : 0);
+          rKneeX = 0.68 + (edgeAngle < 0 ? edgeMag * 0.55 : 0);
+          lArmZ = 0.36 + edgeAngle * 0.35;
+          rArmZ = -0.36 + edgeAngle * 0.35;
         }
 
-        // Keep head level looking straight ahead down the mountain (counter-pitch spine lean!)
-        const targetHeadYaw = (skier.grounded && skier.switchStance) ? 0.55 : 0;
+        const targetHeadYaw = (pose.grounded && pose.switchStance) ? 0.55 : 0;
         const targetHeadPitch = -spinePitch * 0.92;
-        rig.headJoint.rotation.y += (targetHeadYaw - rig.headJoint.rotation.y) * lerpRate;
-        rig.headJoint.rotation.x += (targetHeadPitch - rig.headJoint.rotation.x) * lerpRate;
+        targetRig.headJoint.rotation.y += (targetHeadYaw - targetRig.headJoint.rotation.y) * lerpRate;
+        targetRig.headJoint.rotation.x += (targetHeadPitch - targetRig.headJoint.rotation.x) * lerpRate;
 
-        // Counter-rotate ankles when grounded so skis sit 100% flush with the snow slope (keep air poses untouched!)
-        const lAnkleX = skier.grounded ? -(lHipX + lKneeX) : 0;
-        const rAnkleX = skier.grounded ? -(rHipX + rKneeX) : 0;
+        const onFlatSurface = pose.grounded || pose.grinding;
+        const sideFactor = pose.grinding ? Math.abs(Math.sin(pose.grindYaw || 0)) : 0;
+        const railTipOffset = pose.grinding ? (pose.grindTipTilt || 0) * sideFactor : 0;
+        const lAnkleX = onFlatSurface ? (-(lHipX + lKneeX) + railTipOffset) : 0;
+        const rAnkleX = onFlatSurface ? (-(rHipX + rKneeX) + railTipOffset) : 0;
 
-        rig.hips.position.y += (hipY - rig.hips.position.y) * lerpRate;
-        rig.spine.rotation.x += (spinePitch - rig.spine.rotation.x) * lerpRate;
-        rig.leftLeg.hipJoint.rotation.x += (lHipX - rig.leftLeg.hipJoint.rotation.x) * lerpRate;
-        rig.rightLeg.hipJoint.rotation.x += (rHipX - rig.rightLeg.hipJoint.rotation.x) * lerpRate;
-        rig.leftLeg.kneeJoint.rotation.x += (lKneeX - rig.leftLeg.kneeJoint.rotation.x) * lerpRate;
-        rig.rightLeg.kneeJoint.rotation.x += (rKneeX - rig.rightLeg.kneeJoint.rotation.x) * lerpRate;
-        rig.leftLeg.ankleJoint.rotation.x += (lAnkleX - rig.leftLeg.ankleJoint.rotation.x) * lerpRate;
-        rig.rightLeg.ankleJoint.rotation.x += (rAnkleX - rig.rightLeg.ankleJoint.rotation.x) * lerpRate;
-        rig.leftLeg.skiGroup.rotation.y += (lSkiY - rig.leftLeg.skiGroup.rotation.y) * lerpRate;
-        rig.rightLeg.skiGroup.rotation.y += (rSkiY - rig.rightLeg.skiGroup.rotation.y) * lerpRate;
-        rig.leftArm.shoulder.rotation.x += (lArmX - rig.leftArm.shoulder.rotation.x) * lerpRate;
-        rig.rightArm.shoulder.rotation.x += (rArmX - rig.rightArm.shoulder.rotation.x) * lerpRate;
-        rig.leftArm.shoulder.rotation.z += (lArmZ - rig.leftArm.shoulder.rotation.z) * lerpRate;
-        rig.rightArm.shoulder.rotation.z += (rArmZ - rig.rightArm.shoulder.rotation.z) * lerpRate;
-        rig.leftArm.elbow.rotation.x += (lElbowX - rig.leftArm.elbow.rotation.x) * lerpRate;
-        rig.rightArm.elbow.rotation.x += (rElbowX - rig.rightArm.elbow.rotation.x) * lerpRate;
+        targetRig.hips.position.y += (hipY - targetRig.hips.position.y) * lerpRate;
+        targetRig.spine.rotation.x += (spinePitch - targetRig.spine.rotation.x) * lerpRate;
+        targetRig.leftLeg.hipJoint.rotation.x += (lHipX - targetRig.leftLeg.hipJoint.rotation.x) * lerpRate;
+        targetRig.rightLeg.hipJoint.rotation.x += (rHipX - targetRig.rightLeg.hipJoint.rotation.x) * lerpRate;
+        targetRig.leftLeg.kneeJoint.rotation.x += (lKneeX - targetRig.leftLeg.kneeJoint.rotation.x) * lerpRate;
+        targetRig.rightLeg.kneeJoint.rotation.x += (rKneeX - targetRig.rightLeg.kneeJoint.rotation.x) * lerpRate;
+        targetRig.leftLeg.ankleJoint.rotation.x += (lAnkleX - targetRig.leftLeg.ankleJoint.rotation.x) * lerpRate;
+        targetRig.rightLeg.ankleJoint.rotation.x += (rAnkleX - targetRig.rightLeg.ankleJoint.rotation.x) * lerpRate;
+        targetRig.leftLeg.skiGroup.rotation.y += (lSkiY - targetRig.leftLeg.skiGroup.rotation.y) * lerpRate;
+        targetRig.rightLeg.skiGroup.rotation.y += (rSkiY - targetRig.rightLeg.skiGroup.rotation.y) * lerpRate;
+        targetRig.leftArm.shoulder.rotation.x += (lArmX - targetRig.leftArm.shoulder.rotation.x) * lerpRate;
+        targetRig.rightArm.shoulder.rotation.x += (rArmX - targetRig.rightArm.shoulder.rotation.x) * lerpRate;
+        targetRig.leftArm.shoulder.rotation.z += (lArmZ - targetRig.leftArm.shoulder.rotation.z) * lerpRate;
+        targetRig.rightArm.shoulder.rotation.z += (rArmZ - targetRig.rightArm.shoulder.rotation.z) * lerpRate;
+        targetRig.leftArm.elbow.rotation.x += (lElbowX - targetRig.leftArm.elbow.rotation.x) * lerpRate;
+        targetRig.rightArm.elbow.rotation.x += (rElbowX - targetRig.rightArm.elbow.rotation.x) * lerpRate;
+      }
+
+      function animateSkierRig(dt, steerInput, speed) {
+        skier.landSquash = Math.max(0, skier.landSquash - dt * 3.5);
+        animateRigPose(rig, {
+          grounded: skier.grounded,
+          grinding: skier.grinding,
+          grabType: skier.grabType,
+          butterType: skier.butterActive ? skier.butterType : null,
+          tuck: keys.up && !skier.butterActive,
+          brake: keys.down && !skier.butterActive,
+          edgeAngle: skier.edgeAngle,
+          switchStance: skier.switchStance,
+          landSquash: skier.landSquash,
+          grindYaw: skier.grindYaw,
+          grindTipTilt: skier.grindTipTilt,
+          speed
+        }, dt);
       }
 
       // =====================================================================
@@ -3966,53 +5366,233 @@
       let normalRefreshTimer = 0;
 
       function stepPhysics(dt) {
-        if (state !== 'playing' || settingsOpen || customizerOpen || keybindsOpen) return;
+        if (state !== 'playing' || settingsOpen || customizerOpen || keybindsOpen || peakGenOpen || mpOpen || freecamActive || spectateTargetId) return;
 
         ensureChunksAround(skier.z);
+        if (skier.grindCooldown > 0) skier.grindCooldown = Math.max(0, skier.grindCooldown - dt);
 
         const steerInput = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
         const preset = QUALITY_PRESETS[qualityIdx];
+        const effPowder = getEffectivePowder();
+
+        // Dedicated Rail / Box Grinding Physics (FREE 360° SPINNING — ZERO SNAP-BACK!)
+        if (skier.grinding && skier.grindFeature) {
+          const f = skier.grindFeature;
+          const finishGrind = (popJump) => {
+            const spinDeg = Math.floor((skier.grindSpinTotal + 0.55) / Math.PI) * 180;
+            const ratePts = f.kind === 'box' ? 250 : (f.kind === 'rainbow' || f.kind === 's_rail' || f.kind === 'popper' ? 420 : 360);
+            const gPts = skier.grindTime > 0.12 ? Math.round(skier.grindTime * ratePts + spinDeg * 1.1) : 0;
+            if (gPts > 0) {
+              skier.score += gPts;
+              const label = spinDeg >= 180 ? `${skier.grindType} ${spinDeg}` : skier.grindType;
+              showPopup(`${label} +${gPts}`, 'gold');
+              playChime(587.33, 880);
+            }
+            // Preserve exact rail spin orientation into the air!
+            skier.airQuat.setFromAxisAngle(_vUp, skier.grindYaw);
+            rig.trickPivot.quaternion.copy(skier.airQuat);
+            skier.grinding = false;
+            skier.grindFeature = null;
+            skier.grindTime = 0;
+            skier.grindType = null;
+            skier.grindSpinTotal = 0;
+            skier.grindTipTilt = 0;
+            setGrindAudio(false);
+            // Popper rails use a tiny cooldown so you smoothly drop/jump onto the next step below!
+            skier.grindCooldown = (f.kind === 'popper' && !popJump) ? 0.05 : 0.24;
+            skier.grounded = false;
+            skier.airTime = 0;
+            resetTrickState(true);
+            if (popJump) {
+              skier.vy = Math.max(skier.vy, 0) + 7.4;
+              applyTakeoffImpulse();
+              playChime(360, 540);
+            }
+          };
+
+          const prevZGrind = skier.z;
+          skier.vz = Math.max(11.0, skier.vz + 4.8 * dt);
+          skier.z += skier.vz * dt;
+          const cxNow = getParkFeatureCenterX(f, skier.z);
+          const cxPrev = getParkFeatureCenterX(f, prevZGrind);
+          const curveVx = (cxNow - cxPrev) / Math.max(0.001, dt);
+
+          if (f.kind === 'box') {
+            // Wide box: glide freely along box, stay within box edges (A/D spins your skis, doesn't force you off)
+            skier.x += (cxNow - skier.x) * Math.min(1, 2.2 * dt);
+            skier.vx = curveVx;
+          } else {
+            // Track rail centerline smoothly (follows S-rails & jagged kinks!)
+            skier.x += (cxNow - skier.x) * Math.min(1, 16 * dt);
+            skier.vx = curveVx;
+          }
+
+          const topY = getParkFeatureTopY(f, skier.z);
+          const nextZ = Math.min(f.zEnd, skier.z + 0.45);
+          const dzSample = Math.max(0.05, nextZ - skier.z);
+          const nextTopY = getParkFeatureTopY(f, nextZ);
+          const prevTopY = getParkFeatureTopY(f, Math.max(f.zStart, skier.z - 0.45));
+          const slopeDy = (skier.z + 0.45 <= f.zEnd) ? (nextTopY - topY) / dzSample : (topY - prevTopY) / Math.max(0.05, skier.z - Math.max(f.zStart, skier.z - 0.45));
+          const featPitch = -Math.atan(slopeDy);
+          skier.y = topY;
+          skier.vy = slopeDy * skier.vz;
+          skier.grindTime += dt;
+          skier.sinkVisual = 0;
+
+          // FREE continuous 360° spinning on rails & boxes — ZERO snap-back when releasing A/D!
+          if (steerInput !== 0) {
+            const dYaw = steerInput * 5.4 * dt;
+            skier.grindYaw += dYaw;
+            skier.grindSpinTotal += Math.abs(dYaw);
+          }
+          skier.airQuat.setFromAxisAngle(_vUp, skier.grindYaw);
+          rig.trickPivot.quaternion.copy(skier.airQuat);
+          skier.heading += (0 - skier.heading) * Math.min(1, 8 * dt);
+
+          const spinDegLive = Math.floor((skier.grindSpinTotal + 0.55) / Math.PI) * 180;
+          const ratePtsLive = f.kind === 'box' ? 250 : (f.kind === 'rainbow' || f.kind === 's_rail' || f.kind === 'popper' ? 420 : 360);
+          const gPtsLive = Math.round(skier.grindTime * ratePtsLive + spinDegLive * 1.1);
+          if (skier.grindTime > 0.08) {
+            trickNameEl.textContent = spinDegLive >= 180 ? `${skier.grindType} ${spinDegLive}` : skier.grindType;
+            trickPtsEl.textContent = `+${gPtsLive}`;
+            trickBanner.classList.add('active');
+          }
+          if (Math.random() < 0.45) {
+            emitSnowSpray(skier.x, skier.y + 0.05, skier.z, (Math.random() - 0.5) * 2.4, 1.3, -skier.vz * 0.12, 2);
+          }
+
+          rig.root.position.set(skier.x, skier.y, skier.z);
+          rig.root.rotation.y = skier.heading;
+          rig.leanPivot.rotation.x = featPitch;
+          // On S-rails, lean smoothly inwards into the curves with the rail!
+          let targetRailLean = 0;
+          if (f.kind === 's_rail') {
+            const st = Math.max(0, Math.min(1, (skier.z - f.zStart) / Math.max(0.1, f.len)));
+            targetRailLean = -Math.sin(st * Math.PI * 2) * (f.sDir || 1) * 0.30;
+          }
+          rig.leanPivot.rotation.z += (targetRailLean - rig.leanPivot.rotation.z) * Math.min(1, 10 * dt);
+          const grindSpeed = Math.hypot(skier.vx, skier.vz);
+          if (carveGain && audioCtx) carveGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.04);
+          setGrindAudio(true, f.kind, grindSpeed);
+          skier.score += grindSpeed * dt * 0.65;
+          animateSkierRig(dt, steerInput, grindSpeed);
+
+          if (jumpPressedThisFrame) {
+            jumpPressedThisFrame = false;
+            finishGrind(true);
+            return;
+          }
+          jumpPressedThisFrame = false;
+          if (skier.z >= f.zEnd) {
+            finishGrind(false);
+          }
+          updateHud();
+          return;
+        }
+
+        let butterReleasePopVy = 0;
+        let butterNollieJump = false;
+        let butterNollieLabel = 'OLLIE!';
 
         if (skier.grounded) {
           const groundSpd = Math.hypot(skier.vx, skier.vz);
-          const wantButter = keys.shift && groundSpd > 3.0;
+          const wantButter = keys.shift && groundSpd > 1.8;
           if (wantButter) {
             skier.butterActive = true;
-            skier.butterType = keys.up ? 'NOSE BUTTER' : 'TAIL BUTTER';
+            skier.butterAlignTimer = 0;
+            // Shift + W = Nose Butter (+1), Shift + S = Tail Butter (-1), Shift alone holds Tail Butter
+            const targetDir = keys.up ? 1 : (keys.down ? -1 : (skier.butterType === 'NOSE BUTTER' ? 1 : -1));
+            skier.butterType = targetDir > 0 ? 'NOSE BUTTER' : 'TAIL BUTTER';
+            // Smooth 0.25s ramp-up for lean/pitch/flex and direction switches!
+            skier.butterBlend = Math.min(1, skier.butterBlend + dt / 0.25);
+            skier.butterDirBlend += (targetDir - skier.butterDirBlend) * Math.min(1, dt / 0.25 * 2.2);
             skier.butterTime += dt;
-            // Fast, stylish flat-ground butter spins!
-            const targetYaw = steerInput * 5.2;
-            skier.yawRate += (targetYaw - skier.yawRate) * Math.min(1, 12.0 * dt);
+            skier.butterCharge = Math.min(0.5, skier.butterCharge + dt);
+
+            // Shift + A/D applies smooth rotational torque around active pivot (instead of standard carving)
+            const targetTorqueYaw = steerInput * 5.6;
+            skier.yawRate += (targetTorqueYaw - skier.yawRate) * Math.min(1, 9.5 * dt);
             skier.heading += skier.yawRate * dt;
             skier.butterSpinTotal += Math.abs(skier.yawRate) * dt;
-            skier.edgeAngle += (steerInput * 0.32 - skier.edgeAngle) * Math.min(1, 9.5 * dt);
+            skier.edgeAngle += (steerInput * 0.22 - skier.edgeAngle) * Math.min(1, 8.0 * dt);
 
             const butterSpins = Math.floor((skier.butterSpinTotal + 0.5) / Math.PI) * 180;
-            const bPts = Math.round(skier.butterTime * 140 + butterSpins * 0.9);
+            const bPts = Math.round(skier.butterTime * 150 + butterSpins * 0.95);
             trickNameEl.textContent = butterSpins >= 180 ? `${skier.butterType} ${butterSpins}` : skier.butterType;
             trickPtsEl.textContent = `+${bPts}`;
             trickBanner.classList.add('active');
+
+            // Shift + Space while buttering -> High-pop Nollie / Ollie with 1.3x airborne spin boost!
+            if (jumpPressedThisFrame) {
+              butterNollieJump = true;
+              butterNollieLabel = skier.butterDirBlend >= 0 ? 'NOLLIE!' : 'OLLIE!';
+              if (skier.butterTime > 0.2) {
+                skier.score += bPts;
+                showPopup(`${butterNollieLabel} +${bPts}`, 'gold');
+              } else {
+                showPopup(butterNollieLabel, 'cyan');
+              }
+              skier.butterActive = false;
+              skier.butterType = null;
+              skier.butterTime = 0;
+              skier.butterCharge = 0;
+              skier.butterSpinTotal = 0;
+              trickBanner.classList.remove('active');
+            }
           } else {
             if (skier.butterActive) {
-              // Award completed butter trick points!
-              if (skier.butterTime > 0.25) {
+              // Release Shift -> award butter points + small spring-loaded upward pop proportional to hold time (capped at 0.5s)!
+              if (skier.butterTime > 0.22) {
                 const butterSpins = Math.floor((skier.butterSpinTotal + 0.5) / Math.PI) * 180;
-                const bPts = Math.round(skier.butterTime * 140 + butterSpins * 0.9);
+                const bPts = Math.round(skier.butterTime * 150 + butterSpins * 0.95);
                 skier.score += bPts;
                 const label = butterSpins >= 180 ? `${skier.butterType} ${butterSpins}` : skier.butterType;
                 showPopup(`${label} +${bPts}`, 'gold');
                 playChime(523.25, 659.25);
               }
+              if (skier.butterCharge > 0.08) {
+                butterReleasePopVy = (skier.butterCharge / 0.5) * 5.2;
+              }
+              // Auto-Align Assist: if within 30° of 0° (forward) or 180° (switch) relative to travel direction, gently align!
+              const spdNow = Math.hypot(skier.vx, skier.vz);
+              if (spdNow > 1.5) {
+                const travelYaw = Math.atan2(skier.vx, skier.vz);
+                const diffFwd = Math.atan2(Math.sin(travelYaw - skier.heading), Math.cos(travelYaw - skier.heading));
+                const diffSw = Math.atan2(Math.sin((travelYaw + Math.PI) - skier.heading), Math.cos((travelYaw + Math.PI) - skier.heading));
+                const thirtyDeg = THREE.MathUtils.degToRad(30);
+                if (Math.abs(diffFwd) <= thirtyDeg) {
+                  skier.butterAlignTarget = skier.heading + diffFwd;
+                  skier.butterAlignTimer = 0.35;
+                  skier.switchStance = false;
+                } else if (Math.abs(diffSw) <= thirtyDeg) {
+                  skier.butterAlignTarget = skier.heading + diffSw;
+                  skier.butterAlignTimer = 0.35;
+                  skier.switchStance = true;
+                }
+              }
               skier.butterActive = false;
               skier.butterType = null;
               skier.butterTime = 0;
+              skier.butterCharge = 0;
               skier.butterSpinTotal = 0;
               trickBanner.classList.remove('active');
             }
-            // Fully omnidirectional steering (full 360° — can carve uphill, sideways, donuts!)
+            // Smooth 0.25s ramp-down when exiting butter
+            skier.butterBlend = Math.max(0, skier.butterBlend - dt / 0.25);
+
+            // Standard carving steering (plus gentle Auto-Align Assist if active & no steer input)
             const targetYaw = steerInput * (keys.down ? 2.6 : 2.2);
             skier.yawRate += (targetYaw - skier.yawRate) * Math.min(1, 10.5 * dt);
             skier.heading += skier.yawRate * dt;
+            if (skier.butterAlignTimer > 0) {
+              skier.butterAlignTimer = Math.max(0, skier.butterAlignTimer - dt);
+              if (steerInput === 0) {
+                const aDiff = Math.atan2(Math.sin(skier.butterAlignTarget - skier.heading), Math.cos(skier.butterAlignTarget - skier.heading));
+                skier.heading += aDiff * (1 - Math.exp(-10 * dt));
+              } else {
+                skier.butterAlignTimer = 0;
+              }
+            }
             skier.edgeAngle += (steerInput * 0.55 - skier.edgeAngle) * Math.min(1, 9.5 * dt);
           }
 
@@ -4020,11 +5600,15 @@
           getStanceQuat(skier.switchStance, _qTarget);
           skier.airQuat.slerp(_qTarget, 1 - Math.exp(-11 * dt));
           rig.trickPivot.quaternion.copy(skier.airQuat);
-        } else if (skier.butterActive) {
-          skier.butterActive = false;
-          skier.butterType = null;
-          skier.butterTime = 0;
-          skier.butterSpinTotal = 0;
+        } else {
+          skier.butterBlend = Math.max(0, skier.butterBlend - dt / 0.2);
+          if (skier.butterActive) {
+            skier.butterActive = false;
+            skier.butterType = null;
+            skier.butterTime = 0;
+            skier.butterCharge = 0;
+            skier.butterSpinTotal = 0;
+          }
         }
 
         const forwardX = Math.sin(skier.heading);
@@ -4036,8 +5620,10 @@
 
         if (skier.grounded) {
           sampleSurfaceNormal(skier.x, skier.z, terrainNorm);
-          // Slower, more natural acceleration driven by true 3D slope gravity
-          const gMag = keys.up ? 28.0 : 21.5;
+          // On mobile, automatically hold W (tuck) on the ground unless braking or buttering!
+          const autoGroundTuck = isTouchDevice && !keys.down && !skier.butterActive;
+          const groundTuck = keys.up || autoGroundTuck;
+          const gMag = groundTuck ? 28.0 : 21.5;
           const gDotN = -gMag * terrainNorm.y;
           skier.vx += (-gDotN * terrainNorm.x) * dt;
           skier.vz += (-gDotN * terrainNorm.z) * dt;
@@ -4054,44 +5640,83 @@
             vForward += 7.2 * softCapFactor * dt;
           }
 
-          const aeroDrag = keys.up ? 0.0022 : (keys.down ? 0.016 : 0.0046);
-          const snowFriction = keys.down ? 5.8 : 0.26;
+          const aeroDrag = groundTuck ? 0.0022 : (keys.down ? 0.016 : 0.0046);
+          const butterDrag = skier.butterBlend * 0.45;
+          const snowFriction = (keys.down && !skier.butterActive) ? 5.8 : (0.18 + 0.08 * Math.min(2.0, effPowder) + butterDrag);
           if (Math.abs(vForward) > 0.05) {
             vForward -= (Math.sign(vForward) * (snowFriction + aeroDrag * vForward * vForward)) * dt;
           }
 
-          const edgeGrip = keys.down ? 4.0 : 6.8;
+          // Friction Shift: drastically lower lateral edge grip while buttering so skier drifts & pivots freely!
+          const baseGrip = (keys.down && !skier.butterActive) ? 4.0 : 6.8;
+          const edgeGrip = baseGrip * (1 - skier.butterBlend * 0.78);
           const dampedLat = vLateral * Math.exp(-edgeGrip * dt);
-          vForward += Math.sign(vForward || 1) * Math.abs(vLateral - dampedLat) * (keys.down ? 0.03 : 0.14);
+          vForward += Math.sign(vForward || 1) * Math.abs(vLateral - dampedLat) * (skier.butterActive ? 0.04 : (keys.down ? 0.03 : 0.14));
           vLateral = dampedLat;
 
           skier.vx = forwardX * vForward + rightX * vLateral;
           skier.vz = forwardZ * vForward + rightZ * vLateral;
 
+          // Compute true 360° ramp slope tangent along actual (vx, vz) travel direction so ANY jump direction gives air!
           const kNow = getSculptedKickerAt(skier.x, skier.z);
+          const pRampNow = findParkRampAt(skier.x, skier.z);
           if (kNow) skier.lastKickerScale = kNow.sizeScale || 1.0;
           const surfYNow = sampleSurfaceHeight(skier.x, skier.z);
-          let lookDt = 0.04;
+          let lookDt = 0.035;
+          let aheadX = skier.x + skier.vx * lookDt;
           let aheadZ = skier.z + skier.vz * lookDt;
-          if (kNow) {
-            // Never peek past the kicker lip drop at high speed!
+          if (kNow && skier.vz > 0.1) {
             const lipZ = kNow.z + kNow.len * 0.5;
-            if (aheadZ > lipZ && skier.vz > 0.1) {
+            if (aheadZ > lipZ) {
               lookDt = Math.max(0.005, (lipZ - skier.z) / skier.vz);
+              aheadX = skier.x + skier.vx * lookDt;
+              aheadZ = lipZ;
+            }
+          } else if (pRampNow && skier.vz > 0.1) {
+            const lipZ = pRampNow.zRampEnd;
+            if (aheadZ > lipZ) {
+              lookDt = Math.max(0.005, (lipZ - skier.z) / skier.vz);
+              aheadX = skier.x + skier.vx * lookDt;
               aheadZ = lipZ;
             }
           }
-          const surfYAhead = sampleSurfaceHeight(skier.x + skier.vx * lookDt, aheadZ);
-          const slopeVy = (surfYAhead - surfYNow) / lookDt;
-          skier.onRamp = !!kNow;
+          const surfYAhead = sampleSurfaceHeight(aheadX, aheadZ);
+          const surfYBehind = sampleSurfaceHeight(skier.x - skier.vx * 0.025, skier.z - skier.vz * 0.025);
+          const slopeVyAhead = (surfYAhead - surfYNow) / lookDt;
+          const slopeVyBehind = (surfYNow - surfYBehind) / 0.025;
+          const slopeVy = Math.max(slopeVyAhead, slopeVyBehind * 0.92);
+          if (slopeVy > 0.8) {
+            skier.peakRampVy = Math.max(skier.peakRampVy * Math.exp(-6 * dt), slopeVy);
+          } else {
+            skier.peakRampVy *= Math.exp(-10 * dt);
+          }
+          skier.onRamp = !!(kNow || pRampNow);
 
-          if (jumpPressedThisFrame) {
+          if (butterNollieJump) {
+            // Shift + Space while buttering: High-pop Nollie/Ollie + 1.3x initial airborne spin speed!
+            skier.vy = Math.max(0, slopeVy) + 10.8;
+            skier.grounded = false;
+            skier.airTime = 0;
+            resetTrickState(true);
+            applyTakeoffImpulse(1.3);
+            playChime(390, 620);
+            emitSnowSpray(skier.x, skier.y, skier.z, -skier.vx * 0.2, 4.0, -skier.vz * 0.2, 24);
+          } else if (butterReleasePopVy > 0) {
+            // Release Shift: Spring-loaded upward pop proportional to hold time (capped at 0.5s)!
+            skier.vy = Math.max(0, slopeVy) + butterReleasePopVy;
+            skier.grounded = false;
+            skier.airTime = 0;
+            resetTrickState(true);
+            applyTakeoffImpulse(1.1);
+            playChime(340, 500);
+            emitSnowSpray(skier.x, skier.y, skier.z, -skier.vx * 0.16, 2.8, -skier.vz * 0.16, 14);
+          } else if (jumpPressedThisFrame) {
             // Constant jump height above the slope regardless of forward speed (halved height: 8.9 m/s)
             skier.vy = Math.min(0, slopeVy) + 8.9;
             skier.grounded = false;
             skier.airTime = 0;
             resetTrickState(true);
-            applyTakeoffImpulse();
+            applyTakeoffImpulse(1.0);
             playChime(320, 480);
             emitSnowSpray(skier.x, skier.y, skier.z, -skier.vx * 0.2, 3.2, -skier.vz * 0.2, 18);
           } else {
@@ -4159,9 +5784,25 @@
 
           if (isGrabbing) {
             skier.grabType = activeGrab;
-            skier.grabTime += dt;
+            // Anti-spam: only 1 grab per jump scores points (dragging across 1-6 or re-grabbing adds 0 extra points!)
+            if (!skier.grabFinished) {
+              if (!skier.scoredGrabType) {
+                skier.scoredGrabType = activeGrab;
+                skier.grabTime = Math.min(1.8, skier.grabTime + dt);
+              } else if (activeGrab === skier.scoredGrabType) {
+                skier.grabTime = Math.min(1.8, skier.grabTime + dt);
+              } else {
+                skier.grabFinished = true;
+              }
+            }
           } else {
             skier.grabType = null;
+            if (skier.scoredGrabType && skier.grabTime > 0.14) {
+              skier.grabFinished = true;
+            } else if (skier.scoredGrabType) {
+              skier.scoredGrabType = null;
+              skier.grabTime = 0;
+            }
           }
 
           // Effective angular velocity with hard 850 deg/s ceiling across all axes
@@ -4220,6 +5861,7 @@
         jumpPressedThisFrame = false;
 
         const wasOnRamp = skier.onRamp;
+        const prevX = skier.x;
         const prevZ = skier.z;
         skier.x += skier.vx * dt;
         skier.z += skier.vz * dt;
@@ -4231,48 +5873,152 @@
 
         const surfaceY = sampleSurfaceHeight(skier.x, skier.z);
         const nowKicker = getSculptedKickerAt(skier.x, skier.z);
-        const nowOnRamp = !!nowKicker;
+        const nowParkRamp = findParkRampAt(skier.x, skier.z);
+        const nowOnRamp = !!(nowKicker || nowParkRamp);
         const crossedKicker = findCrossedKickerLip(skier.x, prevZ, skier.z);
+        const crossedParkRamp = findCrossedParkRamp(skier.x, prevZ, skier.z);
+
+        const enterGrindOn = (feat, topY, bankAirTricks = false) => {
+          if (bankAirTricks && skier.trickScore > 0) {
+            skier.score += skier.trickScore;
+            showPopup(`TO ${feat.kind === 'box' ? 'BOX' : 'RAIL'} +${skier.trickScore}`, 'gold');
+          }
+          // Preserve exact ski yaw on contact — ZERO snap-back!
+          _vLocalFwd.copy(_vFwd).applyQuaternion(skier.airQuat);
+          const curLocalYaw = Math.atan2(_vLocalFwd.x, _vLocalFwd.z);
+          // Capture landing nose/tail tilt so sideways (90°) boardslides subtly tip up/down based on how you landed!
+          const landingPitchTilt = Math.max(-0.22, Math.min(0.22, _vLocalFwd.y * 0.45 + (skier.vy < -6 ? 0.09 : -0.06)));
+          resetTrickState(true);
+          skier.grounded = false;
+          skier.grinding = true;
+          skier.grindFeature = feat;
+          skier.grindTime = 0;
+          skier.grindSpinTotal = 0;
+          skier.grindYaw = curLocalYaw;
+          skier.grindTipTilt = landingPitchTilt;
+          skier.airQuat.setFromAxisAngle(_vUp, skier.grindYaw);
+          skier.y = topY;
+          skier.vy = 0;
+          const railLabels = {
+            box: 'BOX SLIDE',
+            rainbow: 'RAINBOW GRIND',
+            kick_rail: 'CANNON RAIL',
+            pvc_pipe: 'PVC PIPE GRIND',
+            staircase: 'STAIR RAIL',
+            popper: 'POPPER RAIL',
+            s_rail: 'S-RAIL GRIND',
+            rail: '50-50 GRIND'
+          };
+          skier.grindType = railLabels[feat.kind] || '50-50 GRIND';
+          playRailBonk(feat.kind);
+        };
 
         if (skier.grounded) {
           if (skier.landingStickTimer > 0) skier.landingStickTimer = Math.max(0, skier.landingStickTimer - dt);
           const curSpeed = Math.hypot(skier.vx, skier.vz);
-          if ((crossedKicker || (wasOnRamp && !nowOnRamp)) && skier.vz > 3.5 && curSpeed > 4.5) {
+
+          // Check under-rail/box collision (side = CRASH, front/back = AUTO-JUMP ON!)
+          const underHit = skier.grindCooldown <= 0
+            ? checkUnderParkFeature(prevX, prevZ, skier.x, skier.y, skier.z, skier.vx, skier.vz, skier.heading, skier.airQuat)
+            : null;
+          if (underHit) {
+            if (underHit.action === 'crash') {
+              triggerRagdollCrash();
+              return;
+            } else {
+              enterGrindOn(underHit.feat, underHit.topY, false);
+              return;
+            }
+          }
+
+          // Check riding directly onto a kick_rail or box at snow level
+          const directFeat = skier.grindCooldown <= 0
+            ? findParkFeatureUnderSkis(skier.x, skier.y, skier.z, skier.heading, skier.airQuat, skier.vy)
+            : null;
+          if (directFeat && (directFeat.feat.kind === 'kick_rail' || directFeat.feat.kind === 'box')) {
+            enterGrindOn(directFeat.feat, directFeat.topY, false);
+            return;
+          }
+
+          if (crossedParkRamp && skier.vz > 3.0 && curSpeed > 3.5) {
+            if (crossedParkRamp.kind === 'box') {
+              enterGrindOn(crossedParkRamp, getParkFeatureTopY(crossedParkRamp, skier.z), false);
+              return;
+            } else {
+              // Realistic launch off groomed rail approach ramp — keep true slope tangent velocity (no fake boost!)
+              skier.grounded = false;
+              skier.onRamp = false;
+              const lipY = sampleSurfaceHeight(skier.x, crossedParkRamp.zRampEnd);
+              skier.y = Math.max(skier.y, lipY + 0.06);
+              skier.airTime = 0;
+              resetTrickState(true);
+              applyTakeoffImpulse();
+              playChime(390, 560);
+            }
+          } else if ((crossedKicker || (wasOnRamp && !nowOnRamp)) && curSpeed > 3.5 && Math.max(skier.vy, skier.peakRampVy) > 0.3) {
+            // 0.25x jump height (vy * 0.5 since h = vy² / 2g) for crisp realistic arcs!
             skier.grounded = false;
             skier.onRamp = false;
             if (crossedKicker) {
               const lipY = sampleSurfaceHeight(skier.x, crossedKicker.z + crossedKicker.len * 0.5);
-              skier.y = Math.max(skier.y, lipY + 0.12);
+              skier.y = Math.max(skier.y, lipY + 0.06);
             }
-            // Half-height baseline kicker launch, scaled by each kicker's random size!
-            const kScale = crossedKicker ? (crossedKicker.sizeScale || 1.0) : (skier.lastKickerScale || 1.0);
-            const baseLaunchVy = Math.max(7.2, curSpeed * 0.34 + 3.0);
-            skier.vy = baseLaunchVy * Math.sqrt(kScale);
+            skier.vy = Math.max(skier.vy, skier.peakRampVy) * 0.50;
+            skier.peakRampVy = 0;
             skier.airTime = 0;
             resetTrickState(true);
             applyTakeoffImpulse();
-            playChime(440, 660);
-            showPopup(kScale > 1.25 ? 'MEGA KICKER!' : (kScale < 0.78 ? 'POP!' : 'BIG AIR!'), 'gold');
-            emitSnowSpray(skier.x, skier.y, skier.z, 0, 4.0, -skier.vz * 0.18, 22);
-          } else if (skier.landingStickTimer <= 0 && skier.y - surfaceY > 0.85) {
+            const isMega = crossedKicker && crossedKicker.kind === 'mega_tabletop';
+            playChime(isMega ? 520 : 440, isMega ? 780 : 660);
+            if (skier.vy > 6.5) {
+              showPopup(isMega ? 'GIANT KICKER!' : 'BIG AIR!', 'gold');
+            }
+            emitSnowSpray(skier.x, skier.y, skier.z, 0, 3.2, -skier.vz * 0.16, Math.round(18 * Math.max(0.35, effPowder)));
+          } else if (skier.landingStickTimer <= 0 && ((skier.y - surfaceY > 0.09 && Math.max(skier.vy, skier.peakRampVy) > 0.8) || skier.y - surfaceY > 0.28)) {
+            // 360° natural ballistic launch over ANY direction/side/hip of a jump or roller (0.25x height)!
             skier.grounded = false;
+            skier.onRamp = false;
+            skier.vy = Math.max(skier.vy, skier.peakRampVy) * 0.50;
+            skier.peakRampVy = 0;
             skier.airTime = 0;
             resetTrickState(true);
             applyTakeoffImpulse();
           } else {
             skier.y = surfaceY;
           }
-        } else if (skier.y <= surfaceY) {
-          // Speed-scaled landing tolerances: lower speed allows landing at much weirder angles!
-          const horizSpeed = Math.hypot(skier.vx, skier.vz);
-          const speedT = Math.min(1, Math.max(0, (horizSpeed - 6) / 30));
+        } else {
+          // Airborne: check full-ski landing onto ANY Park Rail or Box!
+          if (skier.grindCooldown <= 0) {
+            const hitTop = findParkFeatureUnderSkis(skier.x, skier.y, skier.z, skier.heading, skier.airQuat, skier.vy);
+            if (hitTop) {
+              enterGrindOn(hitTop.feat, hitTop.topY, true);
+              return;
+            }
+            const underAir = checkUnderParkFeature(prevX, prevZ, skier.x, skier.y, skier.z, skier.vx, skier.vz, skier.heading, skier.airQuat);
+            if (underAir) {
+              if (underAir.action === 'crash') {
+                triggerRagdollCrash();
+                return;
+              } else {
+                enterGrindOn(underAir.feat, underAir.topY, true);
+                return;
+              }
+            }
+          }
+        }
 
-          // 1. Quaternion upright check (forgiving at low speed, stricter at high speed)
+        if (!skier.grounded && !skier.grinding && skier.y <= surfaceY) {
+          // Under ~130 km/h (46.5 m/s), you can land up to 90° sideways against the snow without crashing!
+          const horizSpeed = Math.hypot(skier.vx, skier.vz);
+          const under130Kmh = horizSpeed < 46.5;
+          const speedT = Math.min(1, Math.max(0, (horizSpeed - 46.5) / 22));
+
+          // 1. Quaternion upright check (only crash if genuinely upside-down on your head!)
           _vLocalUp.copy(_vUp).applyQuaternion(skier.airQuat);
-          const minUpY = 0.05 + speedT * 0.25;
+          const minUpY = under130Kmh ? -0.25 : (0.10 + speedT * 0.25);
           const landedUpsideDown = _vLocalUp.y < minUpY;
 
-          // 2. Speed-scaled ski alignment check (low speed survives up to ~81° off, high speed ~60°)
+          // 2. Ski alignment check (under 130 km/h allows landing 90° against the snow cleanly!)
           _vLocalFwd.copy(_vFwd).applyQuaternion(skier.airQuat);
           const localSkiYaw = Math.atan2(_vLocalFwd.x, _vLocalFwd.z);
           const skiWorldAngle = skier.heading + localSkiYaw;
@@ -4280,12 +6026,12 @@
           const alignDiff = Math.atan2(Math.sin(skiWorldAngle - travelAngle), Math.cos(skiWorldAngle - travelAngle));
           const cosAlign = Math.cos(alignDiff);
           const absCosAlign = Math.abs(cosAlign);
-          const crashCosThreshold = 0.15 + speedT * 0.35;
-          const landedSideways = horizSpeed > 4.0 && absCosAlign < crashCosThreshold;
+          const crashCosThreshold = 0.25 + speedT * 0.30;
+          const landedSideways = !under130Kmh && absCosAlign < crashCosThreshold;
 
           if (landedUpsideDown || landedSideways) {
             skier.y = surfaceY;
-            depressSnowAt(skier.x, skier.z, preset.trackRadius * 2.4, 0.92);
+            if (effPowder > 0.02) depressSnowAt(skier.x, skier.z, preset.trackRadius * 2.4, 0.92 * effPowder);
             if (landedSideways) skier.vy = -8.5;
             triggerRagdollCrash();
             return;
@@ -4299,12 +6045,12 @@
             skier.vz -= vDotN * terrainNorm.z * 0.82;
           }
 
-          // Weird-but-acceptable landing angle -> scrub speed & survive with a sketchy save!
+          // Sideways landing under 130 km/h scrubs a bit of speed cleanly without crashing!
           const landingQuality = Math.min(absCosAlign, Math.max(0, _vLocalUp.y));
           let sketchySave = false;
-          if (landingQuality < 0.82 && horizSpeed > 4.5) {
+          if (landingQuality < 0.78 && horizSpeed > 3.0) {
             sketchySave = true;
-            const speedRetention = 0.45 + 0.55 * (landingQuality / 0.82);
+            const speedRetention = 0.62 + 0.38 * (landingQuality / 0.78);
             skier.vx *= speedRetention;
             skier.vz *= speedRetention;
           }
@@ -4325,15 +6071,30 @@
           skier.landingStickTimer = 0.24;
 
           const flippedStance = landedBackwards !== wasSwitch && skier.airSpinTotal > 1.8;
-          const totalTrick = skier.trickScore + (flippedStance ? 200 : 0);
+          const axesCompleted =
+            (skier.completedFlips > 0 ? 1 : 0) +
+            (skier.completedSpins > 0 ? 1 : 0) +
+            (skier.completedCorks > 0 ? 1 : 0);
+          const perfectLanding = !sketchySave && landingQuality >= 0.92;
+          const isPerfectMultiAxis = axesCompleted >= 2 && perfectLanding;
+
+          let totalTrick = skier.trickScore + (flippedStance ? 200 : 0);
+          if (isPerfectMultiAxis && totalTrick > 0) {
+            totalTrick *= 2;
+          }
 
           if (sketchySave && totalTrick === 0) {
             showPopup('SKETCHY SAVE', 'cyan');
             playChime(320, 420);
           } else if (totalTrick > 0) {
             skier.score += totalTrick;
-            showPopup(sketchySave ? `SKETCHY +${totalTrick}` : (flippedStance && skier.trickScore === 0 ? (landedBackwards ? 'SWITCH +200' : '180 +200') : `STOMPED +${totalTrick}`), 'gold');
-            playChime(523.25, 783.99, 1046.5);
+            if (isPerfectMultiAxis) {
+              showPopup(`PERFECT 2× +${totalTrick}!`, 'gold');
+              if (!playTrick3xSfx()) playChime(523.25, 783.99, 1046.5);
+            } else {
+              showPopup(sketchySave ? `SKETCHY +${totalTrick}` : (flippedStance && skier.trickScore === 0 ? (landedBackwards ? 'SWITCH +200' : '180 +200') : `STOMPED +${totalTrick}`), 'gold');
+              playChime(523.25, 783.99, 1046.5);
+            }
           } else if (skier.airTime > 0.42) {
             const airBonus = Math.round(skier.airTime * 150);
             skier.score += airBonus;
@@ -4342,8 +6103,10 @@
           }
 
           skier.landSquash = sketchySave ? 1.0 : Math.min(1, 0.4 + Math.abs(vDotN) * 0.035);
-          depressSnowAt(skier.x, skier.z, preset.trackRadius * (sketchySave ? 2.6 : 2.1), Math.min(0.95, (sketchySave ? 0.65 : 0.45) + Math.abs(vDotN) * 0.025));
-          emitSnowSpray(skier.x, surfaceY, skier.z, 0, sketchySave ? 5.2 : 4.0, 0, sketchySave ? 42 : 28);
+          if (effPowder > 0.02) {
+            depressSnowAt(skier.x, skier.z, preset.trackRadius * (sketchySave ? 2.6 : 2.1), Math.min(0.95, ((sketchySave ? 0.65 : 0.45) + Math.abs(vDotN) * 0.025) * effPowder));
+          }
+          emitSnowSpray(skier.x, surfaceY, skier.z, 0, sketchySave ? 5.2 : 4.0, 0, Math.round((sketchySave ? 42 : 28) * Math.max(0.25, Math.min(1.6, effPowder))));
           resetTrickState(true);
           skier.y = surfaceY;
           skier.vy = 0;
@@ -4351,31 +6114,35 @@
           skier.airTime = 0;
         }
 
-        // SNOW SINKING EFFECT WHILE RIDING
+        // SNOW SINKING EFFECT WHILE RIDING (scaled by Powder Amount + thinner in Terrain Park!)
         const speed = Math.hypot(skier.vx, skier.vz);
         if (skier.grounded) {
           const carveFactor = Math.min(1.8, Math.abs(skier.edgeAngle) * 1.6 + lateralSlip * 0.14 + (keys.down ? 1.1 : 0));
-          const sinkAmount = 0.44 + Math.min(0.45, carveFactor * 0.26 + speed * 0.005);
+          const sinkAmount = (0.44 + Math.min(0.45, carveFactor * 0.26 + speed * 0.005)) * effPowder;
           const skiSpread = 0.34;
           const tr = preset.trackRadius;
 
-          depressSnowAt(skier.x - rightX * skiSpread, skier.z - rightZ * skiSpread, tr, sinkAmount);
-          depressSnowAt(skier.x + rightX * skiSpread, skier.z + rightZ * skiSpread, tr, sinkAmount);
+          if (effPowder > 0.02) {
+            depressSnowAt(skier.x - rightX * skiSpread, skier.z - rightZ * skiSpread, tr, Math.min(0.95, sinkAmount));
+            depressSnowAt(skier.x + rightX * skiSpread, skier.z + rightZ * skiSpread, tr, Math.min(0.95, sinkAmount));
+          }
 
-          const targetVisualSink = 0.13 + Math.min(0.24, carveFactor * 0.13);
+          const targetVisualSink = 0.02 + (0.11 + Math.min(0.24, carveFactor * 0.13)) * Math.min(1.6, effPowder);
           skier.sinkVisual += (targetVisualSink - skier.sinkVisual) * Math.min(1, 10 * dt);
 
-          const sprayChance = Math.min(1, (speed / 24) * (0.45 + carveFactor * 1.1));
-          if (Math.random() < sprayChance) {
+          const sprayChance = Math.min(1, (speed / 24) * (0.45 + carveFactor * 1.1) * Math.min(1.4, effPowder + 0.15));
+          if (effPowder > 0.04 && Math.random() < sprayChance) {
             const sideKick = (steerInput !== 0 ? -steerInput : Math.sign(skier.vx || 1)) * (2.6 + lateralSlip * 0.65);
             emitSnowSpray(
               skier.x - forwardX * 1.0, skier.y, skier.z - forwardZ * 1.0,
               sideKick - skier.vx * 0.12, 1.6 + carveFactor * 1.6, -skier.vz * 0.14,
-              carveFactor > 0.45 ? 4 : 2
+              Math.max(1, Math.round((carveFactor > 0.45 ? 4 : 2) * Math.min(1.6, effPowder)))
             );
           }
 
-          if (carveGain && carveFilter && audioCtx && !muted) {
+          BUTTER_HOOKS.onSpray(skier.x, skier.y, skier.z, skier.vx, skier.vz, rightX, rightZ, skier.butterBlend, effPowder);
+          const butterAudioHandled = BUTTER_HOOKS.onAudioUpdate(skier.butterActive, speed, skier.butterBlend);
+          if (!butterAudioHandled && carveGain && carveFilter && audioCtx && !muted) {
             const vol = Math.min(0.12, 0.01 + (speed / 42) * 0.045 + carveFactor * 0.048);
             carveGain.gain.setTargetAtTime(vol, audioCtx.currentTime, 0.05);
             carveFilter.frequency.setTargetAtTime(480 + speed * 22 + carveFactor * 520, audioCtx.currentTime, 0.05);
@@ -4422,24 +6189,21 @@
 
         let butterPitch = 0;
         if (skier.grounded) {
-          // Skis stay planted on the snow at both front & back points, flexing tips upward in dips or butters
+          // Skis stay planted on the snow, with smooth 0.25s butter flex & active pivot shift via BUTTER_HOOKS!
           const contactY = Math.max(skier.y, skiMidY);
-          const butterLift = skier.butterActive ? 0.18 : 0;
+          const bBlend = skier.butterBlend;
+          const bDir = skier.butterDirBlend; // +1 = nose butter, -1 = tail butter
+          const butterLift = bBlend * 0.18;
           rig.root.position.set(skier.x, contactY - skier.sinkVisual + butterLift, skier.z);
           const concaveFlex = Math.max(0, Math.min(0.42, (skiMidY - skier.y) * 0.45));
-          const noseFlex = (skier.butterActive && skier.butterType === 'NOSE BUTTER') ? 0.42 : 0;
-          const tailFlex = (skier.butterActive && skier.butterType === 'TAIL BUTTER') ? 0.46 : 0;
-          if (skier.butterActive) butterPitch = skier.butterType === 'NOSE BUTTER' ? 0.30 : -0.36;
-          rig.leftLeg.frontTip.rotation.x = -0.45 - concaveFlex - noseFlex;
-          rig.rightLeg.frontTip.rotation.x = -0.45 - concaveFlex - noseFlex;
-          rig.leftLeg.tailTip.rotation.x = 0.32 + concaveFlex + tailFlex;
-          rig.rightLeg.tailTip.rotation.x = 0.32 + concaveFlex + tailFlex;
+          const noseFlex = bBlend * Math.max(0, bDir) * 0.48;
+          const tailFlex = bBlend * Math.max(0, -bDir) * 0.52;
+          const pivotShiftZ = bBlend * bDir * 0.36; // shift pivot forward onto tips (nose) or back onto tails (tail)
+          butterPitch = bBlend * bDir * 0.34;
+          BUTTER_HOOKS.onFlexUpdate(concaveFlex, noseFlex, tailFlex, pivotShiftZ);
         } else {
           rig.root.position.set(skier.x, skier.y, skier.z);
-          rig.leftLeg.frontTip.rotation.x = -0.45;
-          rig.rightLeg.frontTip.rotation.x = -0.45;
-          rig.leftLeg.tailTip.rotation.x = 0.32;
-          rig.rightLeg.tailTip.rotation.x = 0.32;
+          BUTTER_HOOKS.onFlexUpdate(0, 0, 0, 0);
         }
 
         rig.root.rotation.y = skier.heading;
@@ -4524,6 +6288,888 @@
       const _fpQuat = new THREE.Quaternion();
       const _desiredLook = new THREE.Vector3();
 
+      // =====================================================================
+      // PEERJS WEBRTC P2P MULTIPLAYER (ROOM CODES, WORLD SYNC & REMOTE SKIERS)
+      // =====================================================================
+      const MP_NAME_KEY = 'algot_ski3d_mp_name_v1';
+      const MP_PREFIX = 'powderpinball-v1-';
+      const mpPanel = document.getElementById('mpPanel');
+      const mpStatusEl = document.getElementById('mpStatus');
+      const mpNameInput = document.getElementById('mpNameInput');
+      const mpConnectControls = document.getElementById('mpConnectControls');
+      const mpRoomControls = document.getElementById('mpRoomControls');
+      const mpRoomCodeVal = document.getElementById('mpRoomCodeVal');
+      const mpPlayerListEl = document.getElementById('mpPlayerList');
+      const mpJoinCodeInput = document.getElementById('mpJoinCodeInput');
+      const mpHud = document.getElementById('mpHud');
+      const mpHudRoom = document.getElementById('mpHudRoom');
+      const mpHudCount = document.getElementById('mpHudCount');
+      const mpHudList = document.getElementById('mpHudList');
+
+      let mpPeer = null;
+      let mpRoomCode = '';
+      let mpMyId = '';
+      let mpMyRoomBest = 0;
+      let mpHostConn = null;
+      const mpGuestConns = new Map(); // peerId -> DataConnection (host only)
+      const mpRemotes = new Map();    // peerId -> remote skier object
+      let mpLastSend = 0;
+      let mpLastHudUpdate = 0;
+
+      function copyTextToClipboard(text, btn, defaultLabel) {
+        const flash = () => {
+          if (!btn) return;
+          btn.textContent = 'COPIED!';
+          setTimeout(() => { btn.textContent = defaultLabel; }, 1600);
+        };
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(flash).catch(() => fallbackCopy());
+        } else {
+          fallbackCopy();
+        }
+        function fallbackCopy() {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, 99999);
+          let ok = false;
+          try { ok = document.execCommand('copy'); } catch {}
+          document.body.removeChild(ta);
+          if (ok) flash();
+          else setMpStatus(`CODE: ${mpRoomCode}`);
+        }
+      }
+
+      const defaultMpName = 'SKIER-' + Math.floor(100 + Math.random() * 900);
+      let mpPlayerName = (lsGet(MP_NAME_KEY) || defaultMpName).slice(0, 14).toUpperCase();
+      if (mpNameInput) {
+        mpNameInput.value = mpPlayerName;
+        mpNameInput.addEventListener('change', () => {
+          const clean = mpNameInput.value.trim().slice(0, 14).toUpperCase() || defaultMpName;
+          mpPlayerName = clean;
+          mpNameInput.value = clean;
+          lsSet(MP_NAME_KEY, clean);
+          mpBroadcastProfile();
+          renderMpRoster();
+        });
+      }
+
+      function setMpStatus(text, isError = false) {
+        if (!mpStatusEl) return;
+        mpStatusEl.textContent = text;
+        mpStatusEl.classList.toggle('error', isError);
+      }
+
+      function makeNameplateSprite(name) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 64;
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, 256, 64);
+        ctx.fillStyle = 'rgba(10, 20, 34, 0.72)';
+        ctx.beginPath();
+        ctx.roundRect(14, 12, 228, 40, 20);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.font = 'bold 22px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText((name || 'SKIER').slice(0, 14), 128, 33);
+        const tex = new THREE.CanvasTexture(c);
+        const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+        const sp = new THREE.Sprite(mat);
+        sp.scale.set(2.9, 0.72, 1);
+        sp.position.y = 2.65;
+        return { sprite: sp, canvas: c, ctx, tex };
+      }
+
+      function updateNameplate(np, name, isCrashed = false) {
+        if (!np) return;
+        const { ctx, tex } = np;
+        ctx.clearRect(0, 0, 256, 64);
+        ctx.fillStyle = isCrashed ? 'rgba(185, 28, 28, 0.85)' : 'rgba(10, 20, 34, 0.72)';
+        ctx.beginPath();
+        ctx.roundRect(14, 12, 228, 40, 20);
+        ctx.fill();
+        ctx.strokeStyle = isCrashed ? 'rgba(252, 165, 165, 0.85)' : 'rgba(255, 255, 255, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.font = 'bold 22px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffffff';
+        const label = isCrashed ? `${(name || 'SKIER').slice(0, 9)} 💥` : (name || 'SKIER').slice(0, 14);
+        ctx.fillText(label, 128, 33);
+        tex.needsUpdate = true;
+      }
+
+      function createRemoteSkier(id, name, skinCfg) {
+        const s = { ...DEFAULT_SKIN, ...(skinCfg || {}) };
+        const mats = cloneSkierMats(s);
+        const remRig = createRiggedSkier(mats);
+        remRig.applyModels(s);
+
+        const nameplate = makeNameplateSprite(name);
+        remRig.root.add(nameplate.sprite);
+
+        scene.add(remRig.root);
+        return {
+          id,
+          name: name || 'SKIER',
+          skin: s,
+          mats,
+          rig: remRig,
+          root: remRig.root,
+          leanPivot: remRig.leanPivot,
+          trickPivot: remRig.trickPivot,
+          nameplate,
+          pos: new THREE.Vector3(skier.x, skier.y, skier.z),
+          targetPos: new THREE.Vector3(skier.x, skier.y, skier.z),
+          prevPos: new THREE.Vector3(skier.x, skier.y, skier.z),
+          quat: new THREE.Quaternion(),
+          targetQuat: new THREE.Quaternion(),
+          heading: 0,
+          targetHeading: 0,
+          leanPitch: 0,
+          leanRoll: 0,
+          score: 0,
+          roomBest: 0,
+          crashed: false,
+          wasCrashed: false,
+          crashSpinX: 0,
+          crashSpinZ: 0,
+          grounded: true,
+          wasGrounded: true,
+          grinding: false,
+          grabType: null,
+          butterType: null,
+          tuck: false,
+          brake: false,
+          edgeAngle: 0,
+          switchStance: false,
+          grindYaw: 0,
+          grindTipTilt: 0,
+          lastSeen: performance.now()
+        };
+      }
+
+      function applyRemoteSkin(rem, skinCfg, name) {
+        if (!rem) return;
+        if (name && name !== rem.name) {
+          rem.name = name;
+          updateNameplate(rem.nameplate, name);
+        }
+        if (skinCfg && typeof skinCfg === 'object') {
+          rem.skin = { ...rem.skin, ...skinCfg };
+          const s = rem.skin;
+          const m = rem.mats;
+          if (s.goggles) m.mGoggle.color.set(s.goggles);
+          if (s.helmet) m.mHelmet.color.set(s.helmet);
+          if (s.hair) m.mHair.color.set(s.hair);
+          if (s.jacket) m.mJacket.color.set(s.jacket);
+          if (s.trim) m.mJacketTrim.color.set(s.trim);
+          if (s.scarf) m.mScarf.color.set(s.scarf);
+          if (s.pants) m.mPants.color.set(s.pants);
+          if (s.skis) m.mSkiTop.color.set(s.skis);
+          if (s.skiAccent) m.mSkiAccent.color.set(s.skiAccent);
+          if (s.pack) m.mPack.color.set(s.pack);
+          if (s.gloves) m.mGlove.color.set(s.gloves);
+          if (s.boots) m.mBoot.color.set(s.boots);
+          if (s.skin) m.mSkin.color.set(s.skin);
+          if (rem.rig && rem.rig.applyModels) rem.rig.applyModels(s);
+        }
+      }
+
+      function removeRemoteSkier(id) {
+        const rem = mpRemotes.get(id);
+        if (!rem) return;
+        scene.remove(rem.root);
+        if (rem.nameplate && rem.nameplate.tex) rem.nameplate.tex.dispose();
+        mpRemotes.delete(id);
+        renderMpRoster();
+      }
+
+      function clearAllRemotes() {
+        for (const id of [...mpRemotes.keys()]) removeRemoteSkier(id);
+      }
+
+      function renderMpRoster() {
+        const inRoom = mpRole !== 'offline';
+        if (mpConnectControls) mpConnectControls.style.display = inRoom ? 'none' : 'flex';
+        if (mpRoomControls) mpRoomControls.style.display = inRoom ? 'flex' : 'none';
+        if (mpRoomCodeVal) mpRoomCodeVal.textContent = mpRoomCode || '----';
+        if (mpHud) mpHud.classList.toggle('active', inRoom);
+        if (!inRoom) return;
+
+        const curMyScore = Math.round(skier.score);
+        if (curMyScore > mpMyRoomBest) mpMyRoomBest = curMyScore;
+        const entries = [{
+          id: mpMyId,
+          name: mpPlayerName + (mpRole === 'host' ? ' (HOST)' : ''),
+          score: curMyScore,
+          best: mpMyRoomBest,
+          me: true
+        }];
+        for (const rem of mpRemotes.values()) {
+          entries.push({
+            id: rem.id,
+            name: rem.name,
+            score: Math.round(rem.score || 0),
+            best: Math.round(rem.roomBest || rem.score || 0),
+            me: false
+          });
+        }
+        entries.sort((a, b) => (b.best - a.best) || (b.score - a.score));
+
+        if (mpHudRoom) mpHudRoom.textContent = `ROOM ${mpRoomCode}`;
+        if (mpHudCount) mpHudCount.textContent = `${entries.length}P`;
+        if (mpHudList) {
+          mpHudList.innerHTML = entries.map(e =>
+            `<div class="mp-hud-row${e.me ? ' me' : ''}"><span>${e.name.replace(/</g, '&lt;')}</span><span>${e.score.toLocaleString('en-US')} <small style="opacity:0.75;color:#38bdf8;">★${e.best.toLocaleString('en-US')}</small></span></div>`
+          ).join('');
+        }
+        if (mpPlayerListEl) {
+          mpPlayerListEl.innerHTML = entries.map(e =>
+            `<div class="mp-player-row"><span>${e.name.replace(/</g, '&lt;')}</span><strong>${e.score.toLocaleString('en-US')} · ★${e.best.toLocaleString('en-US')}</strong></div>`
+          ).join('');
+        }
+      }
+
+      function applySyncedWorld(worldMGen, worldPeakGen) {
+        if (worldMGen && typeof worldMGen === 'object') Object.assign(mGen, worldMGen);
+        if (worldPeakGen && typeof worldPeakGen === 'object') {
+          peakGen = { ...DEFAULT_PEAK_GEN, ...worldPeakGen };
+          syncPeakGenUI();
+        }
+        kickerCache.clear();
+        parkFeatureCache.clear();
+        clearAllChunks();
+        ensureChunksAround(skier.z);
+        const groundY = sampleTerrainHeight(skier.x, skier.z);
+        if (state === 'menu' || skier.grounded || skier.y < groundY) {
+          skier.y = groundY;
+          if (rig && rig.root) rig.root.position.set(skier.x, skier.y - skier.sinkVisual, skier.z);
+        }
+        if (state === 'playing') showPopup('PEAK SYNCED!', 'cyan');
+      }
+
+      function mpSendRaw(msg, excludeId = null) {
+        if (mpRole === 'host') {
+          for (const [pid, conn] of mpGuestConns.entries()) {
+            if (pid !== excludeId && conn && conn.open) {
+              try { conn.send(msg); } catch {}
+            }
+          }
+        } else if (mpRole === 'guest' && mpHostConn && mpHostConn.open) {
+          try { mpHostConn.send(msg); } catch {}
+        }
+      }
+
+      function mpBroadcastWorld() {
+        if (mpRole !== 'host') return;
+        mpSendRaw({ type: 'world', mGen: { ...mGen }, peakGen: { ...peakGen } });
+      }
+
+      function mpBroadcastProfile() {
+        if (mpRole === 'offline') return;
+        mpSendRaw({ type: 'profile', id: mpMyId, name: mpPlayerName, skin: { ...skierSkin } });
+      }
+
+      function handleMpMessage(msg, fromPeerId) {
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'welcome' && mpRole === 'guest') {
+          applySyncedWorld(msg.mGen, msg.peakGen);
+          if (Array.isArray(msg.players)) {
+            for (const p of msg.players) {
+              if (!p || p.id === mpMyId) continue;
+              if (!mpRemotes.has(p.id)) mpRemotes.set(p.id, createRemoteSkier(p.id, p.name, p.skin));
+              else applyRemoteSkin(mpRemotes.get(p.id), p.skin, p.name);
+            }
+          }
+          mpBroadcastProfile();
+          renderMpRoster();
+          return;
+        }
+        if (msg.type === 'world' && mpRole === 'guest') {
+          applySyncedWorld(msg.mGen, msg.peakGen);
+          return;
+        }
+        if (msg.type === 'profile') {
+          const pid = msg.id || fromPeerId;
+          if (!pid || pid === mpMyId) return;
+          if (!mpRemotes.has(pid)) mpRemotes.set(pid, createRemoteSkier(pid, msg.name, msg.skin));
+          else applyRemoteSkin(mpRemotes.get(pid), msg.skin, msg.name);
+          if (mpRole === 'host') mpSendRaw({ ...msg, id: pid }, fromPeerId);
+          renderMpRoster();
+          return;
+        }
+        if (msg.type === 'leave') {
+          const pid = msg.id || fromPeerId;
+          const leaving = pid ? mpRemotes.get(pid) : null;
+          if (leaving) addChatMessage(null, `${leaving.name} left the room`, false, true);
+          if (pid) removeRemoteSkier(pid);
+          if (mpRole === 'host') mpSendRaw({ type: 'leave', id: pid }, fromPeerId);
+          return;
+        }
+        if (msg.type === 'chat') {
+          const pid = msg.id || fromPeerId;
+          const cleanText = String(msg.text || '').trim().slice(0, 120);
+          if (!cleanText) return;
+          if (pid !== mpMyId) {
+            addChatMessage(msg.name || 'SKIER', cleanText, false, false);
+          }
+          if (mpRole === 'host') mpSendRaw({ type: 'chat', id: pid, name: msg.name || 'SKIER', text: cleanText }, fromPeerId);
+          return;
+        }
+        if (msg.type === 'state') {
+          const pid = msg.id || fromPeerId;
+          if (!pid || pid === mpMyId) return;
+          let rem = mpRemotes.get(pid);
+          if (!rem) {
+            rem = createRemoteSkier(pid, msg.n || 'SKIER', null);
+            mpRemotes.set(pid, rem);
+          }
+          rem.targetPos.set(msg.x, msg.y, msg.z);
+          rem.targetHeading = msg.h || 0;
+          if (Array.isArray(msg.q) && msg.q.length === 4) {
+            rem.targetQuat.set(msg.q[0], msg.q[1], msg.q[2], msg.q[3]);
+          }
+          rem.leanPitch = msg.lp || 0;
+          rem.leanRoll = msg.lr || 0;
+          rem.score = msg.sc || 0;
+          rem.roomBest = Math.max(rem.roomBest || 0, msg.rb || 0, rem.score);
+          rem.crashed = !!msg.cr;
+          rem.grounded = !!msg.g;
+          rem.grinding = !!msg.gr;
+          rem.grabType = msg.gt || null;
+          rem.butterType = msg.bt || null;
+          rem.tuck = !!msg.tu;
+          rem.brake = !!msg.br;
+          rem.edgeAngle = msg.ea || 0;
+          rem.switchStance = !!msg.sw;
+          rem.grindYaw = msg.gy || 0;
+          rem.grindTipTilt = msg.gtt || 0;
+          rem.lastSeen = performance.now();
+          if (msg.n && msg.n !== rem.name) applyRemoteSkin(rem, null, msg.n);
+          if (mpRole === 'host') mpSendRaw({ ...msg, id: pid }, fromPeerId);
+        }
+      }
+
+      function generateRoomCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let out = '';
+        for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+        return out;
+      }
+
+      function leaveRoom(silent = false) {
+        if (mpRole !== 'offline') {
+          try { mpSendRaw({ type: 'leave', id: mpMyId }); } catch {}
+        }
+        for (const conn of mpGuestConns.values()) { try { conn.close(); } catch {} }
+        mpGuestConns.clear();
+        if (mpHostConn) { try { mpHostConn.close(); } catch {} mpHostConn = null; }
+        if (mpPeer) { try { mpPeer.destroy(); } catch {} mpPeer = null; }
+        mpRole = 'offline';
+        mpRoomCode = '';
+        mpMyId = '';
+        mpMyRoomBest = 0;
+        clearAllRemotes();
+        if (!silent) setMpStatus('OFFLINE — HOST OR JOIN A ROOM');
+        syncPeakGenUI();
+        renderMpRoster();
+      }
+
+      function hostRoom() {
+        if (typeof Peer === 'undefined') {
+          setMpStatus('PEERJS FAILED TO LOAD — CHECK INTERNET', true);
+          return;
+        }
+        leaveRoom(true);
+        const code = generateRoomCode();
+        setMpStatus(`CREATING ROOM ${code}...`);
+        const peer = new Peer(MP_PREFIX + code, { debug: 0 });
+        mpPeer = peer;
+
+        peer.on('open', (id) => {
+          mpRole = 'host';
+          mpRoomCode = code;
+          mpMyId = id;
+          mpMyRoomBest = Math.round(skier.score);
+          setMpStatus(`HOSTING ROOM ${code} — SHARE CODE OR LINK!`);
+          syncPeakGenUI();
+          renderMpRoster();
+        });
+
+        peer.on('connection', (conn) => {
+          conn.on('open', () => {
+            mpGuestConns.set(conn.peer, conn);
+            const players = [{ id: mpMyId, name: mpPlayerName, skin: { ...skierSkin } }];
+            for (const rem of mpRemotes.values()) players.push({ id: rem.id, name: rem.name, skin: { ...rem.skin } });
+            conn.send({ type: 'welcome', mGen: { ...mGen }, peakGen: { ...peakGen }, players });
+            showPopup('SKIER JOINED!', 'cyan');
+            renderMpRoster();
+          });
+          conn.on('data', (data) => handleMpMessage(data, conn.peer));
+          conn.on('close', () => {
+            mpGuestConns.delete(conn.peer);
+            removeRemoteSkier(conn.peer);
+            mpSendRaw({ type: 'leave', id: conn.peer });
+          });
+        });
+
+        peer.on('error', (err) => {
+          setMpStatus(`HOST ERROR: ${err.type || err.message}`, true);
+          leaveRoom(true);
+        });
+      }
+
+      function joinRoom(rawCode) {
+        if (typeof Peer === 'undefined') {
+          setMpStatus('PEERJS FAILED TO LOAD — CHECK INTERNET', true);
+          return;
+        }
+        const code = (rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (code.length < 3) {
+          setMpStatus('ENTER A VALID 4-LETTER ROOM CODE', true);
+          return;
+        }
+        leaveRoom(true);
+        setMpStatus(`CONNECTING TO ROOM ${code}...`);
+        const peer = new Peer(undefined, { debug: 0 });
+        mpPeer = peer;
+
+        peer.on('open', (id) => {
+          mpMyId = id;
+          const conn = peer.connect(MP_PREFIX + code, { reliable: false });
+          mpHostConn = conn;
+          conn.on('open', () => {
+            mpRole = 'guest';
+            mpRoomCode = code;
+            mpMyRoomBest = 0;
+            setMpStatus(`CONNECTED TO ROOM ${code}!`);
+            conn.send({ type: 'profile', id: mpMyId, name: mpPlayerName, skin: { ...skierSkin } });
+            syncPeakGenUI();
+            renderMpRoster();
+          });
+          conn.on('data', (data) => handleMpMessage(data, conn.peer));
+          conn.on('close', () => {
+            setMpStatus('HOST DISCONNECTED', true);
+            leaveRoom(true);
+          });
+          conn.on('error', () => {
+            setMpStatus(`COULD NOT JOIN ROOM ${code}`, true);
+            leaveRoom(true);
+          });
+        });
+
+        peer.on('error', (err) => {
+          setMpStatus(`JOIN ERROR: ${err.type || err.message}`, true);
+          leaveRoom(true);
+        });
+      }
+
+      function updateMultiplayer(dt, now) {
+        if (mpRole === 'offline') return;
+
+        // 20 Hz state broadcast (includes full animation/grab/butter/grind pose + room highscore!)
+        const curMyScoreNow = Math.round(skier.score);
+        if (curMyScoreNow > mpMyRoomBest) mpMyRoomBest = curMyScoreNow;
+        if (now - mpLastSend >= 50) {
+          mpLastSend = now;
+          const px = state === 'ragdoll' ? ragNodes[0].pos.x : skier.x;
+          const py = state === 'ragdoll' ? ragNodes[0].pos.y : skier.y;
+          const pz = state === 'ragdoll' ? ragNodes[0].pos.z : skier.z;
+          mpSendRaw({
+            type: 'state',
+            id: mpMyId,
+            n: mpPlayerName,
+            x: +px.toFixed(2),
+            y: +py.toFixed(2),
+            z: +pz.toFixed(2),
+            h: +skier.heading.toFixed(3),
+            q: [+skier.airQuat.x.toFixed(3), +skier.airQuat.y.toFixed(3), +skier.airQuat.z.toFixed(3), +skier.airQuat.w.toFixed(3)],
+            lp: +rig.leanPivot.rotation.x.toFixed(3),
+            lr: +rig.leanPivot.rotation.z.toFixed(3),
+            g: skier.grounded ? 1 : 0,
+            gr: skier.grinding ? 1 : 0,
+            gt: skier.grabType || '',
+            bt: skier.butterActive ? (skier.butterType || '') : '',
+            tu: (keys.up && !skier.butterActive) ? 1 : 0,
+            br: (keys.down && !skier.butterActive) ? 1 : 0,
+            ea: +skier.edgeAngle.toFixed(2),
+            sw: skier.switchStance ? 1 : 0,
+            gy: +skier.grindYaw.toFixed(2),
+            gtt: +skier.grindTipTilt.toFixed(2),
+            cr: state === 'ragdoll' ? 1 : 0,
+            sc: curMyScoreNow,
+            rb: mpMyRoomBest
+          });
+        }
+
+        // Smooth 60 FPS interpolation + full joint animation + snow trails & spray for remote skiers!
+        const lerpAlpha = 1 - Math.exp(-14 * dt);
+        const effPowderMp = getEffectivePowder();
+        const presetMp = QUALITY_PRESETS[qualityIdx];
+        for (const rem of mpRemotes.values()) {
+          rem.prevPos.copy(rem.pos);
+          if (rem.pos.distanceToSquared(rem.targetPos) > 400) {
+            rem.pos.copy(rem.targetPos);
+          } else {
+            rem.pos.lerp(rem.targetPos, lerpAlpha);
+          }
+          const rvx = (rem.pos.x - rem.prevPos.x) / Math.max(0.001, dt);
+          const rvz = (rem.pos.z - rem.prevPos.z) / Math.max(0.001, dt);
+          const rSpeed = Math.hypot(rvx, rvz);
+
+          const hDiff = Math.atan2(Math.sin(rem.targetHeading - rem.heading), Math.cos(rem.targetHeading - rem.heading));
+          rem.heading += hDiff * lerpAlpha;
+          rem.quat.slerp(rem.targetQuat, lerpAlpha);
+          rem.root.position.copy(rem.pos);
+          rem.root.rotation.y = rem.heading;
+          rem.leanPivot.rotation.x += (rem.leanPitch - rem.leanPivot.rotation.x) * lerpAlpha;
+          rem.leanPivot.rotation.z += (rem.leanRoll - rem.leanPivot.rotation.z) * lerpAlpha;
+          if (rem.crashed) {
+            if (!rem.wasCrashed) {
+              // Fresh wipeout! Big snow explosion + red nameplate + chat notice!
+              if (effPowderMp > 0.02) depressSnowAt(rem.pos.x, rem.pos.z, presetMp.trackRadius * 2.5, Math.min(0.92, 0.85 * effPowderMp));
+              emitSnowSpray(rem.pos.x, rem.pos.y + 0.4, rem.pos.z, rvx * 0.2, 5.0, rvz * 0.2, 38);
+              updateNameplate(rem.nameplate, rem.name, true);
+              addChatMessage(null, `${rem.name} wiped out!`, false, true);
+              rem.crashSpinX = 0;
+              rem.crashSpinZ = 0;
+            }
+            // Dramatic ragdoll tumble + flailing limbs + sliding snow puffs!
+            const tumbleRate = Math.max(1.2, Math.min(9.5, rSpeed * 0.45));
+            rem.crashSpinX += tumbleRate * dt;
+            rem.crashSpinZ += tumbleRate * 0.72 * dt;
+            rem.trickPivot.rotation.set(rem.crashSpinX, 0, rem.crashSpinZ);
+            const flail = Math.sin(now * 0.018);
+            rem.rig.leftArm.shoulder.rotation.z = 1.6 + flail * 0.6;
+            rem.rig.rightArm.shoulder.rotation.z = -1.6 + flail * 0.6;
+            rem.rig.leftArm.shoulder.rotation.x = -1.1 + flail * 0.5;
+            rem.rig.rightArm.shoulder.rotation.x = 0.8 - flail * 0.5;
+            rem.rig.leftLeg.hipJoint.rotation.x = -0.7 + flail * 0.7;
+            rem.rig.rightLeg.hipJoint.rotation.x = 0.6 - flail * 0.7;
+            rem.rig.leftLeg.kneeJoint.rotation.x = 1.1;
+            rem.rig.rightLeg.kneeJoint.rotation.x = 0.5;
+            if (rSpeed > 2.0 && Math.random() < 0.65) {
+              if (effPowderMp > 0.02) depressSnowAt(rem.pos.x, rem.pos.z, presetMp.trackRadius * 1.4, Math.min(0.85, 0.55 * effPowderMp));
+              emitSnowSpray(rem.pos.x, rem.pos.y + 0.2, rem.pos.z, (Math.random() - 0.5) * 4, 2.2, (Math.random() - 0.5) * 4, 4);
+            }
+          } else {
+            if (rem.wasCrashed) {
+              updateNameplate(rem.nameplate, rem.name, false);
+            }
+            rem.trickPivot.quaternion.copy(rem.quat);
+            animateRigPose(rem.rig, {
+              grounded: rem.grounded,
+              grinding: rem.grinding,
+              grabType: rem.grabType,
+              butterType: rem.butterType,
+              tuck: rem.tuck,
+              brake: rem.brake,
+              edgeAngle: rem.edgeAngle,
+              switchStance: rem.switchStance,
+              grindYaw: rem.grindYaw,
+              grindTipTilt: rem.grindTipTilt,
+              speed: rSpeed
+            }, dt);
+          }
+          rem.wasCrashed = rem.crashed;
+
+          // Remote skier snow trails & snow spray effects!
+          if (!rem.crashed && rem.grounded && rSpeed > 2.2) {
+            const rx = Math.cos(rem.heading), rz = -Math.sin(rem.heading);
+            const fx = Math.sin(rem.heading), fz = Math.cos(rem.heading);
+            if (!rem.wasGrounded) {
+              // Landing snow burst!
+              if (effPowderMp > 0.02) depressSnowAt(rem.pos.x, rem.pos.z, presetMp.trackRadius * 2.0, Math.min(0.85, 0.55 * effPowderMp));
+              emitSnowSpray(rem.pos.x, rem.pos.y, rem.pos.z, 0, 3.6, 0, Math.round(18 * Math.max(0.3, effPowderMp)));
+            }
+            if (effPowderMp > 0.02) {
+              const sink = Math.min(0.9, (0.44 + Math.abs(rem.edgeAngle) * 0.35) * effPowderMp);
+              depressSnowAt(rem.pos.x - rx * 0.34, rem.pos.z - rz * 0.34, presetMp.trackRadius, sink);
+              depressSnowAt(rem.pos.x + rx * 0.34, rem.pos.z + rz * 0.34, presetMp.trackRadius, sink);
+            }
+            if (effPowderMp > 0.04 && Math.random() < Math.min(0.85, (rSpeed / 22) * (0.4 + Math.abs(rem.edgeAngle) + (rem.butterType ? 0.8 : 0)))) {
+              emitSnowSpray(
+                rem.pos.x - fx * 0.9, rem.pos.y, rem.pos.z - fz * 0.9,
+                -rvx * 0.14 + (Math.random() - 0.5) * 3.0, 1.5 + Math.abs(rem.edgeAngle) * 1.4, -rvz * 0.14,
+                Math.max(1, Math.round(3 * Math.min(1.5, effPowderMp)))
+              );
+            }
+          } else if (rem.grinding && Math.random() < 0.4) {
+            emitSnowSpray(rem.pos.x, rem.pos.y + 0.05, rem.pos.z, (Math.random() - 0.5) * 2.4, 1.2, -rvz * 0.12, 2);
+          }
+          rem.wasGrounded = rem.grounded;
+        }
+
+        if (now - mpLastHudUpdate >= 350) {
+          mpLastHudUpdate = now;
+          renderMpRoster();
+        }
+      }
+
+      const mpChatWrap = document.getElementById('mpChatWrap');
+      const mpChatLog = document.getElementById('mpChatLog');
+      const mpChatInput = document.getElementById('mpChatInput');
+
+      function addChatMessage(sender, text, isMe = false, isSys = false) {
+        if (!mpChatLog) return;
+        const el = document.createElement('div');
+        el.className = 'mp-chat-msg' + (isMe ? ' me' : '') + (isSys ? ' sys' : '');
+        if (isSys) {
+          el.textContent = text;
+        } else {
+          const b = document.createElement('b');
+          b.textContent = (sender || 'SKIER') + ':';
+          el.appendChild(b);
+          el.appendChild(document.createTextNode(text));
+        }
+        mpChatLog.appendChild(el);
+        while (mpChatLog.children.length > 24) mpChatLog.firstElementChild.remove();
+        mpChatLog.scrollTop = mpChatLog.scrollHeight;
+        setTimeout(() => el.classList.add('faded'), 10000);
+      }
+
+      function openGameChat() {
+        chatOpen = true;
+        for (const k in keys) keys[k] = false;
+        if (mpChatWrap) mpChatWrap.classList.add('open');
+        if (mpChatInput) {
+          mpChatInput.value = '';
+          mpChatInput.focus();
+        }
+        if (mpChatLog) mpChatLog.scrollTop = mpChatLog.scrollHeight;
+      }
+
+      function closeGameChat() {
+        chatOpen = false;
+        if (mpChatWrap) mpChatWrap.classList.remove('open');
+        if (mpChatInput) mpChatInput.blur();
+      }
+
+      if (mpChatInput) {
+        mpChatInput.addEventListener('keydown', (e) => {
+          e.stopPropagation();
+          if (e.code === 'Escape') {
+            e.preventDefault();
+            closeGameChat();
+          } else if (e.code === 'Enter') {
+            e.preventDefault();
+            const txt = mpChatInput.value.trim().slice(0, 120);
+            if (txt) {
+              addChatMessage(mpPlayerName, txt, true, false);
+              if (mpRole !== 'offline') {
+                mpSendRaw({ type: 'chat', id: mpMyId, name: mpPlayerName, text: txt });
+              }
+            }
+            closeGameChat();
+          }
+        });
+      }
+
+      function openMpPanel() {
+        closeSettings();
+        closeCustomizer();
+        closeKeybinds();
+        closePeakGen();
+        mpOpen = true;
+        renderMpRoster();
+        mpPanel.classList.add('open');
+      }
+      function closeMpPanel() {
+        mpOpen = false;
+        mpPanel.classList.remove('open');
+      }
+
+      document.getElementById('menuMpBtn').addEventListener('click', openMpPanel);
+      document.getElementById('settingsMpBtn').addEventListener('click', openMpPanel);
+      document.getElementById('closeMpBtn').addEventListener('click', closeMpPanel);
+      document.getElementById('mpHostBtn').addEventListener('click', hostRoom);
+      document.getElementById('mpJoinBtn').addEventListener('click', () => joinRoom(mpJoinCodeInput.value));
+      document.getElementById('mpLeaveBtn').addEventListener('click', () => leaveRoom(false));
+      document.getElementById('mpCopyCodeBtn').addEventListener('click', () => {
+        if (!mpRoomCode) return;
+        copyTextToClipboard(mpRoomCode, document.getElementById('mpCopyCodeBtn'), 'COPY CODE');
+      });
+      document.getElementById('mpCopyLinkBtn').addEventListener('click', () => {
+        if (!mpRoomCode) return;
+        const url = `${window.location.origin}${window.location.pathname}?room=${mpRoomCode}`;
+        copyTextToClipboard(url, document.getElementById('mpCopyLinkBtn'), 'COPY LINK');
+      });
+      document.getElementById('mpTpBtn').addEventListener('click', () => {
+        const first = mpRemotes.values().next().value;
+        if (!first) { setMpStatus('NO OTHER SKIERS IN ROOM YET', true); return; }
+        skier.x = first.pos.x + 3.0;
+        skier.z = first.pos.z - 4.0;
+        ensureChunksAround(skier.z);
+        skier.y = sampleTerrainHeight(skier.x, skier.z) + 0.5;
+        skier.vx = 0; skier.vy = 0; skier.vz = 8;
+        skier.grounded = true; skier.grinding = false;
+        document.body.classList.remove('menu-mode', 'ragdoll-mode');
+        scenicMenu.classList.add('hidden');
+        closeMpPanel();
+        state = 'playing';
+        showPopup(`TP TO ${first.name}!`, 'cyan');
+      });
+      // =====================================================================
+      // FREECAM MODE (C) + SPECTATE FREE-ORBIT MODE (V) + GROUND COLLISION
+      // =====================================================================
+      const camModeBanner = document.getElementById('camModeBanner');
+      const freecamPos = new THREE.Vector3();
+      let freecamYaw = 0;
+      let freecamPitch = -0.22;
+      let freecamSpeed = 30;
+      const freecamKeys = { w: false, s: false, a: false, d: false, up: false, down: false };
+      let spectateYaw = 0.35;
+      let spectatePitch = 0.28;
+      let spectateDist = 11.5;
+      let camDragActive = false;
+      let camDragLastX = 0;
+      let camDragLastY = 0;
+      const _camEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+      const _fcFwd = new THREE.Vector3();
+      const _fcRight = new THREE.Vector3();
+
+      function updateCamModeBanner() {
+        if (!camModeBanner) return;
+        if (freecamActive) {
+          camModeBanner.innerHTML = `<b>FREECAM</b> · DRAG LOOK · WASD FLY · SPACE/SHIFT UP/DOWN · SPEED ${Math.round(freecamSpeed)} · <b>C</b> EXIT`;
+          camModeBanner.classList.add('active');
+        } else if (spectateTargetId) {
+          const t = mpRemotes.get(spectateTargetId);
+          const nm = t ? t.name : 'SKIER';
+          camModeBanner.innerHTML = `<b>SPECTATING ${nm}</b> · DRAG ORBIT · SCROLL ZOOM · <b>V</b> NEXT · <b>ESC</b> EXIT`;
+          camModeBanner.classList.add('active');
+        } else {
+          camModeBanner.classList.remove('active');
+        }
+      }
+
+      function setFreecam(on) {
+        freecamActive = !!on;
+        if (freecamActive) {
+          spectateTargetId = null;
+          closeSettings();
+          closeMpPanel();
+          for (const k in keys) keys[k] = false;
+          for (const k in freecamKeys) freecamKeys[k] = false;
+          freecamPos.copy(camera.position);
+          _camEuler.setFromQuaternion(camera.quaternion, 'YXZ');
+          freecamYaw = _camEuler.y;
+          freecamPitch = Math.max(-1.45, Math.min(1.45, _camEuler.x));
+          document.body.classList.remove('menu-mode');
+          scenicMenu.classList.add('hidden');
+        } else {
+          for (const k in freecamKeys) freecamKeys[k] = false;
+        }
+        const btn = document.getElementById('settingsFreecamBtn');
+        if (btn) btn.textContent = freecamActive ? 'FREECAM: ON' : 'FREECAM (C)';
+        updateCamModeBanner();
+      }
+
+      function stopSpectating() {
+        spectateTargetId = null;
+        updateCamModeBanner();
+      }
+
+      function cycleSpectate() {
+        const ids = [...mpRemotes.keys()];
+        if (!ids.length) {
+          stopSpectating();
+          if (state === 'playing') showPopup('NO FRIENDS TO SPECTATE', 'cyan');
+          return;
+        }
+        freecamActive = false;
+        const idx = spectateTargetId ? ids.indexOf(spectateTargetId) : -1;
+        if (idx === -1) {
+          spectateTargetId = ids[0];
+        } else if (idx + 1 < ids.length) {
+          spectateTargetId = ids[idx + 1];
+        } else {
+          spectateTargetId = null;
+        }
+        if (spectateTargetId) {
+          for (const k in keys) keys[k] = false;
+          document.body.classList.remove('menu-mode');
+          scenicMenu.classList.add('hidden');
+          closeMpPanel();
+          closeSettings();
+        }
+        updateCamModeBanner();
+      }
+
+      function clampCamAboveGround(posVec, focusVec = null) {
+        const minClear = 0.78;
+        const groundAtCam = sampleSurfaceHeight(posVec.x, posVec.z) + minClear;
+        if (posVec.y < groundAtCam) posVec.y = groundAtCam;
+        if (focusVec) {
+          // Also check 50% and 75% along the sightline so camera never clips through a hill crest!
+          for (const t of [0.5, 0.75]) {
+            const mx = focusVec.x + (posVec.x - focusVec.x) * t;
+            const mz = focusVec.z + (posVec.z - focusVec.z) * t;
+            const my = focusVec.y + (posVec.y - focusVec.y) * t;
+            const mg = sampleSurfaceHeight(mx, mz) + 0.55;
+            if (my < mg) {
+              posVec.y += (mg - my) / t;
+            }
+          }
+        }
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!freecamActive && !spectateTargetId) return;
+        camDragActive = true;
+        camDragLastX = e.clientX;
+        camDragLastY = e.clientY;
+        try { canvas.setPointerCapture(e.pointerId); } catch {}
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!camDragActive) return;
+        const dx = e.clientX - camDragLastX;
+        const dy = e.clientY - camDragLastY;
+        camDragLastX = e.clientX;
+        camDragLastY = e.clientY;
+        if (freecamActive) {
+          freecamYaw -= dx * 0.0045;
+          freecamPitch = Math.max(-1.48, Math.min(1.48, freecamPitch - dy * 0.0045));
+        } else if (spectateTargetId) {
+          spectateYaw -= dx * 0.0065;
+          spectatePitch = Math.max(-0.35, Math.min(1.38, spectatePitch + dy * 0.0055));
+        }
+      });
+      const endCamDrag = () => { camDragActive = false; };
+      canvas.addEventListener('pointerup', endCamDrag);
+      canvas.addEventListener('pointercancel', endCamDrag);
+
+      document.getElementById('settingsFreecamBtn').addEventListener('click', () => setFreecam(!freecamActive));
+      document.getElementById('mpSpectateBtn').addEventListener('click', () => {
+        if (!mpRemotes.size) { setMpStatus('NO OTHER SKIERS IN ROOM YET', true); return; }
+        cycleSpectate();
+      });
+
+      window.addEventListener('beforeunload', () => leaveRoom(true));
+
+      // Auto-join if opened via invite link (?room=XXXX)
+      (() => {
+        const params = new URLSearchParams(window.location.search);
+        const autoRoom = params.get('room');
+        if (autoRoom) {
+          if (mpJoinCodeInput) mpJoinCodeInput.value = autoRoom.toUpperCase();
+          openMpPanel();
+          joinRoom(autoRoom);
+        }
+      })();
+
       function animate(now) {
         requestAnimationFrame(animate);
         const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
@@ -4545,6 +7191,7 @@
         horizonGroup.position.set(focusX, focusY - 15, focusZ);
 
         updateParticlesAndSnow(dt, focusX, focusY, focusZ);
+        updateMultiplayer(dt, now);
 
         // Throttled normal recomputation for dirty chunks only
         const preset = QUALITY_PRESETS[qualityIdx];
@@ -4559,7 +7206,49 @@
           normalRefreshTimer = 0;
         }
 
-        if (customizerOpen) {
+        if (freecamActive) {
+          for (const part of rig.fpHiddenParts) part.visible = true;
+          rig.packGroup.visible = skierSkin.backpack !== false;
+          _camEuler.set(freecamPitch, freecamYaw, 0, 'YXZ');
+          camera.quaternion.setFromEuler(_camEuler);
+          _fcFwd.set(0, 0, -1).applyQuaternion(camera.quaternion);
+          _fcRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
+          const moveStep = freecamSpeed * dt;
+          if (freecamKeys.w) freecamPos.addScaledVector(_fcFwd, moveStep);
+          if (freecamKeys.s) freecamPos.addScaledVector(_fcFwd, -moveStep);
+          if (freecamKeys.d) freecamPos.addScaledVector(_fcRight, moveStep);
+          if (freecamKeys.a) freecamPos.addScaledVector(_fcRight, -moveStep);
+          if (freecamKeys.up) freecamPos.y += moveStep;
+          if (freecamKeys.down) freecamPos.y -= moveStep;
+          ensureChunksAround(freecamPos.z);
+          clampCamAboveGround(freecamPos);
+          camPos.copy(freecamPos);
+          camera.position.copy(camPos);
+          horizonGroup.position.set(camPos.x, camPos.y - 15, camPos.z);
+        } else if (spectateTargetId) {
+          const specRem = mpRemotes.get(spectateTargetId);
+          if (!specRem) {
+            stopSpectating();
+          } else {
+            for (const part of rig.fpHiddenParts) part.visible = true;
+            rig.packGroup.visible = skierSkin.backpack !== false;
+            ensureChunksAround(specRem.pos.z);
+            const tFocus = _desiredLook.set(specRem.pos.x, specRem.pos.y + 1.35, specRem.pos.z);
+            const horizR = Math.cos(spectatePitch) * spectateDist;
+            const desiredX = tFocus.x + Math.sin(spectateYaw) * horizR;
+            const desiredY = tFocus.y + Math.sin(spectatePitch) * spectateDist;
+            const desiredZ = tFocus.z + Math.cos(spectateYaw) * horizR;
+            const posLerp = 1 - Math.exp(-10 * dt);
+            camPos.x += (desiredX - camPos.x) * posLerp;
+            camPos.y += (desiredY - camPos.y) * posLerp;
+            camPos.z += (desiredZ - camPos.z) * posLerp;
+            clampCamAboveGround(camPos, tFocus);
+            camera.position.copy(camPos);
+            camLook.lerp(tFocus, 1 - Math.exp(-12 * dt));
+            camera.lookAt(camLook);
+            horizonGroup.position.set(specRem.pos.x, specRem.pos.y - 15, specRem.pos.z);
+          }
+        } else if (customizerOpen) {
           // Close-up showcase camera orbiting the skier, framed on the right of the left-hand customizer!
           for (const part of rig.fpHiddenParts) part.visible = true;
           rig.packGroup.visible = skierSkin.backpack !== false;
@@ -4635,13 +7324,13 @@
             camPos.x += (desiredCamX - camPos.x) * posLerp;
             camPos.y += (desiredCamY - camPos.y) * posLerp;
             camPos.z += (desiredCamZ - camPos.z) * posLerp;
-            camera.position.copy(camPos);
-
             _desiredLook.set(
               focusX + Math.sin(camHeadingSmooth) * (state === 'ragdoll' ? 0 : 7),
               focusY + (state === 'ragdoll' ? 0.6 : 1.6),
               focusZ + Math.cos(camHeadingSmooth) * (state === 'ragdoll' ? 1.5 : 13)
             );
+            clampCamAboveGround(camPos, _fpHeadPos.set(focusX, focusY + 1.2, focusZ));
+            camera.position.copy(camPos);
             const lookLerp = 1 - Math.exp(-7.5 * dt);
             camLook.lerp(_desiredLook, lookLerp);
             camera.lookAt(camLook);
