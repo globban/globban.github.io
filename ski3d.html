@@ -1088,8 +1088,9 @@
         <button class="toggle-btn" id="pgToggleFlags" type="button">FLAGS: ON</button>
         <button class="toggle-btn" id="pgToggleRails" type="button">RAILS: ON</button>
         <button class="toggle-btn" id="pgToggleBoxes" type="button">BOXES: ON</button>
+        <button class="toggle-btn" id="pgToggleLights" type="button">SLOPE LIGHTS: ON</button>
+        <button class="toggle-btn" id="pgToggleAlternating" type="button">ALTERNATING: ON</button>
       </div>
-      <button class="toggle-btn" id="pgToggleAlternating" type="button">ALTERNATING SPAWN: ON</button>
 
       <div class="custom-section-title">Spawn Rates</div>
       <div class="peakgen-slider-row" id="pgRowTreeRate">
@@ -1237,6 +1238,25 @@
           <option value="blade">Snowblades</option>
         </select>
       </label>
+      <label class="model-field">
+        <span>Ski Trim Style</span>
+        <select id="selSkiTrimStyle">
+          <option value="stripe">Center Stripe</option>
+          <option value="edges">Side Edges</option>
+          <option value="tail">Back / Tail Only</option>
+          <option value="underside">Underside / Base</option>
+          <option value="5050">5050 (One Ski Trim)</option>
+        </select>
+      </label>
+      <label class="model-field">
+        <span>Ski Trim Gradient</span>
+        <select id="selGradientMode">
+          <option value="none">Solid</option>
+          <option value="vertical">Tip → Tail</option>
+          <option value="diagonal">Diagonal Fade</option>
+          <option value="split">Two-Tone Split</option>
+        </select>
+      </label>
       <div class="model-field">
         <span>Backpack</span>
         <button class="toggle-btn" id="toggleBackpackBtn" type="button">ON</button>
@@ -1281,6 +1301,7 @@
       <label class="color-row"><span>Headgear</span><input type="color" id="colHelmet" value="#f8fafc" /></label>
       <label class="color-row"><span>Hair</span><input type="color" id="colHair" value="#3b2618" /></label>
       <label class="color-row"><span>Jacket</span><input type="color" id="colJacket" value="#f97316" /></label>
+      <label class="color-row"><span>Trim Grad 2</span><input type="color" id="colGradient2" value="#38bdf8" /></label>
       <label class="color-row"><span>Trim</span><input type="color" id="colTrim" value="#ffffff" /></label>
       <label class="color-row"><span>Scarf</span><input type="color" id="colScarf" value="#ef4444" /></label>
       <label class="color-row"><span>Pants</span><input type="color" id="colPants" value="#1e293b" /></label>
@@ -1395,6 +1416,7 @@
         flags: true,
         rails: true,
         boxes: true,
+        slopeLights: true,
         alternatingSpawn: true,
         treeRate: 100,
         rockRate: 100,
@@ -1544,7 +1566,7 @@
         const ac = ensureAudio();
         if (!ac) return;
         const now = ac.currentTime;
-        if (kind !== 'box' && railBonkBuffer) {
+        if (kind !== 'box' && kind !== 'pyramid_box' && railBonkBuffer) {
           const src = ac.createBufferSource();
           src.buffer = railBonkBuffer;
           src.playbackRate.value = (kind === 'pvc_pipe' ? 0.88 : 1.0) * (0.95 + Math.random() * 0.10);
@@ -1554,7 +1576,7 @@
           src.start(now);
           return;
         }
-        if (kind === 'box') {
+        if (kind === 'box' || kind === 'pyramid_box') {
           // Crisp HDPE plastic box slap / thump
           const osc = ac.createOscillator();
           const gain = ac.createGain();
@@ -1604,7 +1626,7 @@
           return;
         }
         const spdRatio = Math.min(1.5, Math.max(0.3, speed / 22));
-        if (kind === 'box') {
+        if (kind === 'box' || kind === 'pyramid_box') {
           // Slick plastic box glide swoosh
           grindFilter.frequency.setTargetAtTime(640 + speed * 14, audioCtx.currentTime, 0.04);
           grindFilter.Q.setTargetAtTime(1.15, audioCtx.currentTime, 0.04);
@@ -2010,28 +2032,31 @@
           { zBase: zStart + 80, lane: 1 }
         ];
         const railColors = [0xfacc15, 0xef4444, 0x38bdf8, 0x22c55e, 0xf97316, 0xa855f7];
-        const railKinds = ['rail', 'pvc_pipe', 'rainbow', 'kick_rail', 'staircase', 's_rail', 'popper'];
+        const railKinds = ['rail', 'pvc_pipe', 'rainbow', 'kick_rail', 'staircase', 's_rail', 'vertical_s_rail', 'popper'];
+        const boxKinds = ['box', 'pyramid_box'];
         const RAIL_SCALE = 1.75;
         for (const slot of slots) {
           if (slot.zBase < 38) continue;
-          const isRail = (wantRails && wantBoxes) ? (rand() < 0.74) : wantRails;
-          const kind = isRail ? railKinds[Math.floor(rand() * railKinds.length)] : 'box';
+          const isRail = (wantRails && wantBoxes) ? (rand() < 0.70) : wantRails;
+          const kind = isRail
+            ? railKinds[Math.floor(rand() * railKinds.length)]
+            : boxKinds[Math.floor(rand() * boxKinds.length)];
           const vc = getValleyCenter(slot.zBase + 18);
           const jitterX = (rand() - 0.5) * 4.5 * widthScale;
           const x = Math.max(-(MAP_W / 2 - 14), Math.min(MAP_W / 2 - 14, vc + slot.lane * laneOffset + jitterX));
           const col = kind === 'pvc_pipe' ? 0xf8fafc : railColors[Math.floor(rand() * railColors.length)];
 
           if (kind === 'popper') {
-            // Popper Rail: 3-4 stepped rails one after another — your skier drops/jumps down at every step!
+            // Popper Rail: 3-4 stepped rails one after another with a gentle, controlled approach ramp!
             const stepCount = rand() < 0.5 ? 4 : 3;
-            const stepLen = (7.2 + rand() * 2.2) * RAIL_SCALE * 0.75; // ~9.5-12m per step (~35-45m total!)
-            const stepGap = 2.4;
-            const rampLen = 7.4;
-            const startTop = 2.65;
-            const dropPerStep = 0.62;
-            let curZ = slot.zBase + rampLen + 1.1;
+            const stepLen = (7.2 + rand() * 2.2) * RAIL_SCALE * 0.75;
+            const stepGap = 2.2;
+            const rampLen = 8.4;
+            const startTop = 1.65;
+            const dropPerStep = 0.36;
+            let curZ = slot.zBase + rampLen + 0.9;
             for (let s = 0; s < stepCount; s++) {
-              const stepTop = Math.max(0.85, startTop - s * dropPerStep);
+              const stepTop = Math.max(0.55, startTop - s * dropPerStep);
               list.push({
                 kind: 'popper',
                 isRail: true,
@@ -2040,7 +2065,8 @@
                 zRampStart: s === 0 ? slot.zBase : 0,
                 zRampEnd: s === 0 ? slot.zBase + rampLen : 0,
                 rampLen: s === 0 ? rampLen : 0,
-                rampHeight: s === 0 ? startTop + 0.12 : 0,
+                rampHeight: s === 0 ? 1.48 : 0,
+                rampCurve: 1.32,
                 rampHalfW: 3.2,
                 zStart: curZ,
                 zEnd: curZ + stepLen,
@@ -2056,30 +2082,34 @@
             continue;
           }
 
-          const isRideOn = (kind === 'box' || kind === 'kick_rail');
-          const baseLen = kind === 'box' ? (13 + rand() * 6)
-            : (kind === 'rainbow' || kind === 's_rail' || kind === 'staircase' ? (17 + rand() * 7) : (15 + rand() * 7));
+          const isBox = (kind === 'box' || kind === 'pyramid_box');
+          const isRideOn = (isBox || kind === 'kick_rail');
+          const baseLen = kind === 'pyramid_box' ? (16 + rand() * 5)
+            : (kind === 'box' ? (13 + rand() * 6)
+            : (kind === 'rainbow' || kind === 's_rail' || kind === 'vertical_s_rail' || kind === 'staircase' ? (17 + rand() * 7) : (15 + rand() * 7)));
           const len = isRail ? baseLen * RAIL_SCALE : baseLen;
-          const rampLen = kind === 'kick_rail' ? 0 : (kind === 'box' ? 5.6 : 7.0);
+          const rampLen = kind === 'kick_rail' ? 0 : (isBox ? 5.6 : 7.0);
           const gap = isRideOn ? 0.15 : 1.15;
           const zFeatureStart = slot.zBase + rampLen + gap;
           const zFeatureEnd = zFeatureStart + len;
-          const topOffset = kind === 'kick_rail' ? 0.16 : (kind === 'box' ? 0.92 : 1.32);
+          const topOffset = kind === 'kick_rail' ? 0.16 : (kind === 'pyramid_box' ? 0.65 : (kind === 'box' ? 0.92 : 1.32));
           list.push({
             kind,
             isRail,
+            isColorful: kind === 'rainbow' ? (rand() < 0.28) : false,
             x,
             zRampStart: slot.zBase,
             zRampEnd: slot.zBase + rampLen,
             rampLen,
-            rampHeight: kind === 'kick_rail' ? 0 : (kind === 'box' ? topOffset : topOffset + 0.18),
-            rampHalfW: kind === 'box' ? 3.0 : 3.2,
+            rampHeight: kind === 'kick_rail' ? 0 : (isBox ? topOffset : topOffset + 0.18),
+            rampCurve: isBox ? 1.38 : 1.75,
+            rampHalfW: kind === 'pyramid_box' ? 3.5 : (isBox ? 3.0 : 3.2),
             zStart: zFeatureStart,
             zEnd: zFeatureEnd,
             len,
             topOffset,
-            halfW: kind === 'box' ? 1.45 : (kind === 'pvc_pipe' ? 0.65 * RAIL_SCALE : 0.56 * RAIL_SCALE),
-            boxWidth: kind === 'box' ? 2.35 : (kind === 'pvc_pipe' ? 0.44 * RAIL_SCALE : 0.24 * RAIL_SCALE),
+            halfW: kind === 'pyramid_box' ? 1.85 : (isBox ? 1.45 : (kind === 'pvc_pipe' ? 0.65 * RAIL_SCALE : 0.56 * RAIL_SCALE)),
+            boxWidth: kind === 'pyramid_box' ? 3.1 : (isBox ? 2.35 : (kind === 'pvc_pipe' ? 0.44 * RAIL_SCALE : 0.24 * RAIL_SCALE)),
             sDir: rand() < 0.5 ? 1 : -1,
             color: col
           });
@@ -2099,6 +2129,15 @@
       function getParkFeatureExtraY(f, t) {
         if (f.kind === 'rainbow') {
           return Math.sin(t * Math.PI) * 3.8;
+        }
+        if (f.kind === 'vertical_s_rail') {
+          // Vertical S-curve wave: rises up smoothly, dips down, rises back up!
+          return Math.sin(t * Math.PI * 2) * 1.45 + 0.85;
+        }
+        if (f.kind === 'pyramid_box') {
+          // Tent / pyramid A-frame box: rises smoothly to a peak in the middle, slopes cleanly back down!
+          const tri = 1 - Math.abs(t * 2 - 1);
+          return tri * 1.65;
         }
         if (f.kind === 'kick_rail') {
           // Rises straight out of the snow like a giant cannon / jump rail!
@@ -2137,13 +2176,13 @@
             const kz = zStart + 34 + (i / Math.max(1, count)) * (CHUNK_LEN - 54) + (rand() - 0.5) * 14;
             if (chunkIdx === 0 && kz < 50) continue;
             const vc = getValleyCenter(kz);
-            const isGiant = (i === 0 && (chunkIdx % 2 === 0 || rand() < 0.55));
             const laneShift = (rand() - 0.5) * Math.min(MAP_W * 0.3, 14 * widthScale);
             let kx = Math.max(-(MAP_W / 2 - 14), Math.min(MAP_W / 2 - 14, vc + laneShift));
             if (parkFeats.some(f => Math.abs(f.x - kx) < 7.5 && kz > f.zRampStart - 16 && kz < f.zEnd + 18)) {
               kx = vc;
             }
-            if (isGiant) {
+            const jumpPick = rand();
+            if (i === 0 && (chunkIdx % 2 === 0 || jumpPick < 0.34)) {
               const sizeScale = (1.35 + rand() * 0.45) * sizeMult;
               list.push({
                 kind: 'mega_tabletop',
@@ -2155,6 +2194,43 @@
                 tableLen: 11.5 * (0.85 + 0.15 * sizeMult),
                 landingLen: 18.0 * (0.85 + 0.15 * sizeMult),
                 height: 7.4 * sizeScale
+              });
+            } else if (jumpPick < 0.55) {
+              // Step-Up Jump: launches up onto a higher elevated landing deck!
+              const sizeScale = (1.0 + rand() * 0.35) * sizeMult;
+              list.push({
+                kind: 'step_up',
+                x: kx,
+                z: kz,
+                sizeScale,
+                halfW: 6.4 * (0.85 + 0.15 * sizeMult),
+                len: 13.0 * (0.85 + 0.15 * sizeMult),
+                deckLen: 16.0 * (0.85 + 0.15 * sizeMult),
+                height: 4.8 * sizeScale
+              });
+            } else if (jumpPick < 0.74) {
+              // Wide Hip / Banked Jump: wide sculpted snow pyramid you can boost straight OR sideways!
+              const sizeScale = (1.0 + rand() * 0.4) * sizeMult;
+              list.push({
+                kind: 'hip_jump',
+                x: kx,
+                z: kz,
+                sizeScale,
+                halfW: 9.2 * (0.85 + 0.15 * sizeMult),
+                len: 15.0 * (0.85 + 0.15 * sizeMult),
+                height: 5.0 * sizeScale
+              });
+            } else if (jumpPick < 0.88) {
+              // Camelback Double Roller Jump: two smooth sculpted crests you can pop off or double!
+              const sizeScale = (0.95 + rand() * 0.35) * sizeMult;
+              list.push({
+                kind: 'roller_double',
+                x: kx,
+                z: kz,
+                sizeScale,
+                halfW: 7.0 * (0.85 + 0.15 * sizeMult),
+                len: 36.0 * (0.85 + 0.15 * sizeMult),
+                height: 3.8 * sizeScale
               });
             } else {
               const sizeScale = (0.95 + rand() * 0.45) * sizeMult;
@@ -2233,6 +2309,56 @@
               }
               const b = k.height * sideFalloff * profile;
               if (b > boost) boost = b;
+            } else if (k.kind === 'step_up') {
+              const totalSpan = k.len + 4.5 + k.deckLen;
+              if (dz < 0 || dz > totalSpan) continue;
+              const nx = dx / k.halfW;
+              const sideFalloff = nx < 0.72 ? 1.0 : Math.cos(((nx - 0.72) / 0.28) * (Math.PI * 0.5));
+              let profile = 0;
+              if (dz <= k.len) {
+                profile = Math.pow(dz / k.len, 1.9);
+              } else if (dz <= k.len + 4.5) {
+                // Gap dip before higher step-up landing deck
+                const gt = (dz - k.len) / 4.5;
+                profile = Math.max(0.35, 1 - gt * 0.65);
+              } else {
+                // Elevated step-up landing deck tapering cleanly back down
+                const dt2 = (dz - k.len - 4.5) / k.deckLen;
+                profile = 1.15 * Math.cos(dt2 * Math.PI * 0.5);
+              }
+              const b = k.height * sideFalloff * profile;
+              if (b > boost) boost = b;
+            } else if (k.kind === 'hip_jump') {
+              if (dz < 0 || dz > k.len + 5.0) continue;
+              const nx = dx / k.halfW;
+              // Broad angled pyramid hip so hitting straight or sideways gives big air!
+              const sideFalloff = Math.cos(nx * (Math.PI * 0.5));
+              const profile = dz <= k.len
+                ? Math.pow(dz / k.len, 1.8)
+                : Math.cos(((dz - k.len) / 5.0) * (Math.PI * 0.5));
+              const b = k.height * sideFalloff * profile;
+              if (b > boost) boost = b;
+            } else if (k.kind === 'roller_double') {
+              if (dz < 0 || dz > k.len) continue;
+              const nx = dx / k.halfW;
+              const sideFalloff = nx < 0.70 ? 1.0 : Math.cos(((nx - 0.70) / 0.30) * (Math.PI * 0.5));
+              const t = dz / k.len;
+              // Smooth sculpted camelback: 1st launchable crest at t=0.26, saddle at t=0.48, taller 2nd crest at t=0.76
+              let profile = 0;
+              if (t <= 0.26) {
+                profile = 0.88 * Math.pow(t / 0.26, 1.55);
+              } else if (t <= 0.48) {
+                const st = (t - 0.26) / 0.22;
+                profile = 0.30 + 0.58 * 0.5 * (1 + Math.cos(st * Math.PI));
+              } else if (t <= 0.76) {
+                const rt = (t - 0.48) / 0.28;
+                profile = 0.30 + 0.78 * Math.pow(rt, 1.45);
+              } else {
+                const lt = (t - 0.76) / 0.24;
+                profile = 1.08 * 0.5 * (1 + Math.cos(lt * Math.PI));
+              }
+              const b = k.height * sideFalloff * profile;
+              if (b > boost) boost = b;
             } else {
               if (dz < 0 || dz > k.len + 2.2) continue;
               const nx = dx / k.halfW;
@@ -2273,7 +2399,7 @@
             let profile = 0;
             if (dz <= f.rampLen) {
               const t = dz / f.rampLen;
-              profile = Math.pow(t, f.kind === 'box' ? 1.4 : 1.85);
+              profile = Math.pow(t, f.rampCurve || (f.kind === 'box' ? 1.4 : 1.75));
             } else {
               const backT = (dz - f.rampLen) / 1.0;
               profile = Math.max(0, 1 - backT * backT);
@@ -2472,15 +2598,90 @@
         c => new THREE.MeshStandardMaterial({ color: c, flatShading: true, metalness: 0.3, roughness: 0.35 })
       );
 
+      const lightPoleMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, flatShading: true, metalness: 0.6, roughness: 0.4 });
+      const lightBulbMat = new THREE.MeshBasicMaterial({ color: 0xfff6d6, fog: false });
+      const lightBeamMat = new THREE.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0.11, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+
+      // Pool of real dynamic PointLights for Medium+ quality slope floodlights
+      const SLOPE_LIGHT_POOL_SIZE = 6;
+      const slopeLightPool = [];
+      for (let i = 0; i < SLOPE_LIGHT_POOL_SIZE; i++) {
+        const pl = new THREE.PointLight(0xffefc2, 0, 74, 1.15);
+        pl.castShadow = false;
+        scene.add(pl);
+        slopeLightPool.push(pl);
+      }
+
+      function updateSlopeLightPool(fx, fz) {
+        if (qualityIdx <= 1 || !peakGen.slopeLights || peakGen.peakType !== 'park') {
+          for (let i = 0; i < SLOPE_LIGHT_POOL_SIZE; i++) slopeLightPool[i].intensity = 0;
+          return;
+        }
+        const candidates = [];
+        for (const ch of chunks.values()) {
+          if (!ch.slopeLights || ch.slopeLights.length === 0) continue;
+          for (const lp of ch.slopeLights) {
+            const dx = lp.x - fx;
+            const dz = lp.z - fz;
+            const d2 = dx * dx + dz * dz;
+            if (d2 < 120 * 120) candidates.push({ lp, d2 });
+          }
+        }
+        candidates.sort((a, b) => a.d2 - b.d2);
+        const targetIntensity = isNightMode ? 38 : 16;
+        for (let i = 0; i < SLOPE_LIGHT_POOL_SIZE; i++) {
+          const pl = slopeLightPool[i];
+          if (i < candidates.length) {
+            const c = candidates[i];
+            pl.position.set(c.lp.x, c.lp.y, c.lp.z);
+            const fade = Math.max(0, Math.min(1, 1 - Math.sqrt(c.d2) / 115));
+            pl.intensity = targetIntensity * (0.45 + 0.55 * fade);
+          } else {
+            pl.intensity = 0;
+          }
+        }
+      }
+
+      function makeSlopeLight(inwardSign) {
+        const g = new THREE.Group();
+        // High stadium alpine floodlight pole (18.5m tall)
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.28, 18.5, 6), lightPoleMat);
+        pole.position.y = 9.25;
+        pole.castShadow = true;
+        g.add(pole);
+        // Long boom arm pointing inwards over the park slope
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.20, 0.22), lightPoleMat);
+        arm.position.set(inwardSign * 2.35, 18.0, 0);
+        arm.rotation.z = -inwardSign * 0.16;
+        g.add(arm);
+        // Wide LED floodlight housing & bright bulb
+        const housing = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.28, 0.72), lightPoleMat);
+        housing.position.set(inwardSign * 4.35, 17.65, 0);
+        housing.rotation.z = -inwardSign * 0.34;
+        g.add(housing);
+        const bulb = new THREE.Mesh(new THREE.BoxGeometry(2.72, 0.11, 0.58), lightBulbMat);
+        bulb.position.set(inwardSign * 4.32, 17.48, 0);
+        bulb.rotation.z = -inwardSign * 0.34;
+        g.add(bulb);
+        // On Low/Potato settings, emit a much bigger atmospheric light beam cone instead of real lights
+        if (qualityIdx <= 1) {
+          const beam = new THREE.Mesh(new THREE.ConeGeometry(9.6, 20.0, 10, 1, true), lightBeamMat);
+          beam.position.set(inwardSign * 7.6, 8.2, 0);
+          beam.rotation.z = inwardSign * 0.33;
+          g.add(beam);
+        }
+        return g;
+      }
+
       function buildParkFeatureMesh(f) {
         const g = new THREE.Group();
         const paintMat = f.kind === 'pvc_pipe'
           ? pvcMat
           : new THREE.MeshStandardMaterial({ color: f.color, flatShading: true, metalness: 0.35, roughness: 0.32 });
 
-        if (f.kind === 'box') {
-          // Segmented box so it follows jumps/terrain cleanly without burying
-          const segs = 6;
+        if (f.kind === 'box' || f.kind === 'pyramid_box') {
+          // Segmented box / pyramid tent box following jumps/terrain cleanly
+          const segs = f.kind === 'pyramid_box' ? 8 : 6;
           for (let i = 0; i < segs; i++) {
             const z0 = f.zStart + (i / segs) * f.len;
             const z1 = f.zStart + ((i + 1) / segs) * f.len;
@@ -2501,7 +2702,7 @@
             deck.castShadow = true;
             boxGroup.add(deck);
 
-            const bodyH = f.topOffset + 0.7;
+            const bodyH = f.kind === 'pyramid_box' ? 2.4 : (f.topOffset + 0.7);
             const body = new THREE.Mesh(new THREE.BoxGeometry(f.boxWidth - 0.12, bodyH, segLen - 0.04), paintMat);
             body.position.y = -0.14 - bodyH * 0.5;
             body.castShadow = true;
@@ -2517,8 +2718,8 @@
           }
         } else {
           // Curved / segmented rail builder supporting ALL 1.75x scaled rail variations:
-          // rail, pvc_pipe, rainbow, kick_rail, staircase, s_rail, popper
-          const segs = (f.kind === 'rainbow' || f.kind === 's_rail') ? 22 : (f.kind === 'staircase' ? 16 : 10);
+          // rail, pvc_pipe, rainbow, kick_rail, staircase, s_rail, vertical_s_rail, popper
+          const segs = (f.kind === 'rainbow' || f.kind === 's_rail' || f.kind === 'vertical_s_rail') ? 22 : (f.kind === 'staircase' ? 16 : 10);
           const radius = f.kind === 'pvc_pipe' ? 0.40 : 0.23; // 1.75x bigger!
           const radialSegs = f.kind === 'pvc_pipe' ? 12 : 8;
           const upVec = new THREE.Vector3(0, 1, 0);
@@ -2533,7 +2734,8 @@
             const segLen = dir.length() + 0.08;
             mid.addVectors(p0, p1).multiplyScalar(0.5);
 
-            const segMat = f.kind === 'rainbow'
+            // Rainbow rails are only actually multi-colored rainbow sometimes (f.isColorful)!
+            const segMat = (f.kind === 'rainbow' && f.isColorful)
               ? rainbowMats[Math.floor((i / segs) * rainbowMats.length) % rainbowMats.length]
               : paintMat;
             const bar = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, segLen, radialSegs), segMat);
@@ -2792,6 +2994,7 @@
         const chunkPoles = [];
         const chunkGates = [];
         const chunkKickers = [];
+        const chunkSlopeLights = [];
 
         const rand = makeChunkRand(chunkIdx);
 
@@ -2836,7 +3039,7 @@
           // Snow-sculpted kickers (terrain itself forms the snow ramp — add orange lip markers!)
           const sculptedKickers = getChunkKickers(chunkIdx);
           for (const k of sculptedKickers) {
-            const lipZ = k.z + k.len * 0.5;
+            const lipZ = k.kind === 'roller_double' ? (k.z - k.len * 0.5 + k.len * 0.26) : (k.z + k.len * 0.5);
             const markerH = k.kind === 'mega_tabletop' ? 3.0 : 1.9;
             [-k.halfW + 0.3, k.halfW - 0.3].forEach((ox) => {
               const mx = k.x + ox;
@@ -2846,6 +3049,17 @@
               marker.castShadow = true;
               group.add(marker);
             });
+            if (k.kind === 'roller_double') {
+              const lip2Z = k.z - k.len * 0.5 + k.len * 0.76;
+              [-k.halfW + 0.3, k.halfW - 0.3].forEach((ox) => {
+                const mx = k.x + ox;
+                const my = baseMountainHeight(mx, lip2Z);
+                const marker2 = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, markerH, 5), kickerStripeMat);
+                marker2.position.set(mx, my + markerH * 0.48, lip2Z);
+                marker2.castShadow = true;
+                group.add(marker2);
+              });
+            }
             if (k.kind === 'mega_tabletop') {
               // Knuckle landing markers at the end of the tabletop deck
               const knuckleZ = lipZ + k.tableLen;
@@ -2864,6 +3078,23 @@
           const parkFeats = getChunkParkFeatures(chunkIdx);
           for (const f of parkFeats) {
             group.add(buildParkFeatureMesh(f));
+          }
+
+          // Slope Lights along the sides of the park when toggled on!
+          if (peakGen.slopeLights && peakGen.peakType === 'park') {
+            const pisteHalfWL = Math.max(18, mGen.canyonW * widthScale * 0.92);
+            for (let lz = zStart + 18; lz < zStart + CHUNK_LEN; lz += 38) {
+              const vc = getValleyCenter(lz);
+              for (const side of [-1, 1]) {
+                const lx = vc + side * (pisteHalfWL + 1.6);
+                if (Math.abs(lx) > MAP_W / 2 - 5) continue;
+                const ly = baseMountainHeight(lx, lz);
+                const lamp = makeSlopeLight(-side);
+                lamp.position.set(lx, ly - 0.25, lz);
+                group.add(lamp);
+                chunkSlopeLights.push({ x: lx - side * 4.35, y: ly + 17.0, z: lz });
+              }
+            }
           }
 
           // Dynamic per-chunk tree & rock density wave (alternating wave by default, or steady if toggled off)
@@ -2955,7 +3186,8 @@
           obstacles: chunkObstacles,
           poles: chunkPoles,
           gates: chunkGates,
-          kickers: chunkKickers
+          kickers: chunkKickers,
+          slopeLights: chunkSlopeLights
         };
       }
 
@@ -3056,7 +3288,13 @@
         for (let d = -1; d <= 1; d++) {
           const list = getChunkKickers(ci + d);
           for (const k of list) {
-            if (Math.abs(x - k.x) <= k.halfW + 0.35 && z >= k.z - k.len * 0.5 && z <= k.z + k.len * 0.5) {
+            if (Math.abs(x - k.x) > k.halfW + 0.35) continue;
+            const z0 = k.z - k.len * 0.5;
+            if (k.kind === 'roller_double') {
+              const dz = z - z0;
+              if (dz >= 0 && dz <= k.len * 0.26) return { ...k, activeLipZ: z0 + k.len * 0.26 };
+              if (dz >= k.len * 0.48 && dz <= k.len * 0.76) return { ...k, activeLipZ: z0 + k.len * 0.76 };
+            } else if (z >= z0 && z <= k.z + k.len * 0.5) {
               return k;
             }
           }
@@ -3070,9 +3308,18 @@
         for (let d = -1; d <= 1; d++) {
           const list = getChunkKickers(ci + d);
           for (const k of list) {
-            const lipZ = k.z + k.len * 0.5;
-            if (Math.abs(x - k.x) <= k.halfW + 0.45 && prevZ <= lipZ && curZ >= lipZ) {
-              return k;
+            if (Math.abs(x - k.x) > k.halfW + 0.45) continue;
+            if (k.kind === 'roller_double') {
+              const z0 = k.z - k.len * 0.5;
+              const lip1 = z0 + k.len * 0.26;
+              const lip2 = z0 + k.len * 0.76;
+              if (prevZ <= lip1 && curZ >= lip1) return { ...k, activeLipZ: lip1 };
+              if (prevZ <= lip2 && curZ >= lip2) return { ...k, activeLipZ: lip2 };
+            } else {
+              const lipZ = k.z + k.len * 0.5;
+              if (prevZ <= lipZ && curZ >= lipZ) {
+                return k;
+              }
             }
           }
         }
@@ -3356,6 +3603,150 @@
         }
       }
 
+      // Glowing metallic short-line sparks pool for rail grinds (additive velocity-aligned glow streaks, zero sparks on boxes!)
+      const SPARK_MAX = 110;
+      const sparkPool = [];
+      for (let i = 0; i < SPARK_MAX; i++) {
+        sparkPool.push({ x: 0, y: -9999, z: 0, vx: 0, vy: 0, vz: 0, life: 0, maxLife: 0.3 });
+      }
+      const sparkPosArr = new Float32Array(SPARK_MAX * 4 * 3);
+      const sparkColArr = new Float32Array(SPARK_MAX * 4 * 3);
+      const sparkUvArr = new Float32Array(SPARK_MAX * 4 * 2);
+      const sparkIdxArr = new Uint16Array(SPARK_MAX * 6);
+      for (let i = 0; i < SPARK_MAX; i++) {
+        const v = i * 4;
+        sparkUvArr[v * 2 + 0] = 0; sparkUvArr[v * 2 + 1] = 0;
+        sparkUvArr[v * 2 + 2] = 0; sparkUvArr[v * 2 + 3] = 1;
+        sparkUvArr[v * 2 + 4] = 1; sparkUvArr[v * 2 + 5] = 0;
+        sparkUvArr[v * 2 + 6] = 1; sparkUvArr[v * 2 + 7] = 1;
+        for (let k = 0; k < 4; k++) sparkPosArr[(v + k) * 3 + 1] = -9999;
+        sparkIdxArr[i * 6 + 0] = v;
+        sparkIdxArr[i * 6 + 1] = v + 1;
+        sparkIdxArr[i * 6 + 2] = v + 2;
+        sparkIdxArr[i * 6 + 3] = v + 2;
+        sparkIdxArr[i * 6 + 4] = v + 1;
+        sparkIdxArr[i * 6 + 5] = v + 3;
+      }
+      // Procedural glowing spark streak texture: hot white-gold core + soft orange outer bloom
+      const sparkGlowTex = (() => {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 64;
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, 128, 64);
+        // Wide soft orange-amber outer glow
+        ctx.save();
+        ctx.translate(68, 32);
+        ctx.scale(1.0, 0.44);
+        const outer = ctx.createRadialGradient(0, 0, 2, 0, 0, 58);
+        outer.addColorStop(0.0, 'rgba(255, 245, 200, 1.0)');
+        outer.addColorStop(0.28, 'rgba(255, 195, 70, 0.72)');
+        outer.addColorStop(0.62, 'rgba(255, 110, 20, 0.28)');
+        outer.addColorStop(1.0, 'rgba(255, 70, 0, 0.0)');
+        ctx.fillStyle = outer;
+        ctx.fillRect(-68, -72, 136, 144);
+        ctx.restore();
+        // Crisp incandescent white-yellow spark line core
+        const core = ctx.createLinearGradient(12, 32, 118, 32);
+        core.addColorStop(0.0, 'rgba(255, 130, 30, 0.0)');
+        core.addColorStop(0.35, 'rgba(255, 215, 110, 0.85)');
+        core.addColorStop(0.78, 'rgba(255, 255, 240, 1.0)');
+        core.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+        ctx.fillStyle = core;
+        ctx.beginPath();
+        ctx.ellipse(68, 32, 50, 5.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      })();
+      const sparkGeo = new THREE.BufferGeometry();
+      sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPosArr, 3));
+      sparkGeo.setAttribute('color', new THREE.BufferAttribute(sparkColArr, 3));
+      sparkGeo.setAttribute('uv', new THREE.BufferAttribute(sparkUvArr, 2));
+      sparkGeo.setIndex(new THREE.BufferAttribute(sparkIdxArr, 1));
+      const sparkMat = new THREE.MeshBasicMaterial({
+        map: sparkGlowTex,
+        vertexColors: true,
+        transparent: true,
+        opacity: 1.0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        fog: false,
+        side: THREE.DoubleSide
+      });
+      const sparkMesh = new THREE.Mesh(sparkGeo, sparkMat);
+      sparkMesh.frustumCulled = false;
+      scene.add(sparkMesh);
+      let sparkCursor = 0;
+
+      function emitRailSparks(x, y, z, vx, vy, vz, count = 3) {
+        for (let i = 0; i < count; i++) {
+          const s = sparkPool[sparkCursor];
+          sparkCursor = (sparkCursor + 1) % SPARK_MAX;
+          s.x = x + (Math.random() - 0.5) * 0.24;
+          s.y = y + 0.03;
+          s.z = z + (Math.random() - 0.5) * 0.30;
+          s.vx = vx + (Math.random() - 0.5) * 5.8;
+          s.vy = vy + 1.4 + Math.random() * 3.4;
+          s.vz = vz + (Math.random() - 0.5) * 3.4;
+          s.maxLife = 0.20 + Math.random() * 0.26;
+          s.life = s.maxLife;
+        }
+      }
+
+      function updateRailSparks(dt) {
+        let any = false;
+        const posAttr = sparkGeo.attributes.position;
+        const colAttr = sparkGeo.attributes.color;
+        const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
+        for (let i = 0; i < SPARK_MAX; i++) {
+          const s = sparkPool[i];
+          const v = i * 4;
+          if (s.life > 0) {
+            s.life -= dt;
+            s.vy -= 18 * dt;
+            s.x += s.vx * dt;
+            s.y += s.vy * dt;
+            s.z += s.vz * dt;
+            if (s.life <= 0) {
+              for (let k = 0; k < 4; k++) posAttr.setXYZ(v + k, 0, -9999, 0);
+            } else {
+              const t = Math.max(0, s.life / s.maxLife);
+              const spd = Math.hypot(s.vx, s.vy, s.vz) || 1;
+              const dx = s.vx / spd, dy = s.vy / spd, dz = s.vz / spd;
+              // Short glowing spark line oriented along 3D velocity & billboarded toward camera
+              const tx = cx - s.x, ty = cy - s.y, tz = cz - s.z;
+              let sx = dy * tz - dz * ty;
+              let sy = dz * tx - dx * tz;
+              let sz = dx * ty - dy * tx;
+              const sl = Math.hypot(sx, sy, sz) || 1;
+              const halfW = 0.068 * (0.55 + 0.45 * t);
+              sx = (sx / sl) * halfW;
+              sy = (sy / sl) * halfW;
+              sz = (sz / sl) * halfW;
+              const streakLen = (0.20 + Math.min(0.42, spd * 0.028)) * (0.5 + 0.5 * t);
+              const tailX = s.x - dx * streakLen, tailY = s.y - dy * streakLen, tailZ = s.z - dz * streakLen;
+              const headX = s.x + dx * (streakLen * 0.16), headY = s.y + dy * (streakLen * 0.16), headZ = s.z + dz * (streakLen * 0.16);
+              posAttr.setXYZ(v + 0, tailX - sx, tailY - sy, tailZ - sz);
+              posAttr.setXYZ(v + 1, tailX + sx, tailY + sy, tailZ + sz);
+              posAttr.setXYZ(v + 2, headX - sx, headY - sy, headZ - sz);
+              posAttr.setXYZ(v + 3, headX + sx, headY + sy, headZ + sz);
+              const fade = Math.pow(t, 0.65);
+              // Tail is deeper warm orange; head is blazing hot white-gold
+              colAttr.setXYZ(v + 0, 1.0 * fade, 0.52 * fade, 0.12 * fade);
+              colAttr.setXYZ(v + 1, 1.0 * fade, 0.52 * fade, 0.12 * fade);
+              colAttr.setXYZ(v + 2, 1.0 * fade, 0.94 * fade, 0.78 * fade);
+              colAttr.setXYZ(v + 3, 1.0 * fade, 0.94 * fade, 0.78 * fade);
+            }
+            any = true;
+          }
+        }
+        if (any) {
+          posAttr.needsUpdate = true;
+          colAttr.needsUpdate = true;
+        }
+      }
+
       function applyQuality(idx) {
         qualityIdx = Math.max(0, Math.min(5, idx));
         const preset = QUALITY_PRESETS[qualityIdx];
@@ -3426,11 +3817,14 @@
         helmet: '#f8fafc',
         hair: '#3b2618',
         jacket: '#f97316',
+        gradientMode: 'none', // 'none' | 'vertical' | 'diagonal' | 'split'
+        gradient2: '#38bdf8',
         trim: '#ffffff',
         scarf: '#ef4444',
         pants: '#1e293b',
         skis: '#0ea5e9',
         skiAccent: '#f97316',
+        skiTrimStyle: 'stripe', // 'stripe' | 'edges' | 'tail'
         pack: '#334155',
         gloves: '#111827',
         boots: '#0f172a',
@@ -3459,6 +3853,8 @@
       const selJacketModel = document.getElementById('selJacketModel');
       const selPantsModel = document.getElementById('selPantsModel');
       const selSkiModel = document.getElementById('selSkiModel');
+      const selSkiTrimStyle = document.getElementById('selSkiTrimStyle');
+      const selGradientMode = document.getElementById('selGradientMode');
       const toggleBackpackBtn = document.getElementById('toggleBackpackBtn');
       const togglePolesBtn = document.getElementById('togglePolesBtn');
       const skinColorInputs = {
@@ -3466,6 +3862,7 @@
         helmet: document.getElementById('colHelmet'),
         hair: document.getElementById('colHair'),
         jacket: document.getElementById('colJacket'),
+        gradient2: document.getElementById('colGradient2'),
         trim: document.getElementById('colTrim'),
         scarf: document.getElementById('colScarf'),
         pants: document.getElementById('colPants'),
@@ -3482,6 +3879,53 @@
       let ragPackMesh = null;
       const ragDebris = [];
 
+      function makeGradientTex(c1, c2, mode) {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        let grad;
+        if (mode === 'diagonal') {
+          grad = ctx.createLinearGradient(0, 0, 128, 128);
+          grad.addColorStop(0, c1);
+          grad.addColorStop(1, c2);
+        } else if (mode === 'split') {
+          grad = ctx.createLinearGradient(0, 0, 0, 128);
+          grad.addColorStop(0, c1);
+          grad.addColorStop(0.48, c1);
+          grad.addColorStop(0.52, c2);
+          grad.addColorStop(1, c2);
+        } else {
+          grad = ctx.createLinearGradient(0, 0, 0, 128);
+          grad.addColorStop(0, c1);
+          grad.addColorStop(1, c2);
+        }
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 128, 128);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.wrapS = THREE.ClampToEdgeWrapping;
+        tex.wrapT = THREE.ClampToEdgeWrapping;
+        return tex;
+      }
+
+      function applyGradientToMat(mat, baseCol, grad2Col, mode) {
+        if (mat.map && mat.userData._isGradTex) {
+          mat.map.dispose();
+          mat.map = null;
+        }
+        if (mode && mode !== 'none') {
+          mat.color.set('#ffffff');
+          mat.map = makeGradientTex(baseCol, grad2Col || DEFAULT_SKIN.gradient2, mode);
+          mat.userData._isGradTex = true;
+        } else {
+          mat.color.set(baseCol);
+          mat.map = null;
+          mat.userData._isGradTex = false;
+        }
+        mat.needsUpdate = true;
+      }
+
       function applySkinAndGoggles(save = true) {
         mGoggle.color.set(skierSkin.goggles);
         mHelmet.color.set(skierSkin.helmet);
@@ -3491,7 +3935,7 @@
         mScarf.color.set(skierSkin.scarf);
         mPants.color.set(skierSkin.pants);
         mSkiTop.color.set(skierSkin.skis);
-        mSkiAccent.color.set(skierSkin.skiAccent);
+        applyGradientToMat(mSkiAccent, skierSkin.skiAccent, skierSkin.gradient2, skierSkin.gradientMode);
         mPack.color.set(skierSkin.pack);
         mGlove.color.set(skierSkin.gloves);
         mBoot.color.set(skierSkin.boots);
@@ -3506,6 +3950,8 @@
         if (selJacketModel) selJacketModel.value = skierSkin.jacketModel || 'alpine';
         if (selPantsModel) selPantsModel.value = skierSkin.pantsModel || 'alpine';
         if (selSkiModel) selSkiModel.value = skierSkin.skiModel || 'park';
+        if (selSkiTrimStyle) selSkiTrimStyle.value = skierSkin.skiTrimStyle || 'stripe';
+        if (selGradientMode) selGradientMode.value = skierSkin.gradientMode || 'none';
         if (toggleBackpackBtn) {
           const on = skierSkin.backpack !== false;
           toggleBackpackBtn.textContent = on ? 'ON' : 'OFF';
@@ -3594,6 +4040,8 @@
       if (selJacketModel) selJacketModel.addEventListener('change', () => { skierSkin.jacketModel = selJacketModel.value; applySkinAndGoggles(true); });
       if (selPantsModel) selPantsModel.addEventListener('change', () => { skierSkin.pantsModel = selPantsModel.value; applySkinAndGoggles(true); });
       if (selSkiModel) selSkiModel.addEventListener('change', () => { skierSkin.skiModel = selSkiModel.value; applySkinAndGoggles(true); });
+      if (selSkiTrimStyle) selSkiTrimStyle.addEventListener('change', () => { skierSkin.skiTrimStyle = selSkiTrimStyle.value; applySkinAndGoggles(true); });
+      if (selGradientMode) selGradientMode.addEventListener('change', () => { skierSkin.gradientMode = selGradientMode.value; applySkinAndGoggles(true); });
       if (toggleBackpackBtn) toggleBackpackBtn.addEventListener('click', () => { skierSkin.backpack = skierSkin.backpack === false; applySkinAndGoggles(true); });
       if (togglePolesBtn) togglePolesBtn.addEventListener('click', () => { skierSkin.poles = skierSkin.poles === false; applySkinAndGoggles(true); });
       document.querySelectorAll('.skin-swatch').forEach((sw) => {
@@ -3666,7 +4114,11 @@
       function cloneSkierMats(skinCfg) {
         const s = { ...DEFAULT_SKIN, ...(skinCfg || {}) };
         const mats = {};
-        for (const [k, mat] of Object.entries(DEFAULT_SKIER_MATS)) mats[k] = mat.clone();
+        for (const [k, mat] of Object.entries(DEFAULT_SKIER_MATS)) {
+          mats[k] = mat.clone();
+          mats[k].map = null;
+          mats[k].userData = {};
+        }
         mats.mGoggle.color.set(s.goggles);
         mats.mHelmet.color.set(s.helmet);
         mats.mHair.color.set(s.hair || DEFAULT_SKIN.hair);
@@ -3675,7 +4127,7 @@
         mats.mScarf.color.set(s.scarf);
         mats.mPants.color.set(s.pants);
         mats.mSkiTop.color.set(s.skis);
-        mats.mSkiAccent.color.set(s.skiAccent);
+        applyGradientToMat(mats.mSkiAccent, s.skiAccent, s.gradient2, s.gradientMode);
         mats.mPack.color.set(s.pack);
         mats.mGlove.color.set(s.gloves);
         mats.mBoot.color.set(s.boots);
@@ -3717,49 +4169,252 @@
 
         function buildSkiVariant(type) {
           const g = new THREE.Group();
-          let w = 0.22, len = 2.75, tipLen = 0.42, tailLen = 0.30, tipW = 0.21, tailW = 0.20, stripeW = 0.13;
-          if (type === 'race') { w = 0.16; len = 2.95; tipLen = 0.36; tailLen = 0.18; tipW = 0.14; tailW = 0.15; stripeW = 0.09; }
-          else if (type === 'powder') { w = 0.31; len = 2.85; tipLen = 0.56; tailLen = 0.40; tipW = 0.33; tailW = 0.29; stripeW = 0.18; }
-          else if (type === 'blade') { w = 0.23; len = 1.72; tipLen = 0.30; tailLen = 0.28; tipW = 0.22; tailW = 0.22; stripeW = 0.14; }
+          // Sculpted real-ski parameters: waist/tip/tail half-widths, total length, camber & rocker
+          let totalLen = 3.35, waistHW = 0.095, tipHW = 0.128, tailHW = 0.120, tipRise = 0.21, tailRise = 0.14, camberH = 0.016, zOff = 0.08, squaredTail = false;
+          if (type === 'race') {
+            totalLen = 3.45; waistHW = 0.072; tipHW = 0.108; tailHW = 0.096; tipRise = 0.14; tailRise = 0.025; camberH = 0.022; squaredTail = true;
+          } else if (type === 'powder') {
+            totalLen = 3.60; waistHW = 0.135; tipHW = 0.175; tailHW = 0.155; tipRise = 0.30; tailRise = 0.18; camberH = 0.010;
+          } else if (type === 'blade') {
+            totalLen = 2.15; waistHW = 0.105; tipHW = 0.128; tailHW = 0.125; tipRise = 0.15; tailRise = 0.13; camberH = 0.012;
+          }
+          const maxHW = Math.max(tipHW, tailHW, waistHW);
 
-          const body = new THREE.Mesh(new THREE.BoxGeometry(w, 0.055, len), mSkiTop);
-          body.position.set(0, 0.03, 0.08); body.castShadow = true; g.add(body);
-          // Steel edge bevels
-          const edge = new THREE.Mesh(new THREE.BoxGeometry(w + 0.015, 0.025, len * 0.98), mMetal);
-          edge.position.set(0, 0.014, 0.08); g.add(edge);
-          // Racing / graphic top-sheet accent
-          const stripe = new THREE.Mesh(new THREE.BoxGeometry(stripeW, 0.062, len * 0.52), mSkiAccent);
-          stripe.position.set(0, 0.033, 0.22); g.add(stripe);
-          const tailStripe = new THREE.Mesh(new THREE.BoxGeometry(w * 0.86, 0.061, len * 0.14), mSkiAccent);
-          tailStripe.position.set(0, 0.033, -len * 0.32); g.add(tailStripe);
-          // Toe & heel ski bindings
-          const toeBind = new THREE.Mesh(new THREE.BoxGeometry(w * 0.85, 0.08, 0.22), mFrame);
-          toeBind.position.set(0, 0.075, 0.30); g.add(toeBind);
-          const heelBind = new THREE.Mesh(new THREE.BoxGeometry(w * 0.82, 0.095, 0.24), mFrame);
-          heelBind.position.set(0, 0.085, -0.18); g.add(heelBind);
-          const bindClip = new THREE.Mesh(new THREE.BoxGeometry(w * 0.5, 0.04, 0.1), mMetal);
-          bindClip.position.set(0, 0.13, -0.18); g.add(bindClip);
+          const skiHalfW = (u) => {
+            if (u > 0.84) {
+              const nt = (u - 0.84) / 0.16;
+              return Math.max(0.008, tipHW * Math.sqrt(Math.max(0, 1 - nt * nt)));
+            }
+            if (u < 0.14) {
+              const tt = (0.14 - u) / 0.14;
+              if (squaredTail) return Math.max(0.018, tailHW * (1 - 0.26 * tt * tt));
+              return Math.max(0.008, tailHW * Math.sqrt(Math.max(0, 1 - tt * tt)));
+            }
+            const s = (u - 0.5) / 0.35;
+            const endHW = u > 0.5 ? tipHW : tailHW;
+            return waistHW + (endHW - waistHW) * Math.min(1, s * s);
+          };
+          const skiZ = (u) => zOff + (u - 0.5) * totalLen;
+          const skiBaseY = (u) => {
+            const cambT = Math.max(0, Math.min(1, (u - 0.18) / 0.64));
+            let y = Math.sin(cambT * Math.PI) * camberH;
+            if (u > 0.76) {
+              const rt = (u - 0.76) / 0.24;
+              y += tipRise * rt * rt * (1.2 - 0.2 * rt);
+            }
+            if (u < 0.22) {
+              const tt = (0.22 - u) / 0.22;
+              y += tailRise * tt * tt;
+            }
+            return y;
+          };
+          const skiThick = (u) => 0.012 + 0.026 * Math.sin(u * Math.PI);
+
+          // Helper: loft a sculpted ribbon along uList with CONTINUOUS whole-ski UVs (v = u in [0..1])
+          const buildRibbonGeo = (uList, pivY, pivZ, xRangeFn, yOffsetFn, isBottom = false) => {
+            const pos = [];
+            const uv = [];
+            const idx = [];
+            for (let i = 0; i < uList.length; i++) {
+              const u = uList[i];
+              const hw = skiHalfW(u);
+              const [xL, xR] = xRangeFn(u, hw);
+              const y = skiBaseY(u) + yOffsetFn(u) - pivY;
+              const z = skiZ(u) - pivZ;
+              pos.push(xL, y, z, xR, y, z);
+              uv.push(
+                Math.max(0, Math.min(1, (xL / maxHW) * 0.5 + 0.5)), u,
+                Math.max(0, Math.min(1, (xR / maxHW) * 0.5 + 0.5)), u
+              );
+              if (i > 0) {
+                const a = (i - 1) * 2, b = a + 1, c = i * 2, d = c + 1;
+                if (!isBottom) {
+                  idx.push(a, c, b, b, c, d);
+                } else {
+                  idx.push(a, b, c, b, d, c);
+                }
+              }
+            }
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+            geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+            geo.setIndex(idx);
+            geo.computeVertexNormals();
+            return geo;
+          };
+
+          // Helper: loft beveled sidewalls & metallic steel edges along left/right perimeter
+          const buildSidewallGeo = (uList, pivY, pivZ, sideSign, yBotFn, yTopFn, xBotScale, xTopScale) => {
+            const pos = [];
+            const uv = [];
+            const idx = [];
+            for (let i = 0; i < uList.length; i++) {
+              const u = uList[i];
+              const hw = skiHalfW(u);
+              const by = skiBaseY(u) - pivY;
+              const z = skiZ(u) - pivZ;
+              const xB = sideSign * hw * xBotScale;
+              const xT = sideSign * hw * xTopScale;
+              pos.push(xB, by + yBotFn(u), z, xT, by + yTopFn(u), z);
+              uv.push(sideSign > 0 ? 1 : 0, u, sideSign > 0 ? 0.92 : 0.08, u);
+              if (i > 0) {
+                const a = (i - 1) * 2, b = a + 1, c = i * 2, d = c + 1;
+                if (sideSign > 0) {
+                  idx.push(a, b, c, b, d, c);
+                } else {
+                  idx.push(a, c, b, b, c, d);
+                }
+              }
+            }
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+            geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+            geo.setIndex(idx);
+            geo.computeVertexNormals();
+            return geo;
+          };
+
+          const makeU = (u0, u1, steps) => {
+            const arr = [];
+            for (let i = 0; i <= steps; i++) arr.push(u0 + (u1 - u0) * (i / steps));
+            return arr;
+          };
+
+          const uTailHinge = 0.22, uTipHinge = 0.78;
+          const tailPivotY = skiBaseY(uTailHinge), tailPivotZ = skiZ(uTailHinge);
+          const tipPivotY = skiBaseY(uTipHinge), tipPivotZ = skiZ(uTipHinge);
 
           const frontTip = new THREE.Group();
-          frontTip.position.set(0, 0.04, 0.08 + len * 0.5);
-          const tipMesh = new THREE.Mesh(new THREE.BoxGeometry(tipW, 0.05, tipLen), mSkiTop);
-          tipMesh.position.set(0, 0.05, tipLen * 0.45);
-          frontTip.add(tipMesh);
-          const tipCap = new THREE.Mesh(new THREE.BoxGeometry(tipW * 0.72, 0.055, tipLen * 0.32), mSkiAccent);
-          tipCap.position.set(0, 0.06, tipLen * 0.82);
-          frontTip.add(tipCap);
-          frontTip.rotation.x = -0.45;
+          frontTip.position.set(0, tipPivotY, tipPivotZ);
           g.add(frontTip);
 
           const tailTip = new THREE.Group();
-          tailTip.position.set(0, 0.04, 0.08 - len * 0.5);
-          const tailMesh = new THREE.Mesh(new THREE.BoxGeometry(tailW, 0.048, tailLen), mSkiTop);
-          tailMesh.position.set(0, 0.035, -tailLen * 0.45);
-          tailTip.add(tailMesh);
-          tailTip.rotation.x = 0.32;
+          tailTip.position.set(0, tailPivotY, tailPivotZ);
           g.add(tailTip);
 
-          return { group: g, frontTip, tailTip };
+          const topMeshes = [];
+          const baseMeshes = [];
+          const trimStripeMeshes = [];
+          const trimEdgesMeshes = [];
+          const trimTailMeshes = [];
+
+          const sections = [
+            { parent: tailTip, uList: makeU(0.0, uTailHinge, 8), pivY: tailPivotY, pivZ: tailPivotZ },
+            { parent: g, uList: makeU(uTailHinge, uTipHinge, 12), pivY: 0, pivZ: 0 },
+            { parent: frontTip, uList: makeU(uTipHinge, 1.0, 9), pivY: tipPivotY, pivZ: tipPivotZ }
+          ];
+
+          for (const sec of sections) {
+            const { parent, uList, pivY, pivZ } = sec;
+            // Sculpted beveled top-sheet + cap sidewalls
+            const topSheet = new THREE.Mesh(
+              buildRibbonGeo(uList, pivY, pivZ, (u, hw) => [-hw * 0.88, hw * 0.88], (u) => skiThick(u), false),
+              mSkiTop
+            );
+            topSheet.castShadow = true;
+            parent.add(topSheet);
+            topMeshes.push(topSheet);
+
+            for (const sgn of [-1, 1]) {
+              const capWall = new THREE.Mesh(
+                buildSidewallGeo(uList, pivY, pivZ, sgn, () => 0.005, (u) => skiThick(u), 1.0, 0.88),
+                mSkiTop
+              );
+              parent.add(capWall);
+              topMeshes.push(capWall);
+
+              const steelEdge = new THREE.Mesh(
+                buildSidewallGeo(uList, pivY, pivZ, sgn, () => 0.0, () => 0.006, 1.015, 1.005),
+                mMetal
+              );
+              parent.add(steelEdge);
+            }
+
+            // Sculpted P-tex underside base (swapped to mSkiAccent when trimStyle === 'underside' or 5050!)
+            const baseMesh = new THREE.Mesh(
+              buildRibbonGeo(uList, pivY, pivZ, (u, hw) => [-hw, hw], () => 0.0, true),
+              mFrame
+            );
+            parent.add(baseMesh);
+            baseMeshes.push(baseMesh);
+
+            // Trim Style 1: Continuous Center Stripe (global v = u so gradient never repeats!)
+            const stripeU = uList.filter((u) => u >= 0.03 && u <= 0.97);
+            if (stripeU.length >= 2) {
+              const stripeMesh = new THREE.Mesh(
+                buildRibbonGeo(stripeU, pivY, pivZ, (u, hw) => [-hw * 0.42, hw * 0.42], (u) => skiThick(u) + 0.0035, false),
+                mSkiAccent
+              );
+              parent.add(stripeMesh);
+              trimStripeMeshes.push(stripeMesh);
+            }
+
+            // Trim Style 2: Side Edges Trim along hourglass sidecut (global v = u!)
+            if (stripeU.length >= 2) {
+              for (const sgn of [-1, 1]) {
+                const edgeTrim = new THREE.Mesh(
+                  buildRibbonGeo(
+                    stripeU, pivY, pivZ,
+                    (u, hw) => (sgn < 0 ? [-hw * 0.89, -hw * 0.56] : [hw * 0.56, hw * 0.89]),
+                    (u) => skiThick(u) + 0.0035, false
+                  ),
+                  mSkiAccent
+                );
+                edgeTrim.visible = false;
+                parent.add(edgeTrim);
+                trimEdgesMeshes.push(edgeTrim);
+              }
+            }
+
+            // Trim Style 3: Back / Tail Only Trim (u <= 0.38, continuous global v = u!)
+            const tailU = uList.filter((u) => u <= 0.38);
+            if (tailU.length >= 2) {
+              if (uList[0] <= 0.38 && uList[uList.length - 1] > 0.38 && tailU[tailU.length - 1] < 0.38) {
+                tailU.push(0.38);
+              }
+              const tailGraphic = new THREE.Mesh(
+                buildRibbonGeo(tailU, pivY, pivZ, (u, hw) => [-hw * 0.89, hw * 0.89], (u) => skiThick(u) + 0.0035, false),
+                mSkiAccent
+              );
+              tailGraphic.visible = false;
+              parent.add(tailGraphic);
+              trimTailMeshes.push(tailGraphic);
+            }
+          }
+
+          // Upgraded Alpine/Freestyle Ski Bindings (AFD plate, sculpted toe wings, heel tower & brake arms)
+          const bindY = skiBaseY(0.5) + skiThick(0.5);
+          const bindW = waistHW * 1.65;
+          const afdPlate = new THREE.Mesh(new THREE.BoxGeometry(bindW * 0.92, 0.018, 0.58), mFrame);
+          afdPlate.position.set(0, bindY + 0.009, 0.06);
+          g.add(afdPlate);
+
+          const toeBase = new THREE.Mesh(new THREE.BoxGeometry(bindW * 0.86, 0.055, 0.16), mFrame);
+          toeBase.position.set(0, bindY + 0.036, 0.32);
+          g.add(toeBase);
+          for (const sgn of [-1, 1]) {
+            const toeWing = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.048, 0.12), mMetal);
+            toeWing.position.set(sgn * (bindW * 0.42), bindY + 0.038, 0.31);
+            toeWing.rotation.y = sgn * 0.38;
+            g.add(toeWing);
+          }
+
+          const heelBase = new THREE.Mesh(new THREE.BoxGeometry(bindW * 0.84, 0.065, 0.22), mFrame);
+          heelBase.position.set(0, bindY + 0.042, -0.20);
+          g.add(heelBase);
+          const heelLever = new THREE.Mesh(new THREE.BoxGeometry(bindW * 0.56, 0.028, 0.16), mMetal);
+          heelLever.position.set(0, bindY + 0.082, -0.25);
+          heelLever.rotation.x = 0.28;
+          g.add(heelLever);
+          // Dual ski brake arms tucked along the heel
+          for (const sgn of [-1, 1]) {
+            const brake = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.018, 0.22), mMetal);
+            brake.position.set(sgn * (waistHW + 0.012), bindY + 0.025, -0.22);
+            brake.rotation.x = 0.14;
+            g.add(brake);
+          }
+
+          return { group: g, frontTip, tailTip, topMeshes, baseMeshes, trimStripeMeshes, trimEdgesMeshes, trimTailMeshes };
         }
 
         function makeLeg(sideSign) {
@@ -4096,8 +4751,17 @@
           bibOverlay.visible = (pm === 'bib');
 
           const sm = cfg.skiModel || 'park';
-          [leftLeg, rightLeg].forEach((leg) => {
-            for (const [k, v] of Object.entries(leg.skiModels)) v.group.visible = (k === sm);
+          const trimStyle = cfg.skiTrimStyle || 'stripe';
+          [leftLeg, rightLeg].forEach((leg, legIdx) => {
+            const is5050TrimSki = (trimStyle === '5050' && legIdx === 0);
+            for (const [k, v] of Object.entries(leg.skiModels)) {
+              v.group.visible = (k === sm);
+              for (const m of v.topMeshes) m.material = is5050TrimSki ? mSkiAccent : mSkiTop;
+              for (const m of v.baseMeshes) m.material = (trimStyle === 'underside' || is5050TrimSki) ? mSkiAccent : mFrame;
+              for (const m of v.trimStripeMeshes) m.visible = (trimStyle === 'stripe');
+              for (const m of v.trimEdgesMeshes) m.visible = (trimStyle === 'edges');
+              for (const m of v.trimTailMeshes) m.visible = (trimStyle === 'tail');
+            }
             const activeSki = leg.skiModels[sm] || leg.skiModels.park;
             leg.frontTip = activeSki.frontTip;
             leg.tailTip = activeSki.tailTip;
@@ -4363,10 +5027,10 @@
       // Clean Visual & Audio Hooks for the Fluid Spring-Loaded Ski Buttering System
       const BUTTER_HOOKS = {
         onFlexUpdate(concaveFlex, noseFlex, tailFlex, pivotShiftZ) {
-          rig.leftLeg.frontTip.rotation.x = -0.45 - concaveFlex - noseFlex;
-          rig.rightLeg.frontTip.rotation.x = -0.45 - concaveFlex - noseFlex;
-          rig.leftLeg.tailTip.rotation.x = 0.32 + concaveFlex + tailFlex;
-          rig.rightLeg.tailTip.rotation.x = 0.32 + concaveFlex + tailFlex;
+          rig.leftLeg.frontTip.rotation.x = -concaveFlex - noseFlex;
+          rig.rightLeg.frontTip.rotation.x = -concaveFlex - noseFlex;
+          rig.leftLeg.tailTip.rotation.x = concaveFlex + tailFlex;
+          rig.rightLeg.tailTip.rotation.x = concaveFlex + tailFlex;
           // Shift pivot forward toward ski tips (nose butter) or back toward tails (tail butter)
           rig.leanPivot.position.z = pivotShiftZ;
         },
@@ -4610,6 +5274,7 @@
       const pgToggleFlags = document.getElementById('pgToggleFlags');
       const pgToggleRails = document.getElementById('pgToggleRails');
       const pgToggleBoxes = document.getElementById('pgToggleBoxes');
+      const pgToggleLights = document.getElementById('pgToggleLights');
       const pgToggleAlternating = document.getElementById('pgToggleAlternating');
       const pgSliders = [
         ['treeRate', 'pgTreeRate', 'pgTreeRateVal'],
@@ -4672,9 +5337,11 @@
         setToggle(pgToggleFlags, 'FLAGS', !!peakGen.flags);
         setToggle(pgToggleRails, 'RAILS', peakGen.rails !== false);
         setToggle(pgToggleBoxes, 'BOXES', peakGen.boxes !== false);
+        setToggle(pgToggleLights, 'SLOPE LIGHTS', peakGen.slopeLights !== false);
         if (pgToggleRails) pgToggleRails.style.opacity = isPark ? '1' : '0.45';
         if (pgToggleBoxes) pgToggleBoxes.style.opacity = isPark ? '1' : '0.45';
-        setToggle(pgToggleAlternating, 'ALTERNATING SPAWN', !!peakGen.alternatingSpawn);
+        if (pgToggleLights) pgToggleLights.style.opacity = isPark ? '1' : '0.45';
+        setToggle(pgToggleAlternating, 'ALTERNATING', !!peakGen.alternatingSpawn);
 
         for (const [key, inpId, valId] of pgSliders) {
           const inp = document.getElementById(inpId);
@@ -4745,6 +5412,7 @@
       bindPgToggle(pgToggleFlags, 'flags');
       bindPgToggle(pgToggleRails, 'rails');
       bindPgToggle(pgToggleBoxes, 'boxes');
+      bindPgToggle(pgToggleLights, 'slopeLights');
       bindPgToggle(pgToggleAlternating, 'alternatingSpawn');
 
       for (const [key, inpId, valId] of pgSliders) {
@@ -5417,8 +6085,8 @@
           const cxPrev = getParkFeatureCenterX(f, prevZGrind);
           const curveVx = (cxNow - cxPrev) / Math.max(0.001, dt);
 
-          if (f.kind === 'box') {
-            // Wide box: glide freely along box, stay within box edges (A/D spins your skis, doesn't force you off)
+          if (f.kind === 'box' || f.kind === 'pyramid_box') {
+            // Wide box / pyramid box: glide freely along deck
             skier.x += (cxNow - skier.x) * Math.min(1, 2.2 * dt);
             skier.vx = curveVx;
           } else {
@@ -5457,8 +6125,9 @@
             trickPtsEl.textContent = `+${gPtsLive}`;
             trickBanner.classList.add('active');
           }
-          if (Math.random() < 0.45) {
-            emitSnowSpray(skier.x, skier.y + 0.05, skier.z, (Math.random() - 0.5) * 2.4, 1.3, -skier.vz * 0.12, 2);
+          // Glowing sparks on rails, NOTHING on boxes!
+          if (f.isRail && Math.random() < 0.55) {
+            emitRailSparks(skier.x, skier.y + 0.04, skier.z, (Math.random() - 0.5) * 2.2, 0.8, -skier.vz * 0.16, 2);
           }
 
           rig.root.position.set(skier.x, skier.y, skier.z);
@@ -5617,6 +6286,8 @@
         const rightZ = -Math.sin(skier.heading);
 
         let lateralSlip = 0;
+        let predictedSlopeVyAhead = 0;
+        let prevGroundSlopeVy = 0;
 
         if (skier.grounded) {
           sampleSurfaceNormal(skier.x, skier.z, terrainNorm);
@@ -5666,7 +6337,7 @@
           let aheadX = skier.x + skier.vx * lookDt;
           let aheadZ = skier.z + skier.vz * lookDt;
           if (kNow && skier.vz > 0.1) {
-            const lipZ = kNow.z + kNow.len * 0.5;
+            const lipZ = kNow.activeLipZ ?? (kNow.z + kNow.len * 0.5);
             if (aheadZ > lipZ) {
               lookDt = Math.max(0.005, (lipZ - skier.z) / skier.vz);
               aheadX = skier.x + skier.vx * lookDt;
@@ -5684,6 +6355,8 @@
           const surfYBehind = sampleSurfaceHeight(skier.x - skier.vx * 0.025, skier.z - skier.vz * 0.025);
           const slopeVyAhead = (surfYAhead - surfYNow) / lookDt;
           const slopeVyBehind = (surfYNow - surfYBehind) / 0.025;
+          predictedSlopeVyAhead = slopeVyAhead;
+          prevGroundSlopeVy = slopeVyBehind;
           const slopeVy = Math.max(slopeVyAhead, slopeVyBehind * 0.92);
           if (slopeVy > 0.8) {
             skier.peakRampVy = Math.max(skier.peakRampVy * Math.exp(-6 * dt), slopeVy);
@@ -5862,6 +6535,7 @@
 
         const wasOnRamp = skier.onRamp;
         const prevX = skier.x;
+        const prevY = skier.y;
         const prevZ = skier.z;
         skier.x += skier.vx * dt;
         skier.z += skier.vz * dt;
@@ -5901,12 +6575,14 @@
           skier.vy = 0;
           const railLabels = {
             box: 'BOX SLIDE',
+            pyramid_box: 'PYRAMID BOX',
             rainbow: 'RAINBOW GRIND',
             kick_rail: 'CANNON RAIL',
             pvc_pipe: 'PVC PIPE GRIND',
             staircase: 'STAIR RAIL',
             popper: 'POPPER RAIL',
             s_rail: 'S-RAIL GRIND',
+            vertical_s_rail: 'WAVE S-RAIL',
             rail: '50-50 GRIND'
           };
           skier.grindType = railLabels[feat.kind] || '50-50 GRIND';
@@ -5935,13 +6611,13 @@
           const directFeat = skier.grindCooldown <= 0
             ? findParkFeatureUnderSkis(skier.x, skier.y, skier.z, skier.heading, skier.airQuat, skier.vy)
             : null;
-          if (directFeat && (directFeat.feat.kind === 'kick_rail' || directFeat.feat.kind === 'box')) {
+          if (directFeat && (directFeat.feat.kind === 'kick_rail' || directFeat.feat.kind === 'box' || directFeat.feat.kind === 'pyramid_box')) {
             enterGrindOn(directFeat.feat, directFeat.topY, false);
             return;
           }
 
           if (crossedParkRamp && skier.vz > 3.0 && curSpeed > 3.5) {
-            if (crossedParkRamp.kind === 'box') {
+            if (crossedParkRamp.kind === 'box' || crossedParkRamp.kind === 'pyramid_box') {
               enterGrindOn(crossedParkRamp, getParkFeatureTopY(crossedParkRamp, skier.z), false);
               return;
             } else {
@@ -5960,7 +6636,8 @@
             skier.grounded = false;
             skier.onRamp = false;
             if (crossedKicker) {
-              const lipY = sampleSurfaceHeight(skier.x, crossedKicker.z + crossedKicker.len * 0.5);
+              const lipZ = crossedKicker.activeLipZ ?? (crossedKicker.z + crossedKicker.len * 0.5);
+              const lipY = sampleSurfaceHeight(skier.x, lipZ);
               skier.y = Math.max(skier.y, lipY + 0.06);
             }
             skier.vy = Math.max(skier.vy, skier.peakRampVy) * 0.50;
@@ -5984,7 +6661,27 @@
             resetTrickState(true);
             applyTakeoffImpulse();
           } else {
-            skier.y = surfaceY;
+            // Violent downward Y crest release: if terrain ahead drops sharply away under your skis (and not on/going onto a rail), release into air!
+            const nearRailOrRamp = !!(nowParkRamp || crossedParkRamp || findParkRampAt(skier.x + skier.vx * 0.06, skier.z + skier.vz * 0.06));
+            const groundDropVy = (surfaceY - prevY) / Math.max(0.004, dt);
+            const downwardDropDelta = prevGroundSlopeVy - predictedSlopeVyAhead;
+            const violentDownwardDrop = !nearRailOrRamp && curSpeed > 7.0 && (
+              (downwardDropDelta > 4.6 && predictedSlopeVyAhead < -4.2) ||
+              (groundDropVy < prevGroundSlopeVy - 4.4 && groundDropVy < -6.0) ||
+              (predictedSlopeVyAhead < -16.0 && downwardDropDelta > 2.2)
+            );
+            if (skier.landingStickTimer <= 0 && violentDownwardDrop) {
+              skier.grounded = false;
+              skier.onRamp = false;
+              skier.y = Math.max(prevY, surfaceY + 0.05);
+              skier.vy = Math.max(-2.5, Math.min(4.8, prevGroundSlopeVy * 0.55));
+              skier.peakRampVy = 0;
+              skier.airTime = 0;
+              resetTrickState(true);
+              applyTakeoffImpulse();
+            } else {
+              skier.y = surfaceY;
+            }
           }
         } else {
           // Airborne: check full-ski landing onto ANY Park Rail or Box!
@@ -6077,9 +6774,14 @@
             (skier.completedCorks > 0 ? 1 : 0);
           const perfectLanding = !sketchySave && landingQuality >= 0.92;
           const isPerfectMultiAxis = axesCompleted >= 2 && perfectLanding;
+          // Super-perfect 0.99 landing with at least half a flip + a grab also awards PERFECT 2x!
+          const didGrab = !!(skier.scoredGrabType && skier.grabTime > 0.14);
+          const hasHalfFlip = skier.completedFlips >= 1 || skier.airFlipTotal >= Math.PI * 0.9;
+          const isPerfectFlipGrab = !sketchySave && landingQuality >= 0.99 && hasHalfFlip && didGrab;
+          const isPerfect2x = isPerfectMultiAxis || isPerfectFlipGrab;
 
           let totalTrick = skier.trickScore + (flippedStance ? 200 : 0);
-          if (isPerfectMultiAxis && totalTrick > 0) {
+          if (isPerfect2x && totalTrick > 0) {
             totalTrick *= 2;
           }
 
@@ -6088,7 +6790,7 @@
             playChime(320, 420);
           } else if (totalTrick > 0) {
             skier.score += totalTrick;
-            if (isPerfectMultiAxis) {
+            if (isPerfect2x) {
               showPopup(`PERFECT 2× +${totalTrick}!`, 'gold');
               if (!playTrick3xSfx()) playChime(523.25, 783.99, 1046.5);
             } else {
@@ -6478,7 +7180,7 @@
           if (s.scarf) m.mScarf.color.set(s.scarf);
           if (s.pants) m.mPants.color.set(s.pants);
           if (s.skis) m.mSkiTop.color.set(s.skis);
-          if (s.skiAccent) m.mSkiAccent.color.set(s.skiAccent);
+          if (s.skiAccent) applyGradientToMat(m.mSkiAccent, s.skiAccent, s.gradient2, s.gradientMode);
           if (s.pack) m.mPack.color.set(s.pack);
           if (s.gloves) m.mGlove.color.set(s.gloves);
           if (s.boots) m.mBoot.color.set(s.boots);
@@ -6906,8 +7608,8 @@
                 Math.max(1, Math.round(3 * Math.min(1.5, effPowderMp)))
               );
             }
-          } else if (rem.grinding && Math.random() < 0.4) {
-            emitSnowSpray(rem.pos.x, rem.pos.y + 0.05, rem.pos.z, (Math.random() - 0.5) * 2.4, 1.2, -rvz * 0.12, 2);
+          } else if (rem.grinding && Math.random() < 0.45) {
+            emitRailSparks(rem.pos.x, rem.pos.y + 0.04, rem.pos.z, (Math.random() - 0.5) * 2.2, 0.8, -rvz * 0.14, 2);
           }
           rem.wasGrounded = rem.grounded;
         }
@@ -7191,6 +7893,7 @@
         horizonGroup.position.set(focusX, focusY - 15, focusZ);
 
         updateParticlesAndSnow(dt, focusX, focusY, focusZ);
+        updateRailSparks(dt);
         updateMultiplayer(dt, now);
 
         // Throttled normal recomputation for dirty chunks only
@@ -7339,6 +8042,7 @@
 
         sunLight.position.set(focusX + 70, focusY + 120, focusZ + 45);
         sunLight.target.position.set(focusX, focusY, focusZ + 10);
+        updateSlopeLightPool(focusX, focusZ);
 
         const activeFpv = !customizerOpen && state === 'playing' && camZoom < 0.14;
         snowFieldMat.uniforms.uNight.value = isNightMode ? 1.0 : 0.0;
