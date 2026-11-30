@@ -1030,7 +1030,7 @@
           <span>Snow &amp; Detail</span>
           <strong id="qualityLabel">HIGH</strong>
         </div>
-        <input id="qualitySlider" type="range" min="0" max="5" step="1" value="3" aria-label="Snow detail quality" />
+        <input id="qualitySlider" type="range" min="0" max="6" step="1" value="4" aria-label="Snow detail quality" />
       </div>
       <div class="setting-btn-row">
         <button class="mini-btn" id="muteBtn" type="button">SFX: ON</button>
@@ -1453,21 +1453,23 @@
       });
 
       // =====================================================================
-      // QUALITY PRESETS (POTATO -> EXTREME) FOR INFINITE CHUNKS
+      // QUALITY PRESETS (TOMATO -> EXTREME) FOR INFINITE CHUNKS
       // =====================================================================
       const QUALITY_PRESETS = [
-        { name: 'POTATO',  segX: 56,  chunkSegZ: 36,  shadowMap: 0,    dprCap: 0.9, flakes: 0,    particles: 90,  bump: false, texSize: 128, trackRadius: 1.9,  normalInterval: 0.14 },
-        { name: 'LOW',     segX: 88,  chunkSegZ: 56,  shadowMap: 1024, dprCap: 1.0, flakes: 350,  particles: 160, bump: true,  texSize: 256, trackRadius: 1.45, normalInterval: 0.11 },
-        { name: 'MEDIUM',  segX: 124, chunkSegZ: 80,  shadowMap: 1024, dprCap: 1.5, flakes: 750,  particles: 240, bump: true,  texSize: 256, trackRadius: 1.2,  normalInterval: 0.09 },
-        { name: 'HIGH',    segX: 168, chunkSegZ: 108, shadowMap: 2048, dprCap: 2.0, flakes: 1250, particles: 360, bump: true,  texSize: 512, trackRadius: 0.98, normalInterval: 0.075 },
-        { name: 'ULTRA',   segX: 212, chunkSegZ: 136, shadowMap: 2048, dprCap: 2.0, flakes: 1900, particles: 500, bump: true,  texSize: 512, trackRadius: 0.82, normalInterval: 0.065 },
-        { name: 'EXTREME', segX: 260, chunkSegZ: 168, shadowMap: 4096, dprCap: 3.0, flakes: 2600, particles: 650, bump: true,  texSize: 512, trackRadius: 0.68, normalInterval: 0.055 }
+        { name: 'TOMATO',  segX: 40,  chunkSegZ: 26,  shadowMap: 0,    dprCap: 0.65, flakes: 0,    particles: 30,  bump: false, texSize: 64,  trackRadius: 2.0,  normalInterval: 999, tomato: true },
+        { name: 'POTATO',  segX: 56,  chunkSegZ: 36,  shadowMap: 0,    dprCap: 0.9,  flakes: 0,    particles: 90,  bump: false, texSize: 128, trackRadius: 1.9,  normalInterval: 0.14 },
+        { name: 'LOW',     segX: 88,  chunkSegZ: 56,  shadowMap: 1024, dprCap: 1.0,  flakes: 350,  particles: 160, bump: true,  texSize: 256, trackRadius: 1.45, normalInterval: 0.11 },
+        { name: 'MEDIUM',  segX: 124, chunkSegZ: 80,  shadowMap: 1024, dprCap: 1.5,  flakes: 750,  particles: 240, bump: true,  texSize: 256, trackRadius: 1.2,  normalInterval: 0.09 },
+        { name: 'HIGH',    segX: 168, chunkSegZ: 108, shadowMap: 2048, dprCap: 2.0,  flakes: 1250, particles: 360, bump: true,  texSize: 512, trackRadius: 0.98, normalInterval: 0.075 },
+        { name: 'ULTRA',   segX: 212, chunkSegZ: 136, shadowMap: 2048, dprCap: 2.0,  flakes: 1900, particles: 500, bump: true,  texSize: 512, trackRadius: 0.82, normalInterval: 0.065 },
+        { name: 'EXTREME', segX: 260, chunkSegZ: 168, shadowMap: 4096, dprCap: 3.0,  flakes: 2600, particles: 650, bump: true,  texSize: 512, trackRadius: 0.68, normalInterval: 0.055 }
       ];
 
       const isMobileDefault = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
       const savedQualityRaw = lsGet(QUALITY_KEY);
       const savedQualityNum = savedQualityRaw !== null ? parseInt(savedQualityRaw, 10) : NaN;
-      let qualityIdx = Number.isFinite(savedQualityNum) ? Math.max(0, Math.min(5, savedQualityNum)) : (isMobileDefault ? 0 : 3);
+      let qualityIdx = Number.isFinite(savedQualityNum) ? Math.max(0, Math.min(QUALITY_PRESETS.length - 1, savedQualityNum)) : (isMobileDefault ? 1 : 4);
+      function isTomatoMode() { return !!(QUALITY_PRESETS[qualityIdx] && QUALITY_PRESETS[qualityIdx].tomato); }
       qualitySlider.value = String(qualityIdx);
       qualityLabel.textContent = QUALITY_PRESETS[qualityIdx].name;
 
@@ -1841,7 +1843,7 @@
         if (isNightMode) {
           scene.background.setHex(0x060f1f);
           scene.fog.color.setHex(0x0a172b);
-          scene.fog.density = 0.0086;
+          scene.fog.density = isTomatoMode() ? 0.0125 : 0.0086;
           hemiLight.color.setHex(0x3a64a3);
           hemiLight.groundColor.setHex(0x0a1628);
           hemiLight.intensity = 0.58;
@@ -1853,7 +1855,7 @@
         } else {
           scene.background.setHex(0xa9cce8);
           scene.fog.color.setHex(0xc3ddf2);
-          scene.fog.density = 0.0078;
+          scene.fog.density = isTomatoMode() ? 0.0112 : 0.0078;
           hemiLight.color.setHex(0xe4f5ff);
           hemiLight.groundColor.setHex(0x3b5978);
           hemiLight.intensity = 0.88;
@@ -1883,7 +1885,7 @@
       let snowBumpTex = null;
       let sharedTerrainMat = null;
 
-      function createSnowTextures(size, useBump) {
+      function createSnowTextures(size, useBump, useLambert = false) {
         if (snowDiffTex) snowDiffTex.dispose();
         if (snowBumpTex) snowBumpTex.dispose();
 
@@ -1938,15 +1940,21 @@
         snowBumpTex.repeat.set(36, 24);
 
         if (sharedTerrainMat) sharedTerrainMat.dispose();
-        sharedTerrainMat = new THREE.MeshStandardMaterial({
-          map: snowDiffTex,
-          bumpMap: useBump ? snowBumpTex : null,
-          bumpScale: useBump ? 0.18 : 0,
-          vertexColors: true,
-          flatShading: true,
-          roughness: 0.76,
-          metalness: 0.06
-        });
+        sharedTerrainMat = useLambert
+          ? new THREE.MeshLambertMaterial({
+              map: snowDiffTex,
+              vertexColors: true,
+              flatShading: true
+            })
+          : new THREE.MeshStandardMaterial({
+              map: snowDiffTex,
+              bumpMap: useBump ? snowBumpTex : null,
+              bumpScale: useBump ? 0.18 : 0,
+              vertexColors: true,
+              flatShading: true,
+              roughness: 0.76,
+              metalness: 0.06
+            });
       }
 
       // =====================================================================
@@ -2602,6 +2610,35 @@
       const lightBulbMat = new THREE.MeshBasicMaterial({ color: 0xfff6d6, fog: false });
       const lightBeamMat = new THREE.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0.11, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
 
+      // Fast Lambert materials & shared unit geometries (zero GC hitching on chunk load + ultra-fast TOMATO mode!)
+      const trunkMatLambert = new THREE.MeshLambertMaterial({ color: 0x5c3c24, flatShading: true });
+      const pineMatLambert = new THREE.MeshLambertMaterial({ color: 0x1b5940, flatShading: true });
+      const rockMatLambert = new THREE.MeshLambertMaterial({ color: 0x5f6d7e, flatShading: true });
+      const lightPoleMatLambert = new THREE.MeshLambertMaterial({ color: 0x1e293b, flatShading: true });
+      const parkPaintMatCache = new Map();
+      function getParkPaintMat(color, tomato) {
+        const key = `${color}|${tomato ? 1 : 0}`;
+        let mat = parkPaintMatCache.get(key);
+        if (!mat) {
+          mat = tomato
+            ? new THREE.MeshLambertMaterial({ color, flatShading: true })
+            : new THREE.MeshStandardMaterial({ color, flatShading: true, metalness: 0.35, roughness: 0.32 });
+          parkPaintMatCache.set(key, mat);
+        }
+        return mat;
+      }
+      const sharedTreeTrunkGeo = new THREE.CylinderGeometry(0.3, 0.44, 2.2, 5);
+      const sharedTreeCone1Geo = new THREE.ConeGeometry(2.15, 3.8, 6);
+      const sharedTreeCone2Geo = new THREE.ConeGeometry(1.6, 3.2, 6);
+      const sharedTreeCapGeo = new THREE.ConeGeometry(1.0, 2.0, 6);
+      const sharedTomatoTreeConeGeo = new THREE.ConeGeometry(2.1, 5.4, 5);
+      const sharedBoulderGeo = new THREE.DodecahedronGeometry(1.5, 0);
+      const sharedLampPoleGeo = new THREE.CylinderGeometry(0.16, 0.28, 18.5, 6);
+      const sharedLampArmGeo = new THREE.BoxGeometry(5.0, 0.20, 0.22);
+      const sharedLampHousingGeo = new THREE.BoxGeometry(2.9, 0.28, 0.72);
+      const sharedLampBulbGeo = new THREE.BoxGeometry(2.72, 0.11, 0.58);
+      const sharedLampBeamGeo = new THREE.ConeGeometry(9.6, 20.0, 10, 1, true);
+
       // Pool of real dynamic PointLights for Medium+ quality slope floodlights
       const SLOPE_LIGHT_POOL_SIZE = 6;
       const slopeLightPool = [];
@@ -2613,7 +2650,7 @@
       }
 
       function updateSlopeLightPool(fx, fz) {
-        if (qualityIdx <= 1 || !peakGen.slopeLights || peakGen.peakType !== 'park') {
+        if (qualityIdx <= 2 || !peakGen.slopeLights || peakGen.peakType !== 'park') {
           for (let i = 0; i < SLOPE_LIGHT_POOL_SIZE; i++) slopeLightPool[i].intensity = 0;
           return;
         }
@@ -2644,28 +2681,29 @@
 
       function makeSlopeLight(inwardSign) {
         const g = new THREE.Group();
+        const pMat = isTomatoMode() ? lightPoleMatLambert : lightPoleMat;
         // High stadium alpine floodlight pole (18.5m tall)
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.28, 18.5, 6), lightPoleMat);
+        const pole = new THREE.Mesh(sharedLampPoleGeo, pMat);
         pole.position.y = 9.25;
         pole.castShadow = true;
         g.add(pole);
         // Long boom arm pointing inwards over the park slope
-        const arm = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.20, 0.22), lightPoleMat);
+        const arm = new THREE.Mesh(sharedLampArmGeo, pMat);
         arm.position.set(inwardSign * 2.35, 18.0, 0);
         arm.rotation.z = -inwardSign * 0.16;
         g.add(arm);
         // Wide LED floodlight housing & bright bulb
-        const housing = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.28, 0.72), lightPoleMat);
+        const housing = new THREE.Mesh(sharedLampHousingGeo, pMat);
         housing.position.set(inwardSign * 4.35, 17.65, 0);
         housing.rotation.z = -inwardSign * 0.34;
         g.add(housing);
-        const bulb = new THREE.Mesh(new THREE.BoxGeometry(2.72, 0.11, 0.58), lightBulbMat);
+        const bulb = new THREE.Mesh(sharedLampBulbGeo, lightBulbMat);
         bulb.position.set(inwardSign * 4.32, 17.48, 0);
         bulb.rotation.z = -inwardSign * 0.34;
         g.add(bulb);
-        // On Low/Potato settings, emit a much bigger atmospheric light beam cone instead of real lights
-        if (qualityIdx <= 1) {
-          const beam = new THREE.Mesh(new THREE.ConeGeometry(9.6, 20.0, 10, 1, true), lightBeamMat);
+        // On Potato/Low settings, emit a much bigger atmospheric light beam cone instead of real lights (skipped on Tomato for max FPS)
+        if (qualityIdx <= 2 && !isTomatoMode()) {
+          const beam = new THREE.Mesh(sharedLampBeamGeo, lightBeamMat);
           beam.position.set(inwardSign * 7.6, 8.2, 0);
           beam.rotation.z = inwardSign * 0.33;
           g.add(beam);
@@ -2677,7 +2715,7 @@
         const g = new THREE.Group();
         const paintMat = f.kind === 'pvc_pipe'
           ? pvcMat
-          : new THREE.MeshStandardMaterial({ color: f.color, flatShading: true, metalness: 0.35, roughness: 0.32 });
+          : getParkPaintMat(f.color, isTomatoMode());
 
         if (f.kind === 'box' || f.kind === 'pyramid_box') {
           // Segmented box / pyramid tent box following jumps/terrain cleanly
@@ -2807,7 +2845,7 @@
 
       function makePineTree(scale) {
         const g = new THREE.Group();
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.44, 2.2, 5), trunkMat);
+        const trunk = new THREE.Mesh(sharedTreeTrunkGeo, trunkMat);
         trunk.position.y = 1.1;
         trunk.castShadow = true;
         g.add(trunk);
@@ -2815,15 +2853,15 @@
         // Separate canopy pivot so the treetop jiggles realistically on impact!
         const canopy = new THREE.Group();
         canopy.position.y = 1.8;
-        const c1 = new THREE.Mesh(new THREE.ConeGeometry(2.15, 3.8, 6), pineMat);
+        const c1 = new THREE.Mesh(sharedTreeCone1Geo, pineMat);
         c1.position.y = 1.7;
         c1.castShadow = true;
         canopy.add(c1);
-        const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.6, 3.2, 6), pineMat);
+        const c2 = new THREE.Mesh(sharedTreeCone2Geo, pineMat);
         c2.position.y = 3.7;
         c2.castShadow = true;
         canopy.add(c2);
-        const cap = new THREE.Mesh(new THREE.ConeGeometry(1.0, 2.0, 6), pineSnowMat);
+        const cap = new THREE.Mesh(sharedTreeCapGeo, pineSnowMat);
         cap.position.y = 5.2;
         cap.castShadow = true;
         canopy.add(cap);
@@ -2868,7 +2906,7 @@
       }
 
       function makeBoulder(scale, rand) {
-        const mesh = new THREE.Mesh(new THREE.DodecahedronGeometry(1.5, 0), rockMat);
+        const mesh = new THREE.Mesh(sharedBoulderGeo, rockMat);
         mesh.scale.set(scale * 1.25, scale * 0.78, scale);
         mesh.rotation.set(rand() * 2, rand() * 3, rand() * 2);
         mesh.castShadow = true;
@@ -3081,9 +3119,11 @@
           }
 
           // Slope Lights along the sides of the park when toggled on!
+          const tomato = !!preset.tomato;
           if (peakGen.slopeLights && peakGen.peakType === 'park') {
             const pisteHalfWL = Math.max(18, mGen.canyonW * widthScale * 0.92);
-            for (let lz = zStart + 18; lz < zStart + CHUNK_LEN; lz += 38) {
+            const lightStep = tomato ? 76 : 38;
+            for (let lz = zStart + 18; lz < zStart + CHUNK_LEN; lz += lightStep) {
               const vc = getValleyCenter(lz);
               for (const side of [-1, 1]) {
                 const lx = vc + side * (pisteHalfWL + 1.6);
@@ -3104,10 +3144,13 @@
             const densityWave = peakGen.alternatingSpawn
               ? (0.55 + 0.55 * Math.sin(chunkIdx * 0.85 + mGen.vPhase1) + (rand() - 0.5) * 0.75)
               : 1.0;
-            const basePropCount = Math.max(12, Math.min(95, Math.round(46 * Math.max(0.22, densityWave))));
+            const tomatoPropScale = tomato ? 0.55 : 1.0;
+            const basePropCount = Math.max(8, Math.min(95, Math.round(46 * Math.max(0.22, densityWave) * tomatoPropScale)));
             const baseTreeRatio = isPark ? 0.82 : (0.55 + rand() * 0.35);
             const treeCount = peakGen.trees ? Math.min(180, Math.round(basePropCount * baseTreeRatio * ((peakGen.treeRate ?? 100) / 100))) : 0;
             const rockCount = peakGen.rocks ? Math.min(140, Math.round(basePropCount * (1 - baseTreeRatio) * ((peakGen.rockRate ?? 100) / 100))) : 0;
+            const tomatoTrees = tomato ? [] : null;
+            const tomatoRocks = tomato ? [] : null;
 
             const spawnProp = (kind) => {
               const z = zStart + rand() * CHUNK_LEN;
@@ -3133,24 +3176,42 @@
               const y = baseMountainHeight(x, z);
               if (kind === 'tree') {
                 const scale = 0.85 + rand() * 0.9;
-                const tree = makePineTree(scale);
-                tree.position.set(x, y - 0.3, z);
-                tree.rotation.y = rand() * Math.PI * 2;
-                group.add(tree);
-                chunkObstacles.push({
-                  kind: 'tree', x, y: y - 0.3, z,
-                  trunkR: 0.34 * scale, trunkH: 2.2 * scale,
-                  canopyBaseY: (y - 0.3) + 1.9 * scale,
-                  canopyTopY: (y - 0.3) + 7.6 * scale,
-                  canopyMaxR: 1.45 * scale,
-                  canopy: tree.userData.canopy,
-                  jiggle: { ax: 0, az: 0, velX: 0, velZ: 0 }
-                });
+                const rotY = rand() * Math.PI * 2;
+                if (tomato) {
+                  tomatoTrees.push({ x, y: y - 0.3, z, scale, rotY });
+                  chunkObstacles.push({
+                    kind: 'tree', x, y: y - 0.3, z,
+                    trunkR: 0.34 * scale, trunkH: 2.2 * scale,
+                    canopyBaseY: (y - 0.3) + 1.9 * scale,
+                    canopyTopY: (y - 0.3) + 7.6 * scale,
+                    canopyMaxR: 1.45 * scale,
+                    canopy: null,
+                    jiggle: { ax: 0, az: 0, velX: 0, velZ: 0 }
+                  });
+                } else {
+                  const tree = makePineTree(scale);
+                  tree.position.set(x, y - 0.3, z);
+                  tree.rotation.y = rotY;
+                  group.add(tree);
+                  chunkObstacles.push({
+                    kind: 'tree', x, y: y - 0.3, z,
+                    trunkR: 0.34 * scale, trunkH: 2.2 * scale,
+                    canopyBaseY: (y - 0.3) + 1.9 * scale,
+                    canopyTopY: (y - 0.3) + 7.6 * scale,
+                    canopyMaxR: 1.45 * scale,
+                    canopy: tree.userData.canopy,
+                    jiggle: { ax: 0, az: 0, velX: 0, velZ: 0 }
+                  });
+                }
               } else {
                 const scale = 0.8 + rand() * 1.1;
-                const rock = makeBoulder(scale, rand);
-                rock.position.set(x, y + 0.35 * scale, z);
-                group.add(rock);
+                if (tomato) {
+                  tomatoRocks.push({ x, y: y + 0.35 * scale, z, scale, rx: rand() * 2, ry: rand() * 3, rz: rand() * 2 });
+                } else {
+                  const rock = makeBoulder(scale, rand);
+                  rock.position.set(x, y + 0.35 * scale, z);
+                  group.add(rock);
+                }
                 chunkObstacles.push({
                   kind: 'rock', x, y: y + 0.35 * scale, z,
                   rx: 1.18 * scale * 1.25, ry: 1.18 * scale * 0.75, rz: 1.18 * scale
@@ -3160,6 +3221,44 @@
 
             for (let i = 0; i < treeCount; i++) spawnProp('tree');
             for (let i = 0; i < rockCount; i++) spawnProp('rock');
+
+            // TOMATO mode: batch all trees & rocks in this chunk into just 3 InstancedMeshes (~90% fewer draw calls!)
+            if (tomato) {
+              const dummy = new THREE.Object3D();
+              if (tomatoTrees.length > 0) {
+                const trunkInst = new THREE.InstancedMesh(sharedTreeTrunkGeo, trunkMatLambert, tomatoTrees.length);
+                const coneInst = new THREE.InstancedMesh(sharedTomatoTreeConeGeo, pineMatLambert, tomatoTrees.length);
+                for (let i = 0; i < tomatoTrees.length; i++) {
+                  const t = tomatoTrees[i];
+                  dummy.position.set(t.x, t.y + 1.1 * t.scale, t.z);
+                  dummy.rotation.set(0, t.rotY, 0);
+                  dummy.scale.setScalar(t.scale);
+                  dummy.updateMatrix();
+                  trunkInst.setMatrixAt(i, dummy.matrix);
+
+                  dummy.position.set(t.x, t.y + 4.35 * t.scale, t.z);
+                  dummy.updateMatrix();
+                  coneInst.setMatrixAt(i, dummy.matrix);
+                }
+                trunkInst.instanceMatrix.needsUpdate = true;
+                coneInst.instanceMatrix.needsUpdate = true;
+                group.add(trunkInst);
+                group.add(coneInst);
+              }
+              if (tomatoRocks.length > 0) {
+                const rockInst = new THREE.InstancedMesh(sharedBoulderGeo, rockMatLambert, tomatoRocks.length);
+                for (let i = 0; i < tomatoRocks.length; i++) {
+                  const r = tomatoRocks[i];
+                  dummy.position.set(r.x, r.y, r.z);
+                  dummy.rotation.set(r.rx, r.ry, r.rz);
+                  dummy.scale.set(r.scale * 1.25, r.scale * 0.78, r.scale);
+                  dummy.updateMatrix();
+                  rockInst.setMatrixAt(i, dummy.matrix);
+                }
+                rockInst.instanceMatrix.needsUpdate = true;
+                group.add(rockInst);
+              }
+            }
           }
         }
 
@@ -3205,7 +3304,7 @@
       function ensureChunksAround(z) {
         const curIdx = Math.floor(z / CHUNK_LEN);
         const minIdx = curIdx - CHUNKS_BEHIND;
-        const maxIdx = curIdx + CHUNKS_AHEAD;
+        const maxIdx = curIdx + (isTomatoMode() ? 2 : CHUNKS_AHEAD);
 
         for (const [idx, ch] of chunks.entries()) {
           if (idx < minIdx || idx > maxIdx) {
@@ -3385,6 +3484,7 @@
       }
 
       function depressSnowAt(wx, wz, radius, maxSink) {
+        if (isTomatoMode()) return;
         const cMin = Math.floor((wz - radius - 1.5) / CHUNK_LEN);
         const cMax = Math.floor((wz + radius + 1.5) / CHUNK_LEN);
         for (let ci = cMin; ci <= cMax; ci++) {
@@ -3680,6 +3780,7 @@
       let sparkCursor = 0;
 
       function emitRailSparks(x, y, z, vx, vy, vz, count = 3) {
+        if (isTomatoMode()) count = Math.max(1, Math.floor(count * 0.5));
         for (let i = 0; i < count; i++) {
           const s = sparkPool[sparkCursor];
           sparkCursor = (sparkCursor + 1) % SPARK_MAX;
@@ -3748,14 +3849,19 @@
       }
 
       function applyQuality(idx) {
-        qualityIdx = Math.max(0, Math.min(5, idx));
+        qualityIdx = Math.max(0, Math.min(QUALITY_PRESETS.length - 1, idx));
         const preset = QUALITY_PRESETS[qualityIdx];
+        const tomato = !!preset.tomato;
         qualityLabel.textContent = preset.name;
         lsSet(QUALITY_KEY, String(qualityIdx));
 
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, preset.dprCap));
         renderer.setSize(window.innerWidth, window.innerHeight);
         resizeRenderTarget();
+
+        camera.far = tomato ? 250 : 520;
+        camera.updateProjectionMatrix();
+        applyDayNight(false);
 
         if (preset.shadowMap > 0) {
           renderer.shadowMap.enabled = true;
@@ -3770,7 +3876,9 @@
           sunLight.castShadow = false;
         }
 
-        createSnowTextures(preset.texSize, preset.bump);
+        if (typeof speedStreaks !== 'undefined') speedStreaks.visible = !tomato;
+
+        createSnowTextures(preset.texSize, preset.bump, tomato);
         clearAllChunks();
         ensureChunksAround(skier.z);
         rebuildSnowflakes(preset.flakes);
@@ -3778,7 +3886,7 @@
       }
 
       qualitySlider.addEventListener('input', () => {
-        const val = Math.max(0, Math.min(5, Number(qualitySlider.value)));
+        const val = Math.max(0, Math.min(QUALITY_PRESETS.length - 1, Number(qualitySlider.value)));
         qualityLabel.textContent = QUALITY_PRESETS[val].name;
         lsSet(QUALITY_KEY, String(val));
       });
@@ -8059,8 +8167,8 @@
           headlamp.target.position.set(focusX + hlFwdX * 26, focusY - 4.5, focusZ + hlFwdZ * 26);
         }
 
-        // GPU Radial Motion Blur: always-on or always-off via Settings (never shifts brightness!)
-        if (motionBlurEnabled) {
+        // GPU Radial Motion Blur: always-on or always-off via Settings (bypassed on TOMATO for max FPS!)
+        if (motionBlurEnabled && !isTomatoMode()) {
           const blurSpeed = state === 'playing' ? Math.hypot(skier.vx, skier.vz) : 0;
           const targetBlur = state === 'playing'
             ? Math.min(1.0, Math.max(0, (blurSpeed - 14) / 28) + Math.abs(skier.yawRate) * 0.08)
