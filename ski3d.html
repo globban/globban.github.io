@@ -1441,6 +1441,7 @@
       let spectateTargetId = null;
       let mpRole = 'offline'; // 'offline' | 'host' | 'guest'
       function getEffectivePowder() {
+        if (typeof isTomatoMode === 'function' && isTomatoMode()) return 0;
         const base = peakGen.peakType === 'park' ? 0.32 : 1.0;
         return base * ((peakGen.powderAmount ?? 100) / 100);
       }
@@ -2512,8 +2513,8 @@
         return null;
       }
 
-      // Under-rail/box collision: side impact = CRASH, front/back approach = AUTO-JUMP ON!
-      function checkUnderParkFeature(prevX, prevZ, x, y, z, vx, vz, heading, airQuat) {
+      // Under-rail/box collision: grounded side impact = CRASH, airborne side jump-on or front/back = AUTO-JUMP ON!
+      function checkUnderParkFeature(prevX, prevZ, x, y, z, vx, vz, heading, airQuat, isAirborne = false) {
         if (peakGen.peakType !== 'park') return null;
         _vLocalFwd.copy(_vFwd).applyQuaternion(airQuat);
         const localSkiYaw = Math.atan2(_vLocalFwd.x, _vLocalFwd.z);
@@ -2542,10 +2543,14 @@
                   const nearEnd = (prevZ <= f.zStart + 1.45 || prevZ >= f.zEnd - 1.45);
                   const movingAlong = Math.abs(vz) >= Math.abs(vx) * 0.85;
                   const cameFromSide = !nearEnd && Math.abs(prevX - prevCx) > hitW * 0.72;
+                  // Only allow clearing onto the rail from the side if you popped up nearly level with the top!
+                  if (isAirborne && y >= topY - 0.42) {
+                    return { action: 'auto_jump', feat: f, topY, sideJump: cameFromSide || Math.abs(vx) > 2.2 };
+                  }
                   if (cameFromSide || (!nearEnd && !movingAlong)) {
                     return { action: 'crash', feat: f, topY };
                   }
-                  return { action: 'auto_jump', feat: f, topY };
+                  return { action: 'auto_jump', feat: f, topY, sideJump: false };
                 }
               }
             }
@@ -2637,7 +2642,7 @@
       const sharedLampArmGeo = new THREE.BoxGeometry(5.0, 0.20, 0.22);
       const sharedLampHousingGeo = new THREE.BoxGeometry(2.9, 0.28, 0.72);
       const sharedLampBulbGeo = new THREE.BoxGeometry(2.72, 0.11, 0.58);
-      const sharedLampBeamGeo = new THREE.ConeGeometry(9.6, 20.0, 10, 1, true);
+      const sharedLampBeamGeo = new THREE.ConeGeometry(28.5, 24.0, 12, 1, true);
 
       // Pool of real dynamic PointLights for Medium+ quality slope floodlights
       const SLOPE_LIGHT_POOL_SIZE = 6;
@@ -2701,13 +2706,7 @@
         bulb.position.set(inwardSign * 4.32, 17.48, 0);
         bulb.rotation.z = -inwardSign * 0.34;
         g.add(bulb);
-        // On Potato/Low settings, emit a much bigger atmospheric light beam cone instead of real lights (skipped on Tomato for max FPS)
-        if (qualityIdx <= 2 && !isTomatoMode()) {
-          const beam = new THREE.Mesh(sharedLampBeamGeo, lightBeamMat);
-          beam.position.set(inwardSign * 7.6, 8.2, 0);
-          beam.rotation.z = inwardSign * 0.33;
-          g.add(beam);
-        }
+        // Lower settings (Tomato/Potato/Low) omit light cones & PointLights; Medium+ uses real pooled PointLights!
         return g;
       }
 
@@ -3877,6 +3876,7 @@
         }
 
         if (typeof speedStreaks !== 'undefined') speedStreaks.visible = !tomato;
+        if (tomato && typeof skier !== 'undefined') skier.sinkVisual = 0;
 
         createSnowTextures(preset.texSize, preset.bump, tomato);
         clearAllChunks();
@@ -5063,7 +5063,9 @@
         baseMaxDegPerSec: 520,      // Standard untucked max speed (~9.08 rad/s)
         takeoffTorqueBoost: 280,    // Initial angular velocity impulse on lip/jump if keys held (deg/s)
         airAccelDegPerSec: 740,     // Controlled mid-air angular acceleration (deg/s^2)
-        rollCorkYawBlend: 0.35,     // Natural off-axis yaw blend when cork-rolling (A/D)
+        rollCorkYawBlend: 0.88,     // True freestyle cork off-axis spin blend (Q/E)
+        corkRollScale: 0.68,        // Off-axis inversion dip during cork
+        corkPitchSet: -0.36,        // Classic back-cork diagonal pitch set (overridden if holding W/S)
         grabMultiplier: 1.3,        // Moment-of-inertia tuck/grab speed boost (1.25x-1.35x)
         grabInertiaDamp: 7.0,       // Smoothness when entering/exiting grab tuck
         releaseDamping: 3.4,        // Rotational drag when WASD/QE are released mid-air
@@ -5101,10 +5103,11 @@
         grabScale: 1.0,
         airSpinTotal: 0, airFlipTotal: 0, airCorkTotal: 0,
         completedSpins: 0, completedFlips: 0, completedCorks: 0,
-        flipDir: 0, grabType: null, scoredGrabType: null, grabFinished: false, grabTime: 0, trickScore: 0,
+        flipDir: 0, grabType: null, scoredGrabType: null, grabFinished: false, grabTime: 0, lastGrab: 'MUTE GRAB', trickScore: 0,
         grinding: false, grindFeature: null, grindTime: 0, grindType: null, grindCooldown: 0,
-        grindYaw: 0, grindSpinTotal: 0, grindTipTilt: 0, peakRampVy: 0,
-        prevEdgeSign: 0, onRamp: false, landingStickTimer: 0
+        grindYaw: 0, grindSpinTotal: 0, grindTipTilt: 0, grindLateralOffset: 0, grindLateralVel: 0, grindBalance: 0, grindDriftDir: 1, peakRampVy: 0,
+        prevEdgeSign: 0, onRamp: false, landingStickTimer: 0,
+        afterbangTimer: 0, afterbangStyle: 0
       };
 
       const keys = {
@@ -5120,15 +5123,17 @@
 
       function applyTakeoffImpulse(spinBoost = 1.0) {
         const boostRad = THREE.MathUtils.degToRad(FREESTYLE_CONFIG.takeoffTorqueBoost) * spinBoost;
-        // Swapped in air: A/D = Spin (yaw Y), Q/E = Cork/Roll (roll Z + subtle yaw blend), W/S = Flip (pitch X)
-        const pitchIn = (keys.up ? 1 : 0) - (keys.down ? 1 : 0);
-        const rollIn = (keys.spinRight ? 1 : 0) - (keys.spinLeft ? 1 : 0);
-        const yawIn = ((keys.left ? 1 : 0) - (keys.right ? 1 : 0)) - rollIn * FREESTYLE_CONFIG.rollCorkYawBlend;
+        // A/D = Spin (yaw Y), Q/E = True Diagonal Cork (yaw Y + off-axis dip Z + pitch set X), W/S = Flip (pitch X)
+        const rawPitchIn = (keys.up ? 1 : 0) - (keys.down ? 1 : 0);
+        const rawRollIn = (keys.spinRight ? 1 : 0) - (keys.spinLeft ? 1 : 0);
+        const pitchIn = rawPitchIn !== 0 ? rawPitchIn : (rawRollIn !== 0 ? FREESTYLE_CONFIG.corkPitchSet : 0);
+        const rollIn = rawRollIn * FREESTYLE_CONFIG.corkRollScale;
+        const yawIn = ((keys.left ? 1 : 0) - (keys.right ? 1 : 0)) - rawRollIn * FREESTYLE_CONFIG.rollCorkYawBlend;
         if (pitchIn !== 0 || rollIn !== 0 || yawIn !== 0) {
           _vAxis.set(pitchIn, yawIn, rollIn);
           if (_vAxis.lengthSq() > 1) _vAxis.normalize();
           skier.angVel.addScaledVector(_vAxis, boostRad);
-          if (pitchIn !== 0 && !skier.flipDir) skier.flipDir = pitchIn;
+          if (rawPitchIn !== 0 && !skier.flipDir) skier.flipDir = rawPitchIn;
         }
       }
 
@@ -5192,9 +5197,16 @@
       function updateTrickBanner() {
         const parts = [];
         let pts = 0;
-        if (skier.completedCorks > 0 && skier.completedSpins > 0) {
-          parts.push(`CORK ${skier.completedSpins * 360}`);
-          pts += skier.completedCorks * 520 + skier.completedSpins * 300;
+        const isTrueCork = (skier.airCorkTotal > 1.75 && skier.airSpinTotal > 2.3) ||
+          (skier.completedCorks > 0 && skier.airSpinTotal > 1.8) ||
+          (skier.completedFlips > 0 && skier.completedSpins > 0);
+        if (isTrueCork) {
+          const corkHalfSpins = Math.max(2, Math.round(skier.airSpinTotal / Math.PI));
+          const corkDeg = corkHalfSpins * 180;
+          const corkInverts = Math.max(1, Math.round((skier.airCorkTotal + skier.airFlipTotal * 0.55) / (Math.PI * 1.75)));
+          const prefix = corkInverts >= 3 ? `${corkInverts}× ` : (corkInverts === 2 ? 'DOUBLE ' : '');
+          parts.push(`${prefix}CORK ${corkDeg}`);
+          pts += corkInverts * 520 + corkHalfSpins * 195;
         } else {
           if (skier.completedFlips > 0) {
             const prefix = skier.completedFlips > 1 ? `${skier.completedFlips}× ` : '';
@@ -5263,9 +5275,10 @@
         skier.butterCharge = 0;
         skier.butterAlignTimer = 0;
         skier.airTime = 0;
-        skier.sinkVisual = 0.14;
+        skier.sinkVisual = isTomatoMode() ? 0 : 0.14;
         skier.landSquash = 0;
         skier.landingStickTimer = 0;
+        skier.afterbangTimer = 0;
         skier.onRamp = false;
         skier.score = 0;
         runBeatHighScore = false;
@@ -5800,12 +5813,20 @@
         if (matchesBind(e.code, 'spinLeft')) keys.spinLeft = true;
         if (matchesBind(e.code, 'spinRight')) keys.spinRight = true;
         if (matchesBind(e.code, 'shift')) keys.shift = true;
-        if (matchesBind(e.code, 'grab1')) keys.grab1 = true;
-        if (matchesBind(e.code, 'grab2')) keys.grab2 = true;
-        if (matchesBind(e.code, 'grab3')) keys.grab3 = true;
-        if (matchesBind(e.code, 'grab4')) keys.grab4 = true;
-        if (matchesBind(e.code, 'grab5')) keys.grab5 = true;
-        if (matchesBind(e.code, 'grab6')) keys.grab6 = true;
+        const selectRecentGrab = (name) => {
+          if (skier.lastGrab !== name) {
+            skier.lastGrab = name;
+            if (state === 'playing' && (skier.grounded || skier.grinding)) {
+              showPopup(`GRAB: ${name}`, 'cyan');
+            }
+          }
+        };
+        if (matchesBind(e.code, 'grab1')) { keys.grab1 = true; selectRecentGrab('MUTE GRAB'); }
+        if (matchesBind(e.code, 'grab2')) { keys.grab2 = true; selectRecentGrab('SAFETY GRAB'); }
+        if (matchesBind(e.code, 'grab3')) { keys.grab3 = true; selectRecentGrab('TAIL GRAB'); }
+        if (matchesBind(e.code, 'grab4')) { keys.grab4 = true; selectRecentGrab('NOSE GRAB'); }
+        if (matchesBind(e.code, 'grab5')) { keys.grab5 = true; selectRecentGrab('JAPAN GRAB'); }
+        if (matchesBind(e.code, 'grab6')) { keys.grab6 = true; selectRecentGrab('DAFFY'); }
         if (matchesBind(e.code, 'jump')) {
           e.preventDefault();
           if (state === 'menu') {
@@ -6005,22 +6026,50 @@
       // PROCEDURAL SKIER JOINT ANIMATION (SHARED BY LOCAL & REMOTE SKIERS!)
       // =====================================================================
       function animateRigPose(targetRig, pose, dt) {
-        const lerpRate = Math.min(1, 13 * dt);
-        let hipY = 1.02 - (pose.landSquash || 0) * 0.26;
-        let spinePitch = pose.grounded ? 0.04 : 0.22;
-        let lHipX = -0.35, rHipX = -0.35;
-        let lKneeX = 0.65, rKneeX = 0.65;
+        // Fluid, relaxed interpolation for steezy flow instead of stiff robotic snapping
+        const lerpRate = Math.min(1, 10.5 * dt);
+        const now = performance.now();
+        const rhythm = Math.sin(now * 0.0042);
+        const edgeAngle = pose.edgeAngle || 0;
+        const edgeMag = Math.abs(edgeAngle);
+        let hipY = 0.94 - (pose.landSquash || 0) * 0.24;
+        let spinePitch = pose.grounded ? 0.09 : 0.24;
+        let spineYaw = 0, spineRoll = 0;
+        let hipsYaw = 0, hipsRoll = 0;
+        let lHipX = -0.46, rHipX = -0.46;
+        let lKneeX = 0.82, rKneeX = 0.82;
         let lSkiY = 0, rSkiY = 0;
-        let lArmX = -0.45, rArmX = -0.45;
-        let lArmZ = 0.35, rArmZ = -0.35;
-        let lElbowX = -0.65, rElbowX = -0.65;
+        let lArmX = -0.36, rArmX = -0.36;
+        let lArmY = 0, rArmY = 0;
+        let lArmZ = 0.24, rArmZ = -0.24;
+        let lElbowX = -0.52, rElbowX = -0.52;
+        let headRoll = 0;
 
         if (pose.grinding) {
-          hipY = 0.84; spinePitch = 0.16;
-          lHipX = -0.68; rHipX = -0.68; lKneeX = 1.15; rKneeX = 1.15;
-          lArmZ = 1.05; rArmZ = -1.05; lArmX = -0.25; rArmX = -0.25;
-          lElbowX = -0.35; rElbowX = -0.35;
+          // Relaxed, compact rail stance with loose low balance arms, upper-body counter-twist & W/S fore-aft balance lean!
+          const grindCounter = Math.sin(pose.grindYaw || 0);
+          const bal = pose.grindBalance || 0; // +1 = leaning forward onto tips, -1 = leaning back onto tails
+          hipY = 0.82 - Math.abs(bal) * 0.05;
+          spinePitch = 0.18 + bal * 0.28;
+          spineYaw = -grindCounter * 0.34;
+          spineRoll = grindCounter * 0.08;
+          lHipX = -0.74 - bal * 0.14; rHipX = -0.70 - bal * 0.14;
+          lKneeX = 1.22 + bal * 0.10; rKneeX = 1.18 + bal * 0.10;
+          lArmZ = 0.64 + rhythm * 0.06 + Math.abs(bal) * 0.14;
+          rArmZ = -0.64 + rhythm * 0.06 - Math.abs(bal) * 0.14;
+          lArmX = -0.38 - bal * 0.34; rArmX = -0.38 - bal * 0.34;
+          lElbowX = -0.58; rElbowX = -0.58;
         } else if (!pose.grounded) {
+          const cb = pose.corkBlend || 0;
+          const ca = Math.abs(cb);
+          if (ca > 0.05) {
+            // Realistic freestyle cork upper-body mechanics: twist into spin, dip lead shoulder, counter-twist hips
+            spineYaw = -cb * 0.62;
+            spineRoll = cb * 0.44;
+            hipsYaw = cb * 0.26;
+            hipsRoll = -cb * 0.18;
+            headRoll = -cb * 0.34;
+          }
           if (pose.grabType === 'MUTE GRAB') {
             hipY = 0.88; spinePitch = 0.65;
             lHipX = -1.25; rHipX = -1.1; lKneeX = 1.65; rKneeX = 1.45;
@@ -6045,44 +6094,125 @@
             hipY = 0.96; spinePitch = 0.08;
             lHipX = -1.18; rHipX = 0.92; lKneeX = 0.12; rKneeX = 0.22;
             lSkiY = 0.05; rSkiY = -0.05; lArmZ = 1.25; rArmZ = -1.25; lArmX = -0.15; rArmX = -0.15; lElbowX = -0.15; rElbowX = -0.15;
+          } else if (ca > 0.12) {
+            // Athletic cork pose: compact asymmetric knee tuck, staggered skis, lead arm wrapped across chest, trailing arm driving spin
+            const rightCork = cb > 0;
+            hipY = 0.84;
+            spinePitch = 0.30 + ca * 0.18;
+            lHipX = -0.88 - (rightCork ? 0.12 : 0.38) * ca;
+            rHipX = -0.88 - (rightCork ? 0.38 : 0.12) * ca;
+            lKneeX = 1.32 + (rightCork ? 0.06 : 0.34) * ca;
+            rKneeX = 1.32 + (rightCork ? 0.34 : 0.06) * ca;
+            lSkiY = -cb * 0.24;
+            rSkiY = -cb * 0.16;
+            if (rightCork) {
+              // Right cork: left arm wraps tightly across chest, right arm sweeps back/down to drive & spot
+              lArmX = -1.05 * ca - 0.25; lArmY = -0.68 * ca; lArmZ = -0.28 * ca; lElbowX = -1.48 * ca;
+              rArmX = 0.35 * ca - 0.15;  rArmY = 0.42 * ca;  rArmZ = -0.95 * ca; rElbowX = -0.58 * ca;
+            } else {
+              // Left cork: right arm wraps tightly across chest, left arm sweeps back/down to drive & spot
+              rArmX = -1.05 * ca - 0.25; rArmY = 0.68 * ca;  rArmZ = 0.28 * ca;  rElbowX = -1.48 * ca;
+              lArmX = 0.35 * ca - 0.15;  lArmY = -0.42 * ca; lArmZ = 0.95 * ca;  lElbowX = -0.58 * ca;
+            }
           } else {
-            lHipX = -0.65; rHipX = -0.65; lKneeX = 1.05; rKneeX = 1.05;
-            lArmZ = 0.72; rArmZ = -0.72; lArmX = -0.35; rArmX = -0.35;
+            // Steezy chill air: compact relaxed knee bend, hands low in front & slightly to sides with subtle balance drift
+            hipY = 0.89;
+            spinePitch = 0.24;
+            lHipX = -0.78; rHipX = -0.72;
+            lKneeX = 1.24; rKneeX = 1.16;
+            lArmX = -0.54 + rhythm * 0.05; rArmX = -0.50 - rhythm * 0.05;
+            lArmY = -0.14; rArmY = 0.14;
+            lArmZ = 0.34 + rhythm * 0.06; rArmZ = -0.34 + rhythm * 0.06;
+            lElbowX = -0.78; rElbowX = -0.78;
           }
         } else if (pose.butterType) {
           if (pose.butterType === 'NOSE BUTTER') {
-            hipY = 0.88; spinePitch = 0.32;
-            lHipX = -0.72; rHipX = -0.72; lKneeX = 1.10; rKneeX = 1.10;
-            lArmZ = 0.88; rArmZ = -0.88; lArmX = -0.55; rArmX = -0.55;
+            hipY = 0.85; spinePitch = 0.34;
+            lHipX = -0.76; rHipX = -0.72; lKneeX = 1.16; rKneeX = 1.12;
+            lArmZ = 0.64; rArmZ = -0.64; lArmX = -0.52; rArmX = -0.52; lElbowX = -0.68; rElbowX = -0.68;
           } else {
-            hipY = 0.86; spinePitch = -0.22;
-            lHipX = -0.68; rHipX = -0.68; lKneeX = 1.12; rKneeX = 1.12;
-            lArmZ = 0.92; rArmZ = -0.92; lArmX = -0.65; rArmX = -0.65;
+            hipY = 0.84; spinePitch = -0.20;
+            lHipX = -0.72; rHipX = -0.68; lKneeX = 1.18; rKneeX = 1.14;
+            lArmZ = 0.68; rArmZ = -0.68; lArmX = -0.58; rArmX = -0.58; lElbowX = -0.62; rElbowX = -0.62;
           }
         } else if (pose.tuck) {
-          hipY = 0.86 - (pose.landSquash || 0) * 0.14; spinePitch = 0.10;
-          lHipX = -0.64; rHipX = -0.64; lKneeX = 1.04; rKneeX = 1.04;
-          lArmX = -0.78; rArmX = -0.78; lArmZ = 0.14; rArmZ = -0.14; lElbowX = -1.05; rElbowX = -1.05;
+          hipY = 0.84 - (pose.landSquash || 0) * 0.14; spinePitch = 0.14;
+          lHipX = -0.68; rHipX = -0.68; lKneeX = 1.10; rKneeX = 1.10;
+          lArmX = -0.78; rArmX = -0.78; lArmZ = 0.14; rArmZ = -0.14; lElbowX = -1.08; rElbowX = -1.08;
         } else if (pose.brake) {
-          hipY = 0.9 - (pose.landSquash || 0) * 0.18; spinePitch = 0.12;
-          lHipX = -0.58; rHipX = -0.58; lKneeX = 0.95; rKneeX = 0.95;
-          lSkiY = -0.36; rSkiY = 0.36; lArmZ = 0.58; rArmZ = -0.58;
+          hipY = 0.88 - (pose.landSquash || 0) * 0.16; spinePitch = 0.12;
+          lHipX = -0.62; rHipX = -0.62; lKneeX = 1.02; rKneeX = 1.02;
+          lSkiY = -0.34; rSkiY = 0.34; lArmZ = 0.42; rArmZ = -0.42; lArmX = -0.38; rArmX = -0.38; lElbowX = -0.62; rElbowX = -0.62;
+        } else if (pose.switchStance) {
+          // Steezy switch skiing: relaxed knees, one arm wrapped across the front, other arm chill at side, smooth look-back
+          hipY = 0.93 - (pose.landSquash || 0) * 0.22 + rhythm * 0.015;
+          spinePitch = 0.08;
+          spineYaw = 0.36 - edgeAngle * 0.18;
+          spineRoll = -edgeAngle * 0.10;
+          lHipX = -0.50 - (edgeAngle > 0 ? edgeMag * 0.32 : 0);
+          rHipX = -0.44 - (edgeAngle < 0 ? edgeMag * 0.32 : 0);
+          lKneeX = 0.86 + (edgeAngle > 0 ? edgeMag * 0.40 : 0);
+          rKneeX = 0.78 + (edgeAngle < 0 ? edgeMag * 0.40 : 0);
+          // Front arm wrapped smoothly across torso, trailing arm relaxed low at side
+          lArmX = -0.64; lArmY = -0.78; lArmZ = -0.18; lElbowX = -0.96;
+          rArmX = -0.14; rArmY = 0.08;  rArmZ = -0.24 + edgeAngle * 0.16; rElbowX = -0.32;
         } else {
-          const wobble = Math.sin(performance.now() * 0.009) * Math.min(0.06, (pose.speed || 0) * 0.002);
-          const edgeAngle = pose.edgeAngle || 0;
-          const edgeMag = Math.abs(edgeAngle);
-          lHipX = -0.38 - (edgeAngle > 0 ? edgeMag * 0.45 : 0) + wobble;
-          rHipX = -0.38 - (edgeAngle < 0 ? edgeMag * 0.45 : 0) - wobble;
-          lKneeX = 0.68 + (edgeAngle > 0 ? edgeMag * 0.55 : 0);
-          rKneeX = 0.68 + (edgeAngle < 0 ? edgeMag * 0.55 : 0);
-          lArmZ = 0.36 + edgeAngle * 0.35;
-          rArmZ = -0.36 + edgeAngle * 0.35;
+          // Steezy relaxed carving: compact knee bend, steady flow, low relaxed hands, fall-line counter-rotation
+          const flow = rhythm * Math.min(0.035, (pose.speed || 0) * 0.0014);
+          hipY = 0.94 - (pose.landSquash || 0) * 0.24 - edgeMag * 0.08 + flow * 0.4;
+          spinePitch = 0.10 + edgeMag * 0.06;
+          spineYaw = -edgeAngle * 0.24;
+          spineRoll = -edgeAngle * 0.12;
+          lHipX = -0.48 - (edgeAngle > 0 ? edgeMag * 0.40 : 0) + flow;
+          rHipX = -0.48 - (edgeAngle < 0 ? edgeMag * 0.40 : 0) - flow;
+          lKneeX = 0.84 + (edgeAngle > 0 ? edgeMag * 0.48 : 0);
+          rKneeX = 0.84 + (edgeAngle < 0 ? edgeMag * 0.48 : 0);
+          // Hands low in front & slightly at sides with subtle balance flow
+          lArmX = -0.36 + edgeAngle * 0.10; rArmX = -0.36 - edgeAngle * 0.10;
+          lArmY = -0.10; rArmY = 0.10;
+          lArmZ = 0.24 + edgeAngle * 0.24; rArmZ = -0.24 + edgeAngle * 0.24;
+          lElbowX = -0.52; rElbowX = -0.52;
         }
 
-        const targetHeadYaw = (pose.grounded && pose.switchStance) ? 0.55 : 0;
-        const targetHeadPitch = -spinePitch * 0.92;
+        // Major-trick "Afterbang" ride-away gesture (saved only for big stomps — basic airs/rails stay effortless!)
+        if (pose.grounded && (pose.afterbang || 0) > 0.02 && !pose.butterType && !pose.tuck && !pose.brake) {
+          const ab = pose.afterbang; // 0..1 smooth bell curve
+          if (pose.afterbangStyle === 1) {
+            // Chill "too easy" relaxed lean-back & double-hand low drop
+            spinePitch -= 0.14 * ab;
+            lArmX = THREE.MathUtils.lerp(lArmX, -0.18, ab);
+            rArmX = THREE.MathUtils.lerp(rArmX, -0.18, ab);
+            lArmZ = THREE.MathUtils.lerp(lArmZ, 0.72, ab);
+            rArmZ = THREE.MathUtils.lerp(rArmZ, -0.72, ab);
+            lElbowX = THREE.MathUtils.lerp(lElbowX, -0.32, ab);
+            rElbowX = THREE.MathUtils.lerp(rElbowX, -0.32, ab);
+          } else {
+            // Classic steezy one-arm afterbang sweep & relaxed hip drop
+            spinePitch -= 0.12 * ab;
+            spineYaw += 0.28 * ab;
+            rArmX = THREE.MathUtils.lerp(rArmX, -0.82, ab);
+            rArmZ = THREE.MathUtils.lerp(rArmZ, -0.95, ab);
+            rElbowX = THREE.MathUtils.lerp(rElbowX, -0.25, ab);
+            lArmX = THREE.MathUtils.lerp(lArmX, -0.24, ab);
+            lArmZ = THREE.MathUtils.lerp(lArmZ, 0.22, ab);
+          }
+        }
+
+        // Look ahead through turns, smoothly look back over shoulder in switch, look toward the end of the rail when grinding, or spot landing during cork
+        const railLookYaw = pose.grinding
+          ? THREE.MathUtils.clamp(-Math.atan2(Math.sin(pose.grindYaw || 0), Math.cos(pose.grindYaw || 0)), -1.15, 1.15)
+          : 0;
+        const targetHeadYaw = pose.grinding
+          ? railLookYaw
+          : ((pose.grounded && pose.switchStance)
+            ? 0.74
+            : ((!pose.grounded && Math.abs(pose.corkBlend || 0) > 0.05)
+              ? -(pose.corkBlend || 0) * 0.82
+              : (pose.grounded ? edgeAngle * 0.44 : 0)));
+        const targetHeadPitch = pose.grinding ? -spinePitch * 0.65 : (-spinePitch * 0.88);
         targetRig.headJoint.rotation.y += (targetHeadYaw - targetRig.headJoint.rotation.y) * lerpRate;
         targetRig.headJoint.rotation.x += (targetHeadPitch - targetRig.headJoint.rotation.x) * lerpRate;
+        targetRig.headJoint.rotation.z += (headRoll - targetRig.headJoint.rotation.z) * lerpRate;
 
         const onFlatSurface = pose.grounded || pose.grinding;
         const sideFactor = pose.grinding ? Math.abs(Math.sin(pose.grindYaw || 0)) : 0;
@@ -6091,7 +6221,11 @@
         const rAnkleX = onFlatSurface ? (-(rHipX + rKneeX) + railTipOffset) : 0;
 
         targetRig.hips.position.y += (hipY - targetRig.hips.position.y) * lerpRate;
+        targetRig.hips.rotation.y += (hipsYaw - targetRig.hips.rotation.y) * lerpRate;
+        targetRig.hips.rotation.z += (hipsRoll - targetRig.hips.rotation.z) * lerpRate;
         targetRig.spine.rotation.x += (spinePitch - targetRig.spine.rotation.x) * lerpRate;
+        targetRig.spine.rotation.y += (spineYaw - targetRig.spine.rotation.y) * lerpRate;
+        targetRig.spine.rotation.z += (spineRoll - targetRig.spine.rotation.z) * lerpRate;
         targetRig.leftLeg.hipJoint.rotation.x += (lHipX - targetRig.leftLeg.hipJoint.rotation.x) * lerpRate;
         targetRig.rightLeg.hipJoint.rotation.x += (rHipX - targetRig.rightLeg.hipJoint.rotation.x) * lerpRate;
         targetRig.leftLeg.kneeJoint.rotation.x += (lKneeX - targetRig.leftLeg.kneeJoint.rotation.x) * lerpRate;
@@ -6102,6 +6236,8 @@
         targetRig.rightLeg.skiGroup.rotation.y += (rSkiY - targetRig.rightLeg.skiGroup.rotation.y) * lerpRate;
         targetRig.leftArm.shoulder.rotation.x += (lArmX - targetRig.leftArm.shoulder.rotation.x) * lerpRate;
         targetRig.rightArm.shoulder.rotation.x += (rArmX - targetRig.rightArm.shoulder.rotation.x) * lerpRate;
+        targetRig.leftArm.shoulder.rotation.y += (lArmY - targetRig.leftArm.shoulder.rotation.y) * lerpRate;
+        targetRig.rightArm.shoulder.rotation.y += (rArmY - targetRig.rightArm.shoulder.rotation.y) * lerpRate;
         targetRig.leftArm.shoulder.rotation.z += (lArmZ - targetRig.leftArm.shoulder.rotation.z) * lerpRate;
         targetRig.rightArm.shoulder.rotation.z += (rArmZ - targetRig.rightArm.shoulder.rotation.z) * lerpRate;
         targetRig.leftArm.elbow.rotation.x += (lElbowX - targetRig.leftArm.elbow.rotation.x) * lerpRate;
@@ -6110,10 +6246,30 @@
 
       function animateSkierRig(dt, steerInput, speed) {
         skier.landSquash = Math.max(0, skier.landSquash - dt * 3.5);
+        if (skier.afterbangTimer > 0) {
+          skier.afterbangTimer = Math.max(0, skier.afterbangTimer - dt);
+          if (!skier.grounded) skier.afterbangTimer = 0;
+        }
+        const afterbang = skier.afterbangTimer > 0 ? Math.sin(Math.min(1, skier.afterbangTimer / 1.35) * Math.PI) : 0;
+        // Compute signed off-axis cork intensity (-1 = left cork, +1 = right cork) for realistic body animation
+        let corkBlend = 0;
+        if (!skier.grounded && !skier.grinding) {
+          const az = skier.angVel.z;
+          const ay = skier.angVel.y;
+          const ax = skier.angVel.x;
+          if (Math.abs(az) > 0.45) {
+            corkBlend = THREE.MathUtils.clamp(az / 3.4, -1, 1);
+          } else if (Math.abs(ax) > 1.1 && Math.abs(ay) > 1.1) {
+            corkBlend = THREE.MathUtils.clamp(-ay / 4.2, -1, 1);
+          }
+        }
         animateRigPose(rig, {
           grounded: skier.grounded,
           grinding: skier.grinding,
           grabType: skier.grabType,
+          corkBlend,
+          afterbang,
+          afterbangStyle: skier.afterbangStyle,
           butterType: skier.butterActive ? skier.butterType : null,
           tuck: keys.up && !skier.butterActive,
           brake: keys.down && !skier.butterActive,
@@ -6122,6 +6278,7 @@
           landSquash: skier.landSquash,
           grindYaw: skier.grindYaw,
           grindTipTilt: skier.grindTipTilt,
+          grindBalance: skier.grindBalance,
           speed
         }, dt);
       }
@@ -6138,6 +6295,8 @@
       const _fpUp = new THREE.Vector3();
       const _qCamFlipY = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
       const _qFpTarget = new THREE.Quaternion();
+      const _qFpSwitchYaw = new THREE.Quaternion();
+      let fpvSwitchLook = 0;
       let lastTime = performance.now();
       let normalRefreshTimer = 0;
 
@@ -6173,6 +6332,9 @@
             skier.grindType = null;
             skier.grindSpinTotal = 0;
             skier.grindTipTilt = 0;
+            skier.grindLateralOffset = 0;
+            skier.grindLateralVel = 0;
+            skier.grindBalance = 0;
             setGrindAudio(false);
             // Popper rails use a tiny cooldown so you smoothly drop/jump onto the next step below!
             skier.grindCooldown = (f.kind === 'popper' && !popJump) ? 0.05 : 0.24;
@@ -6193,15 +6355,59 @@
           const cxPrev = getParkFeatureCenterX(f, prevZGrind);
           const curveVx = (cxNow - cxPrev) / Math.max(0.001, dt);
 
-          if (f.kind === 'box' || f.kind === 'pyramid_box') {
-            // Wide box / pyramid box: glide freely along deck
-            skier.x += (cxNow - skier.x) * Math.min(1, 2.2 * dt);
-            skier.vx = curveVx;
+          // W/S balance control on rails & boxes (switched W/S, snappy & responsive!)
+          const balInput = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+          if (balInput !== 0) {
+            skier.grindBalance = THREE.MathUtils.clamp(skier.grindBalance + balInput * 3.8 * dt, -1, 1);
           } else {
-            // Track rail centerline smoothly (follows S-rails & jagged kinks!)
-            skier.x += (cxNow - skier.x) * Math.min(1, 16 * dt);
-            skier.vx = curveVx;
+            skier.grindBalance = THREE.MathUtils.damp(skier.grindBalance, 0, 3.8, dt);
           }
+
+          // FREE continuous 360° spinning on rails & boxes — ZERO snap-back when releasing A/D!
+          if (steerInput !== 0) {
+            const dYaw = steerInput * 5.4 * dt;
+            skier.grindYaw += dYaw;
+            skier.grindSpinTotal += Math.abs(dYaw);
+          }
+
+          // Off-center ski contact + slow automatic balance drift — only falls off PAST your ski tips!
+          const sideSin = Math.sin(skier.grindYaw);
+          const ctrlSign = Math.abs(sideSin) >= 0.25 ? Math.sign(sideSin) : 1;
+          const maxRailOff = (f.kind === 'box' || f.kind === 'pyramid_box')
+            ? (f.boxWidth * 0.5 + 0.45)
+            : (0.55 + Math.abs(sideSin) * 1.38);
+
+          if (f.kind === 'box' || f.kind === 'pyramid_box') {
+            // Wide box / pyramid box: glide smoothly without snapping to center
+            skier.grindLateralOffset += (-ctrlSign * balInput * 1.45) * dt;
+            skier.grindLateralOffset = THREE.MathUtils.clamp(skier.grindLateralOffset, -maxRailOff, maxRailOff);
+          } else {
+            // Slow automatic gravity drift + smooth incoming side-momentum carry (shallow angle locks in, steep angle slides right across!) + responsive W/S balance
+            const driftSign = Math.abs(skier.grindLateralOffset) > 0.04
+              ? Math.sign(skier.grindLateralOffset)
+              : (skier.grindDriftDir || 1);
+            let autoDrift = driftSign * (0.20 + Math.abs(skier.grindLateralOffset) * 0.42) * dt;
+            if (f.kind === 's_rail') {
+              const stDrift = Math.max(0, Math.min(1, (skier.z - f.zStart) / Math.max(0.1, f.len)));
+              autoDrift += Math.sin(stDrift * Math.PI * 2) * (f.sDir || 1) * 0.28 * dt;
+            }
+            skier.grindLateralOffset += (skier.grindLateralVel * dt) + autoDrift + (-ctrlSign * balInput * 2.65) * dt;
+            skier.grindLateralVel *= Math.exp(-5.2 * dt);
+            if (Math.abs(skier.grindLateralOffset) > maxRailOff) {
+              // Carry remaining lateral velocity cleanly as you slide off the far side of the rail!
+              skier.vx = curveVx + skier.grindLateralVel + driftSign * 1.4;
+              finishGrind(false);
+              return;
+            }
+          }
+          // Lock directly to rail centerline + offset (zero lag on curved S-rails AND zero centering on straight rails!)
+          skier.x = cxNow + skier.grindLateralOffset;
+          skier.vx = curveVx;
+
+          // Project rail contact along ski axis to see if you're pressing on tips or tails!
+          const railAlongSki = -skier.grindLateralOffset * sideSin;
+          const targetTipTilt = THREE.MathUtils.clamp(skier.grindBalance * 0.24 - railAlongSki * 0.16, -0.28, 0.28);
+          skier.grindTipTilt += (targetTipTilt - skier.grindTipTilt) * Math.min(1, 10 * dt);
 
           const topY = getParkFeatureTopY(f, skier.z);
           const nextZ = Math.min(f.zEnd, skier.z + 0.45);
@@ -6210,42 +6416,42 @@
           const prevTopY = getParkFeatureTopY(f, Math.max(f.zStart, skier.z - 0.45));
           const slopeDy = (skier.z + 0.45 <= f.zEnd) ? (nextTopY - topY) / dzSample : (topY - prevTopY) / Math.max(0.05, skier.z - Math.max(f.zStart, skier.z - 0.45));
           const featPitch = -Math.atan(slopeDy);
-          skier.y = topY;
+          // Smooth Y settle onto rail (zero jarring frame-1 snap!)
+          skier.y += (topY - skier.y) * Math.min(1, 22 * dt);
           skier.vy = slopeDy * skier.vz;
           skier.grindTime += dt;
           skier.sinkVisual = 0;
 
-          // FREE continuous 360° spinning on rails & boxes — ZERO snap-back when releasing A/D!
-          if (steerInput !== 0) {
-            const dYaw = steerInput * 5.4 * dt;
-            skier.grindYaw += dYaw;
-            skier.grindSpinTotal += Math.abs(dYaw);
-          }
-          skier.airQuat.setFromAxisAngle(_vUp, skier.grindYaw);
+          // Smoothly slerp airQuat onto rail yaw (preserves smooth entry from air without snapping!)
+          _qTarget.setFromAxisAngle(_vUp, skier.grindYaw);
+          skier.airQuat.slerp(_qTarget, 1 - Math.exp(-15 * dt));
           rig.trickPivot.quaternion.copy(skier.airQuat);
-          skier.heading += (0 - skier.heading) * Math.min(1, 8 * dt);
+          skier.heading += (0 - skier.heading) * Math.min(1, 6 * dt);
 
           const spinDegLive = Math.floor((skier.grindSpinTotal + 0.55) / Math.PI) * 180;
-          const ratePtsLive = f.kind === 'box' ? 250 : (f.kind === 'rainbow' || f.kind === 's_rail' || f.kind === 'popper' ? 420 : 360);
+          const isTipSlide = Math.abs(railAlongSki) > 0.48 && Math.abs(sideSin) > 0.4;
+          const styleBonus = isTipSlide ? 1.25 : 1.0;
+          const ratePtsLive = (f.kind === 'box' ? 250 : (f.kind === 'rainbow' || f.kind === 's_rail' || f.kind === 'popper' ? 420 : 360)) * styleBonus;
           const gPtsLive = Math.round(skier.grindTime * ratePtsLive + spinDegLive * 1.1);
           if (skier.grindTime > 0.08) {
-            trickNameEl.textContent = spinDegLive >= 180 ? `${skier.grindType} ${spinDegLive}` : skier.grindType;
+            const baseLabel = isTipSlide ? (railAlongSki > 0 ? 'TIP SLIDE' : 'TAIL SLIDE') : skier.grindType;
+            trickNameEl.textContent = spinDegLive >= 180 ? `${baseLabel} ${spinDegLive}` : baseLabel;
             trickPtsEl.textContent = `+${gPtsLive}`;
             trickBanner.classList.add('active');
           }
-          // Glowing sparks on rails, NOTHING on boxes!
+          // Glowing sparks right at the rail contact point (even when grinding on your tips!), NOTHING on boxes!
           if (f.isRail && Math.random() < 0.55) {
-            emitRailSparks(skier.x, skier.y + 0.04, skier.z, (Math.random() - 0.5) * 2.2, 0.8, -skier.vz * 0.16, 2);
+            emitRailSparks(cxNow, topY + 0.04, skier.z, (Math.random() - 0.5) * 2.2, 0.8, -skier.vz * 0.16, 2);
           }
 
           rig.root.position.set(skier.x, skier.y, skier.z);
           rig.root.rotation.y = skier.heading;
-          rig.leanPivot.rotation.x = featPitch;
-          // On S-rails, lean smoothly inwards into the curves with the rail!
+          rig.leanPivot.rotation.x += (featPitch - rig.leanPivot.rotation.x) * Math.min(1, 14 * dt);
+          // On S-rails, lean smoothly INTO the curves with the rail!
           let targetRailLean = 0;
           if (f.kind === 's_rail') {
             const st = Math.max(0, Math.min(1, (skier.z - f.zStart) / Math.max(0.1, f.len)));
-            targetRailLean = -Math.sin(st * Math.PI * 2) * (f.sDir || 1) * 0.30;
+            targetRailLean = Math.sin(st * Math.PI * 2) * (f.sDir || 1) * 0.28;
           }
           rig.leanPivot.rotation.z += (targetRailLean - rig.leanPivot.rotation.z) * Math.min(1, 10 * dt);
           const grindSpeed = Math.hypot(skier.vx, skier.vz);
@@ -6510,34 +6716,36 @@
           skier.vy -= 38.0 * dt;
           skier.airTime += dt;
 
-          const pitchIn = (keys.up ? 1 : 0) - (keys.down ? 1 : 0);             // W = frontflip (+X), S = backflip (-X)
-          const rollIn = (keys.spinRight ? 1 : 0) - (keys.spinLeft ? 1 : 0);   // E = right cork (+Z), Q = left cork (-Z)
-          const rawYawIn = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);         // A = spin left (+Y), D = spin right (-Y)
-          const yawIn = rawYawIn - rollIn * FREESTYLE_CONFIG.rollCorkYawBlend;
-          const anyRotInput = (pitchIn !== 0 || rollIn !== 0 || rawYawIn !== 0);
+          const rawPitchIn = (keys.up ? 1 : 0) - (keys.down ? 1 : 0);             // W = frontflip (+X), S = backflip (-X)
+          const rawRollIn = (keys.spinRight ? 1 : 0) - (keys.spinLeft ? 1 : 0);   // E = right cork (+Z), Q = left cork (-Z)
+          const rawYawIn = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);            // A = spin left (+Y), D = spin right (-Y)
+          const pitchIn = rawPitchIn !== 0 ? rawPitchIn : (rawRollIn !== 0 ? FREESTYLE_CONFIG.corkPitchSet : 0);
+          const rollIn = rawRollIn * FREESTYLE_CONFIG.corkRollScale;
+          const yawIn = rawYawIn - rawRollIn * FREESTYLE_CONFIG.rollCorkYawBlend;
+          const anyRotInput = (rawPitchIn !== 0 || rawRollIn !== 0 || rawYawIn !== 0);
 
           const accelRad = THREE.MathUtils.degToRad(FREESTYLE_CONFIG.airAccelDegPerSec);
           const baseMaxRad = THREE.MathUtils.degToRad(FREESTYLE_CONFIG.baseMaxDegPerSec);
           const hardMaxRad = THREE.MathUtils.degToRad(FREESTYLE_CONFIG.maxDegPerSec);
           const damp = FREESTYLE_CONFIG.releaseDamping;
 
-          // Pitch (local X)
+          // Pitch (local X — includes diagonal cork pitch set when holding Q/E)
           if (pitchIn !== 0) {
             skier.angVel.x += pitchIn * accelRad * dt;
-            if (!skier.flipDir) skier.flipDir = pitchIn;
+            if (rawPitchIn !== 0 && !skier.flipDir) skier.flipDir = rawPitchIn;
           } else {
             skier.angVel.x = THREE.MathUtils.damp(skier.angVel.x, 0, damp, dt);
           }
 
-          // Yaw (local Y)
-          if (rawYawIn !== 0 || rollIn !== 0) {
+          // Yaw (local Y — strong cork spin when holding Q/E)
+          if (rawYawIn !== 0 || rawRollIn !== 0) {
             skier.angVel.y += yawIn * accelRad * dt;
           } else {
             skier.angVel.y = THREE.MathUtils.damp(skier.angVel.y, 0, damp, dt);
           }
 
-          // Roll / Cork (local Z)
-          if (rollIn !== 0) {
+          // Roll / Cork Dip (local Z)
+          if (rawRollIn !== 0) {
             skier.angVel.z += rollIn * accelRad * dt;
           } else {
             skier.angVel.z = THREE.MathUtils.damp(skier.angVel.z, 0, damp, dt);
@@ -6548,7 +6756,7 @@
             skier.angVel.setLength(baseMaxRad);
           }
 
-          // Moment of Inertia: holding 1-6 grab keys (or Space) tucks/grabs -> speeds up active rotation by 1.3x
+          // Moment of Inertia: holding 1-6 grab keys (or Space for most recent grab) tucks/grabs -> speeds up active rotation by 1.3x
           let activeGrab = null;
           if (skier.airTime > 0.10) {
             if (keys.grab1) activeGrab = 'MUTE GRAB';
@@ -6557,7 +6765,8 @@
             else if (keys.grab4) activeGrab = 'NOSE GRAB';
             else if (keys.grab5) activeGrab = 'JAPAN GRAB';
             else if (keys.grab6) activeGrab = 'DAFFY';
-            else if (keys.jump) activeGrab = 'MUTE GRAB';
+            else if (keys.jump) activeGrab = skier.lastGrab || 'MUTE GRAB';
+            if (activeGrab && !keys.jump) skier.lastGrab = activeGrab;
           }
           const isGrabbing = !!activeGrab;
           const targetGrabScale = isGrabbing ? FREESTYLE_CONFIG.grabMultiplier : 1.0;
@@ -6660,14 +6869,32 @@
         const crossedKicker = findCrossedKickerLip(skier.x, prevZ, skier.z);
         const crossedParkRamp = findCrossedParkRamp(skier.x, prevZ, skier.z);
 
-        const enterGrindOn = (feat, topY, bankAirTricks = false) => {
+        const enterGrindOn = (feat, topY, bankAirTricks = false, forceSideJump = false) => {
           if (bankAirTricks && skier.trickScore > 0) {
             skier.score += skier.trickScore;
             showPopup(`TO ${feat.kind === 'box' ? 'BOX' : 'RAIL'} +${skier.trickScore}`, 'gold');
           }
-          // Preserve exact ski yaw on contact — ZERO snap-back!
+          // Preserve exact ski yaw & position on contact — ZERO snap-to-center even when jumping on from the side!
           _vLocalFwd.copy(_vFwd).applyQuaternion(skier.airQuat);
           const curLocalYaw = Math.atan2(_vLocalFwd.x, _vLocalFwd.z);
+          const railXAtEntry = getParkFeatureCenterX(feat, skier.z);
+          const entryMaxOff = (feat.kind === 'box' || feat.kind === 'pyramid_box')
+            ? (feat.boxWidth * 0.5 + 0.45)
+            : (0.55 + Math.abs(Math.sin(curLocalYaw)) * 1.38);
+          skier.grindLateralOffset = THREE.MathUtils.clamp(skier.x - railXAtEntry, -entryMaxOff, entryMaxOff);
+          const isSideJumpOn = forceSideJump || (bankAirTricks && Math.abs(skier.vx) > 2.0);
+          // Carry incoming lateral velocity smoothly across the rail: shallow angle (~20°) settles onto center, steep angle shoots across!
+          skier.grindLateralVel = isSideJumpOn ? THREE.MathUtils.clamp(skier.vx * 0.62, -7.5, 7.5) : 0;
+          const inDir = Math.abs(skier.vx) > 1.2 ? Math.sign(skier.vx) : (Math.abs(skier.grindLateralOffset) > 0.03 ? Math.sign(skier.grindLateralOffset) : (Math.random() < 0.5 ? 1 : -1));
+          skier.grindDriftDir = inDir;
+          if (isSideJumpOn) {
+            const entryCtrlSign = Math.abs(Math.sin(curLocalYaw)) >= 0.25 ? Math.sign(Math.sin(curLocalYaw)) : 1;
+            const sideRatio = Math.min(1, Math.abs(skier.vx) / 8.0);
+            skier.grindBalance = THREE.MathUtils.clamp(-entryCtrlSign * inDir * (0.45 + 0.35 * sideRatio), -0.85, 0.85);
+            rig.leanPivot.rotation.z = -inDir * (0.14 + 0.16 * sideRatio);
+          } else {
+            skier.grindBalance = THREE.MathUtils.clamp(-_vLocalFwd.y * 1.2, -0.75, 0.75);
+          }
           // Capture landing nose/tail tilt so sideways (90°) boardslides subtly tip up/down based on how you landed!
           const landingPitchTilt = Math.max(-0.22, Math.min(0.22, _vLocalFwd.y * 0.45 + (skier.vy < -6 ? 0.09 : -0.06)));
           resetTrickState(true);
@@ -6678,8 +6905,7 @@
           skier.grindSpinTotal = 0;
           skier.grindYaw = curLocalYaw;
           skier.grindTipTilt = landingPitchTilt;
-          skier.airQuat.setFromAxisAngle(_vUp, skier.grindYaw);
-          skier.y = topY;
+          // Smooth entry: keep current airQuat & Y to slerp onto the rail instead of snapping!
           skier.vy = 0;
           const railLabels = {
             box: 'BOX SLIDE',
@@ -6799,13 +7025,13 @@
               enterGrindOn(hitTop.feat, hitTop.topY, true);
               return;
             }
-            const underAir = checkUnderParkFeature(prevX, prevZ, skier.x, skier.y, skier.z, skier.vx, skier.vz, skier.heading, skier.airQuat);
+            const underAir = checkUnderParkFeature(prevX, prevZ, skier.x, skier.y, skier.z, skier.vx, skier.vz, skier.heading, skier.airQuat, true);
             if (underAir) {
               if (underAir.action === 'crash') {
                 triggerRagdollCrash();
                 return;
               } else {
-                enterGrindOn(underAir.feat, underAir.topY, true);
+                enterGrindOn(underAir.feat, underAir.topY, true, !!underAir.sideJump);
                 return;
               }
             }
@@ -6898,6 +7124,11 @@
             playChime(320, 420);
           } else if (totalTrick > 0) {
             skier.score += totalTrick;
+            // Save steezy afterbang celebration for major cleanly-stomped tricks!
+            if (!sketchySave && (isPerfect2x || totalTrick >= 900 || skier.completedCorks >= 1 || skier.completedFlips >= 2)) {
+              skier.afterbangTimer = 1.35;
+              skier.afterbangStyle = Math.floor(Math.random() * 2);
+            }
             if (isPerfect2x) {
               showPopup(`PERFECT 2× +${totalTrick}!`, 'gold');
               if (!playTrick3xSfx()) playChime(523.25, 783.99, 1046.5);
@@ -6937,7 +7168,7 @@
             depressSnowAt(skier.x + rightX * skiSpread, skier.z + rightZ * skiSpread, tr, Math.min(0.95, sinkAmount));
           }
 
-          const targetVisualSink = 0.02 + (0.11 + Math.min(0.24, carveFactor * 0.13)) * Math.min(1.6, effPowder);
+          const targetVisualSink = isTomatoMode() ? 0 : (0.02 + (0.11 + Math.min(0.24, carveFactor * 0.13)) * Math.min(1.6, effPowder));
           skier.sinkVisual += (targetVisualSink - skier.sinkVisual) * Math.min(1, 10 * dt);
 
           const sprayChance = Math.min(1, (speed / 24) * (0.45 + carveFactor * 1.1) * Math.min(1.4, effPowder + 0.15));
@@ -7936,8 +8167,14 @@
         }
       }
 
+      let rideCamYawOffset = 0;
+      let rideCamPitch = 0.42; // Persistent vertical angle (-0.06 ground-level up to 1.42 top-down)
+
       canvas.addEventListener('pointerdown', (e) => {
-        if (!freecamActive && !spectateTargetId) return;
+        const canRideDrag = e.pointerType !== 'touch' && e.button === 0 && state === 'playing' &&
+          !settingsOpen && !customizerOpen && !keybindsOpen && !peakGenOpen && !mpOpen && !chatOpen &&
+          !fpvLockEnabled && camZoom >= 0.14;
+        if (!freecamActive && !spectateTargetId && !canRideDrag) return;
         camDragActive = true;
         camDragLastX = e.clientX;
         camDragLastY = e.clientY;
@@ -7955,6 +8192,10 @@
         } else if (spectateTargetId) {
           spectateYaw -= dx * 0.0065;
           spectatePitch = Math.max(-0.35, Math.min(1.38, spectatePitch + dy * 0.0055));
+        } else {
+          // Adjustable riding camera with LMB: horizontal snaps back on release, vertical persists!
+          rideCamYawOffset -= dx * 0.0065;
+          rideCamPitch = Math.max(-0.06, Math.min(1.42, rideCamPitch + dy * 0.0055));
         }
       });
       const endCamDrag = () => { camDragActive = false; };
@@ -8117,6 +8358,15 @@
             camera.position.copy(camPos);
 
             _qFpTarget.copy(_fpQuat).multiply(_qCamFlipY);
+            // In FPV switch skiing, smoothly turn the view all the way around over your shoulder to actually look backwards downhill!
+            const wantSwitchLook = (skier.grounded && skier.switchStance) ? 1 : 0;
+            fpvSwitchLook += (wantSwitchLook - fpvSwitchLook) * (1 - Math.exp(-8.5 * dt));
+            if (fpvSwitchLook > 0.002) {
+              // Slightly less than full 180° backwards for a natural over-the-shoulder switch view!
+              const extraLookBack = (Math.PI - 0.34) - (rig.spine.rotation.y + rig.headJoint.rotation.y);
+              _qFpSwitchYaw.setFromAxisAngle(_vUp, extraLookBack * fpvSwitchLook);
+              _qFpTarget.multiply(_qFpSwitchYaw);
+            }
             camera.quaternion.slerp(_qFpTarget, fpLerp);
           } else {
             const speed = state === 'ragdoll' ? 8 : Math.hypot(skier.vx, skier.vz);
@@ -8126,23 +8376,37 @@
             const hDiff = Math.atan2(Math.sin(targetHeading - camHeadingSmooth), Math.cos(targetHeading - camHeadingSmooth));
             camHeadingSmooth += hDiff * (1 - Math.exp(-4.2 * dt));
 
-            const effZoom = Math.max(0.28, camZoom);
-            const desiredCamX = focusX - Math.sin(camHeadingSmooth) * (10.5 * effZoom);
-            const desiredCamZ = focusZ - Math.cos(camHeadingSmooth) * ((11.5 + speed * 0.1) * effZoom);
-            const desiredCamY = focusY + (6.2 + speed * 0.035) * effZoom;
+            // Smoothly snap horizontal LMB orbit back to downhill when released (vertical pitch stays where you put it!)
+            if (!camDragActive) {
+              rideCamYawOffset *= Math.exp(-4.8 * dt);
+              if (Math.abs(rideCamYawOffset) < 0.001) rideCamYawOffset = 0;
+            }
 
-            const posLerp = 1 - Math.exp(-5.4 * dt);
+            const effZoom = Math.max(0.28, camZoom);
+            const orbitYaw = camHeadingSmooth + rideCamYawOffset;
+            const orbitDist = (13.4 + speed * 0.095) * effZoom;
+            const horizDist = Math.cos(rideCamPitch) * orbitDist;
+            const vertDist = Math.sin(rideCamPitch) * orbitDist;
+            const desiredCamX = focusX - Math.sin(orbitYaw) * horizDist;
+            const desiredCamZ = focusZ - Math.cos(orbitYaw) * horizDist;
+            const desiredCamY = focusY + 1.25 + vertDist;
+
+            const posLerp = 1 - Math.exp(-(camDragActive ? 14.0 : 5.8) * dt);
             camPos.x += (desiredCamX - camPos.x) * posLerp;
             camPos.y += (desiredCamY - camPos.y) * posLerp;
             camPos.z += (desiredCamZ - camPos.z) * posLerp;
+
+            // When orbiting or viewing from low/top-down, frame the skier cleanly; when centered, look ahead downhill!
+            const aheadBlend = Math.max(0, 1 - Math.abs(rideCamYawOffset) * 1.4) * Math.max(0, 1 - Math.abs(rideCamPitch - 0.42) * 1.15);
+            const lookAhead = (state === 'ragdoll' ? 0 : 10.5) * aheadBlend;
             _desiredLook.set(
-              focusX + Math.sin(camHeadingSmooth) * (state === 'ragdoll' ? 0 : 7),
-              focusY + (state === 'ragdoll' ? 0.6 : 1.6),
-              focusZ + Math.cos(camHeadingSmooth) * (state === 'ragdoll' ? 1.5 : 13)
+              focusX + Math.sin(camHeadingSmooth) * lookAhead,
+              focusY + (state === 'ragdoll' ? 0.6 : 1.35),
+              focusZ + Math.cos(camHeadingSmooth) * (state === 'ragdoll' ? 1.5 : lookAhead)
             );
             clampCamAboveGround(camPos, _fpHeadPos.set(focusX, focusY + 1.2, focusZ));
             camera.position.copy(camPos);
-            const lookLerp = 1 - Math.exp(-7.5 * dt);
+            const lookLerp = 1 - Math.exp(-(camDragActive ? 16.0 : 7.5) * dt);
             camLook.lerp(_desiredLook, lookLerp);
             camera.lookAt(camLook);
           }
