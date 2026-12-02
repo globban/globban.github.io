@@ -385,11 +385,31 @@
       color: rgba(255, 255, 255, 0.72);
     }
     .setting-label strong { color: #38bdf8; }
-    #qualitySlider {
+    #qualitySlider, #renderDistSlider {
       width: 100%;
       height: 5px;
       accent-color: #ffffff;
       cursor: pointer;
+    }
+    #fpsCounter {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      display: none;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(10, 16, 28, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #4ade80;
+      pointer-events: none;
     }
     .setting-btn-row {
       display: grid;
@@ -1022,6 +1042,7 @@
   </div>
 
   <!-- Minimal Settings Drawer -->
+  <div id="fpsCounter">60 FPS</div>
   <div id="settingsPanel">
     <div class="settings-box">
       <div class="settings-title">SETTINGS</div>
@@ -1030,14 +1051,22 @@
           <span>Snow &amp; Detail</span>
           <strong id="qualityLabel">HIGH</strong>
         </div>
-        <input id="qualitySlider" type="range" min="0" max="6" step="1" value="4" aria-label="Snow detail quality" />
+        <input id="qualitySlider" type="range" min="0" max="7" step="1" value="4" aria-label="Snow detail quality" />
+      </div>
+      <div class="setting-row">
+        <div class="setting-label">
+          <span>Render Distance</span>
+          <strong id="renderDistLabel">400m</strong>
+        </div>
+        <input id="renderDistSlider" type="range" min="0" max="11" step="1" value="6" aria-label="Render distance" />
       </div>
       <div class="setting-btn-row">
         <button class="mini-btn" id="muteBtn" type="button">SFX: ON</button>
         <button class="mini-btn" id="blurBtn" type="button">BLUR: ON</button>
         <button class="mini-btn" id="timeBtn" type="button">TIME: DAY</button>
         <button class="mini-btn" id="fpvLockBtn" type="button">FPV LOCK: OFF</button>
-        <button class="mini-btn" id="uiToggleBtn" type="button" style="grid-column: 1 / -1;">HUD / UI: ON</button>
+        <button class="mini-btn" id="uiToggleBtn" type="button">HUD / UI: ON</button>
+        <button class="mini-btn" id="fpsBtn" type="button">FPS: OFF</button>
       </div>
       <div class="setting-btn-row">
         <button class="mini-btn" id="settingsCustomBtn" type="button">CUSTOMIZE</button>
@@ -1144,10 +1173,10 @@
     </div>
   </div>
 
-  <!-- Multiplayer P2P Room Modal (PeerJS WebRTC) -->
+  <!-- Multiplayer Room Modal (WebSocket Relay) -->
   <div id="mpPanel">
     <div class="peakgen-box">
-      <div class="settings-title">MULTIPLAYER (P2P)</div>
+      <div class="settings-title">MULTIPLAYER</div>
       <div class="mp-status" id="mpStatus">OFFLINE — HOST OR JOIN A ROOM</div>
 
       <div class="setting-row">
@@ -1156,9 +1185,21 @@
       </div>
 
       <div id="mpConnectControls" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="custom-section-title" style="margin-top:2px;">Public Rooms</div>
+        <div class="setting-btn-row">
+          <button class="mini-btn" id="mpJoinPark1Btn" type="button" style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 8px;border-color:rgba(56,189,248,0.45);">
+            <span>PARK 1</span>
+            <small id="mpPark1Count" style="opacity:0.7;font-size:10px;">0 / 24</small>
+          </button>
+          <button class="mini-btn" id="mpJoinBack1Btn" type="button" style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 8px;border-color:rgba(56,189,248,0.45);">
+            <span>BACKCOUNTRY 1</span>
+            <small id="mpBack1Count" style="opacity:0.7;font-size:10px;">0 / 24</small>
+          </button>
+        </div>
+        <div class="custom-section-title" style="margin-top:2px;">Private Room</div>
         <button class="menu-btn primary" id="mpHostBtn" type="button" style="padding:11px;">HOST NEW ROOM</button>
         <div class="mp-join-row">
-          <input class="mp-input" id="mpJoinCodeInput" type="text" maxlength="6" placeholder="ROOM CODE (E.G. K7XP)" />
+          <input class="mp-input" id="mpJoinCodeInput" type="text" maxlength="8" placeholder="ROOM CODE (E.G. K7XP)" />
           <button class="mini-btn" id="mpJoinBtn" type="button" style="padding:0 16px;">JOIN</button>
         </div>
       </div>
@@ -1319,7 +1360,6 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script>
     (function () {
       'use strict';
@@ -1335,6 +1375,10 @@
       const closeSettingsBtn = document.getElementById('closeSettingsBtn');
       const qualitySlider = document.getElementById('qualitySlider');
       const qualityLabel = document.getElementById('qualityLabel');
+      const renderDistSlider = document.getElementById('renderDistSlider');
+      const renderDistLabel = document.getElementById('renderDistLabel');
+      const fpsBtn = document.getElementById('fpsBtn');
+      const fpsCounterEl = document.getElementById('fpsCounter');
       const muteBtn = document.getElementById('muteBtn');
       const blurBtn = document.getElementById('blurBtn');
       const newSeedBtn = document.getElementById('newSeedBtn');
@@ -1454,16 +1498,17 @@
       });
 
       // =====================================================================
-      // QUALITY PRESETS (TOMATO -> EXTREME) FOR INFINITE CHUNKS
+      // QUALITY PRESETS (TOMATO -> HOLY SHIT) FOR INFINITE CHUNKS
       // =====================================================================
       const QUALITY_PRESETS = [
-        { name: 'TOMATO',  segX: 40,  chunkSegZ: 26,  shadowMap: 0,    dprCap: 0.65, flakes: 0,    particles: 30,  bump: false, texSize: 64,  trackRadius: 2.0,  normalInterval: 999, tomato: true },
-        { name: 'POTATO',  segX: 56,  chunkSegZ: 36,  shadowMap: 0,    dprCap: 0.9,  flakes: 0,    particles: 90,  bump: false, texSize: 128, trackRadius: 1.9,  normalInterval: 0.14 },
-        { name: 'LOW',     segX: 88,  chunkSegZ: 56,  shadowMap: 1024, dprCap: 1.0,  flakes: 350,  particles: 160, bump: true,  texSize: 256, trackRadius: 1.45, normalInterval: 0.11 },
-        { name: 'MEDIUM',  segX: 124, chunkSegZ: 80,  shadowMap: 1024, dprCap: 1.5,  flakes: 750,  particles: 240, bump: true,  texSize: 256, trackRadius: 1.2,  normalInterval: 0.09 },
-        { name: 'HIGH',    segX: 168, chunkSegZ: 108, shadowMap: 2048, dprCap: 2.0,  flakes: 1250, particles: 360, bump: true,  texSize: 512, trackRadius: 0.98, normalInterval: 0.075 },
-        { name: 'ULTRA',   segX: 212, chunkSegZ: 136, shadowMap: 2048, dprCap: 2.0,  flakes: 1900, particles: 500, bump: true,  texSize: 512, trackRadius: 0.82, normalInterval: 0.065 },
-        { name: 'EXTREME', segX: 260, chunkSegZ: 168, shadowMap: 4096, dprCap: 3.0,  flakes: 2600, particles: 650, bump: true,  texSize: 512, trackRadius: 0.68, normalInterval: 0.055 }
+        { name: 'TOMATO',    segX: 40,  chunkSegZ: 26,  shadowMap: 0,    dprCap: 0.65, flakes: 0,    particles: 30,  bump: false, texSize: 64,   trackRadius: 2.0,  normalInterval: 999,   tomato: true },
+        { name: 'POTATO',    segX: 56,  chunkSegZ: 36,  shadowMap: 0,    dprCap: 0.9,  flakes: 0,    particles: 90,  bump: false, texSize: 128,  trackRadius: 1.9,  normalInterval: 0.14 },
+        { name: 'LOW',       segX: 88,  chunkSegZ: 56,  shadowMap: 1024, dprCap: 1.0,  flakes: 350,  particles: 160, bump: true,  texSize: 256,  trackRadius: 1.45, normalInterval: 0.11 },
+        { name: 'MEDIUM',    segX: 124, chunkSegZ: 80,  shadowMap: 1024, dprCap: 1.5,  flakes: 750,  particles: 240, bump: true,  texSize: 256,  trackRadius: 1.2,  normalInterval: 0.09 },
+        { name: 'HIGH',      segX: 168, chunkSegZ: 108, shadowMap: 2048, dprCap: 2.0,  flakes: 1250, particles: 360, bump: true,  texSize: 512,  trackRadius: 0.98, normalInterval: 0.075 },
+        { name: 'ULTRA',     segX: 212, chunkSegZ: 136, shadowMap: 2048, dprCap: 2.0,  flakes: 1900, particles: 500, bump: true,  texSize: 512,  trackRadius: 0.82, normalInterval: 0.065 },
+        { name: 'EXTREME',   segX: 260, chunkSegZ: 168, shadowMap: 4096, dprCap: 3.0,  flakes: 2600, particles: 650, bump: true,  texSize: 512,  trackRadius: 0.68, normalInterval: 0.055 },
+        { name: 'HOLY SHIT', segX: 296, chunkSegZ: 188, shadowMap: 4096, dprCap: 3.0,  flakes: 3800, particles: 900, bump: true,  texSize: 1024, trackRadius: 0.62, normalInterval: 0.045, holyShit: true }
       ];
 
       const isMobileDefault = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
@@ -1471,6 +1516,35 @@
       const savedQualityNum = savedQualityRaw !== null ? parseInt(savedQualityRaw, 10) : NaN;
       let qualityIdx = Number.isFinite(savedQualityNum) ? Math.max(0, Math.min(QUALITY_PRESETS.length - 1, savedQualityNum)) : (isMobileDefault ? 1 : 4);
       function isTomatoMode() { return !!(QUALITY_PRESETS[qualityIdx] && QUALITY_PRESETS[qualityIdx].tomato); }
+      function isHolyShitMode() { return !!(QUALITY_PRESETS[qualityIdx] && QUALITY_PRESETS[qualityIdx].holyShit); }
+      // Exponential render distance steps (meters): lower low (60m) & higher high (1600m) with 12 smooth steps!
+      const RENDER_DIST_STEPS = [60, 90, 120, 160, 220, 300, 400, 520, 680, 900, 1200, 1600];
+      const RENDER_DIST_KEY = 'algot_ski3d_renderdist_v2';
+      const savedRenderDistRaw = lsGet(RENDER_DIST_KEY);
+      const savedRenderDistNum = savedRenderDistRaw !== null ? parseInt(savedRenderDistRaw, 10) : NaN;
+      let renderDistIdx = Number.isFinite(savedRenderDistNum)
+        ? Math.max(0, Math.min(RENDER_DIST_STEPS.length - 1, savedRenderDistNum))
+        : (isTomatoMode() ? 4 : (isHolyShitMode() ? 8 : 6));
+      let renderDistMeters = RENDER_DIST_STEPS[renderDistIdx];
+      let renderDistChunks = Math.max(1, Math.ceil(renderDistMeters / 120));
+      if (renderDistSlider) renderDistSlider.value = String(renderDistIdx);
+      if (renderDistLabel) renderDistLabel.textContent = `${renderDistMeters}m`;
+
+      const FPS_KEY = 'algot_ski3d_fps_v1';
+      let showFpsCounter = lsGet(FPS_KEY) === '1';
+      let fpsFrames = 0, fpsAccum = 0;
+      function syncFpsToggle() {
+        if (fpsBtn) fpsBtn.textContent = showFpsCounter ? 'FPS: ON' : 'FPS: OFF';
+        if (fpsCounterEl) fpsCounterEl.style.display = showFpsCounter ? 'block' : 'none';
+      }
+      syncFpsToggle();
+      if (fpsBtn) {
+        fpsBtn.addEventListener('click', () => {
+          showFpsCounter = !showFpsCounter;
+          lsSet(FPS_KEY, showFpsCounter ? '1' : '0');
+          syncFpsToggle();
+        });
+      }
       qualitySlider.value = String(qualityIdx);
       qualityLabel.textContent = QUALITY_PRESETS[qualityIdx].name;
 
@@ -1715,7 +1789,7 @@
       scene.background = new THREE.Color(0xa9cce8);
       scene.fog = new THREE.FogExp2(0xc3ddf2, 0.0078);
 
-      const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.35, 520);
+      const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 520);
 
       // =====================================================================
       // GPU RADIAL / VELOCITY MOTION BLUR POST-PROCESS PASS
@@ -1731,7 +1805,12 @@
         uniforms: {
           tDiffuse: { value: sceneRT.texture },
           uStrength: { value: 0.0 },
-          uCenter: { value: new THREE.Vector2(0.5, 0.48) }
+          uCenter: { value: new THREE.Vector2(0.5, 0.48) },
+          uHolyShit: { value: 0.0 },
+          uNight: { value: 0.0 },
+          uTexel: { value: new THREE.Vector2(1 / 1280, 1 / 720) },
+          uSunScreen: { value: new THREE.Vector2(0.75, 0.78) },
+          uSunVis: { value: 0.0 }
         },
         vertexShader: `
           varying vec2 vUv;
@@ -1744,26 +1823,75 @@
           uniform sampler2D tDiffuse;
           uniform float uStrength;
           uniform vec2 uCenter;
+          uniform float uHolyShit;
+          uniform float uNight;
+          uniform vec2 uTexel;
+          uniform vec2 uSunScreen;
+          uniform float uSunVis;
           varying vec2 vUv;
+
+          vec3 extractBright(vec3 c, float thresh) {
+            float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
+            float k = smoothstep(thresh, thresh + 0.35, luma);
+            return c * k;
+          }
+
           void main() {
+            vec4 col;
             if (uStrength <= 0.001) {
-              gl_FragColor = texture2D(tDiffuse, vUv);
-              #include <tonemapping_fragment>
-              #include <colorspace_fragment>
-              return;
+              col = texture2D(tDiffuse, vUv);
+            } else {
+              vec2 dir = vUv - uCenter;
+              float dist = length(dir);
+              float edgeWeight = smoothstep(0.14, 0.80, dist) * uStrength;
+              vec2 stepVec = dir * edgeWeight * 0.085;
+              col = texture2D(tDiffuse, vUv) * 0.28;
+              col += texture2D(tDiffuse, vUv - stepVec * 0.35) * 0.22;
+              col += texture2D(tDiffuse, vUv - stepVec * 0.70) * 0.18;
+              col += texture2D(tDiffuse, vUv - stepVec * 1.10) * 0.14;
+              col += texture2D(tDiffuse, vUv - stepVec * 1.55) * 0.10;
+              col += texture2D(tDiffuse, vUv - stepVec * 2.05) * 0.08;
             }
-            vec2 dir = vUv - uCenter;
-            float dist = length(dir);
-            // Keep center sharp so obstacles stay clear, blur edges smoothly with speed
-            float edgeWeight = smoothstep(0.14, 0.80, dist) * uStrength;
-            vec2 stepVec = dir * edgeWeight * 0.085;
-            vec4 acc = texture2D(tDiffuse, vUv) * 0.28;
-            acc += texture2D(tDiffuse, vUv - stepVec * 0.35) * 0.22;
-            acc += texture2D(tDiffuse, vUv - stepVec * 0.70) * 0.18;
-            acc += texture2D(tDiffuse, vUv - stepVec * 1.10) * 0.14;
-            acc += texture2D(tDiffuse, vUv - stepVec * 1.55) * 0.10;
-            acc += texture2D(tDiffuse, vUv - stepVec * 2.05) * 0.08;
-            gl_FragColor = acc;
+
+            if (uHolyShit > 0.5) {
+              // Subtle dual-ring HDR bloom for sparks, floodlights & sun highlights without washing out snow!
+              float thresh = mix(0.92, 0.72, uNight);
+              vec3 bloom = vec3(0.0);
+              vec2 r1 = uTexel * 4.5;
+              vec2 r2 = uTexel * 11.5;
+              bloom += extractBright(texture2D(tDiffuse, vUv + vec2( r1.x,  0.0)).rgb, thresh);
+              bloom += extractBright(texture2D(tDiffuse, vUv + vec2(-r1.x,  0.0)).rgb, thresh);
+              bloom += extractBright(texture2D(tDiffuse, vUv + vec2( 0.0,  r1.y)).rgb, thresh);
+              bloom += extractBright(texture2D(tDiffuse, vUv + vec2( 0.0, -r1.y)).rgb, thresh);
+              bloom += extractBright(texture2D(tDiffuse, vUv + vec2( r1.x,  r1.y) * 0.72).rgb, thresh);
+              bloom += extractBright(texture2D(tDiffuse, vUv + vec2(-r1.x,  r1.y) * 0.72).rgb, thresh);
+              bloom += extractBright(texture2D(tDiffuse, vUv + vec2( r1.x, -r1.y) * 0.72).rgb, thresh);
+              bloom += extractBright(texture2D(tDiffuse, vUv + vec2(-r1.x, -r1.y) * 0.72).rgb, thresh);
+              bloom += extractBright(texture2D(tDiffuse, vUv + vec2( r2.x,  r2.y) * 0.72).rgb, thresh) * 0.65;
+              bloom += extractBright(texture2D(tDiffuse, vUv + vec2(-r2.x,  r2.y) * 0.72).rgb, thresh) * 0.65;
+              bloom += extractBright(texture2D(tDiffuse, vUv + vec2( r2.x, -r2.y) * 0.72).rgb, thresh) * 0.65;
+              bloom += extractBright(texture2D(tDiffuse, vUv + vec2(-r2.x, -r2.y) * 0.72).rgb, thresh) * 0.65;
+              bloom /= 10.6;
+              col.rgb += bloom * mix(0.16, 0.28, uNight);
+
+              // Alpine Sun Glare & subtle anamorphic flare when facing the sun
+              if (uSunVis > 0.01) {
+                vec2 sd = vUv - uSunScreen;
+                sd.x *= 1.55;
+                float sDist = length(sd);
+                float halo = exp(-sDist * 4.2) * 0.28 + exp(-sDist * 14.0) * 0.35;
+                float streak = exp(-abs(vUv.y - uSunScreen.y) * 42.0) * exp(-abs(vUv.x - uSunScreen.x) * 3.8) * 0.22;
+                vec3 sunTint = mix(vec3(1.0, 0.91, 0.74), vec3(0.65, 0.80, 1.0), uNight);
+                col.rgb += sunTint * (halo + streak) * uSunVis;
+              }
+
+              // Crisp alpine filmic contrast + subtle cinematic vignette
+              col.rgb = mix(col.rgb, col.rgb * col.rgb * (3.0 - 2.0 * clamp(col.rgb, 0.0, 1.0)), 0.14);
+              float vig = 1.0 - smoothstep(0.55, 1.25, length((vUv - 0.5) * vec2(1.15, 1.0))) * 0.16;
+              col.rgb *= vig;
+            }
+
+            gl_FragColor = col;
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
           }
@@ -1775,10 +1903,10 @@
 
       function resizeRenderTarget() {
         const pr = renderer.getPixelRatio();
-        sceneRT.setSize(
-          Math.max(1, Math.floor(window.innerWidth * pr)),
-          Math.max(1, Math.floor(window.innerHeight * pr))
-        );
+        const rw = Math.max(1, Math.floor(window.innerWidth * pr));
+        const rh = Math.max(1, Math.floor(window.innerHeight * pr));
+        sceneRT.setSize(rw, rh);
+        motionBlurMat.uniforms.uTexel.value.set(1 / rw, 1 / rh);
       }
 
       const hemiLight = new THREE.HemisphereLight(0xe4f5ff, 0x3b5978, 0.88);
@@ -1805,24 +1933,32 @@
       let isNightMode = lsGet(NIGHT_KEY) === '1';
       const timeBtn = document.getElementById('timeBtn');
 
-      // Night sky star dome & glowing moon
+      // Real 4K 360° Night Skybox (from uploaded USDZ) & glowing moon — renders cleanly behind any render distance!
       const nightSkyGroup = new THREE.Group();
-      const starCount = 700;
-      const starPos = new Float32Array(starCount * 3);
-      for (let i = 0; i < starCount; i++) {
-        const theta = Math.random() * Math.PI * 2;
-        const phi = Math.random() * Math.PI * 0.44;
-        const r = 340;
-        starPos[i * 3] = Math.sin(phi) * Math.cos(theta) * r;
-        starPos[i * 3 + 1] = Math.cos(phi) * r;
-        starPos[i * 3 + 2] = Math.sin(phi) * Math.sin(theta) * r;
-      }
-      const starGeo = new THREE.BufferGeometry();
-      starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-      const starMat = new THREE.PointsMaterial({ color: 0xe6f2ff, size: 2.1, sizeAttenuation: true, fog: false, transparent: true, opacity: 0.9 });
-      const starField = new THREE.Points(starGeo, starMat);
-      starField.frustumCulled = false;
-      nightSkyGroup.add(starField);
+      const nightSkyMat = new THREE.MeshBasicMaterial({ color: 0xeaf4ff, side: THREE.BackSide, fog: false, depthWrite: false, depthTest: false });
+      const nightSkyDome = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 20), nightSkyMat);
+      nightSkyDome.rotation.set(0.32, 0.5, 0.18);
+      nightSkyDome.renderOrder = -1000;
+      nightSkyDome.frustumCulled = false;
+      nightSkyGroup.add(nightSkyDome);
+
+      let realNightSkyTex = null;
+      new THREE.TextureLoader().load('./night-sky.jpg', (tex) => {
+        tex.mapping = THREE.EquirectangularReflectionMapping;
+        tex.colorSpace = THREE.SRGBColorSpace;
+        realNightSkyTex = tex;
+        nightSkyMat.map = tex;
+        nightSkyMat.needsUpdate = true;
+        if (holySkyBuilt) {
+          holySkyNightTex = tex;
+          const pmrem = new THREE.PMREMGenerator(renderer);
+          pmrem.compileEquirectangularShader();
+          if (holyEnvNight) holyEnvNight.dispose();
+          holyEnvNight = pmrem.fromEquirectangular(tex).texture;
+          pmrem.dispose();
+          syncHolySkyAndEnv();
+        }
+      });
 
       const moonMesh = new THREE.Mesh(
         new THREE.SphereGeometry(14, 14, 10),
@@ -1839,33 +1975,214 @@
       scene.add(headlamp);
       scene.add(headlamp.target);
 
+      // =====================================================================
+      // HOLY SHIT TIER: PROCEDURAL ALPINE SKY DOME, CLOUDS & PMREM IBL REFLECTIONS
+      // =====================================================================
+      const holySkyGroup = new THREE.Group();
+      holySkyGroup.visible = false;
+      scene.add(holySkyGroup);
+      let holySkyBuilt = false;
+      let holySkyDomeMat = null;
+      let holySkyDayTex = null, holySkyNightTex = null;
+      let holyEnvDay = null, holyEnvNight = null;
+      let holySunSprite = null;
+      const holyClouds = [];
+
+      function buildEquirectSkyTex(night) {
+        const c = document.createElement('canvas');
+        c.width = 1024; c.height = 512;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 0, 512);
+        if (night) {
+          g.addColorStop(0.0, '#010612');
+          g.addColorStop(0.32, '#041026');
+          g.addColorStop(0.49, '#0d2244');
+          g.addColorStop(0.55, '#0b1830');
+          g.addColorStop(1.0, '#050b16');
+        } else {
+          g.addColorStop(0.0, '#164b96');
+          g.addColorStop(0.24, '#367ec9');
+          g.addColorStop(0.44, '#8cc8ef');
+          g.addColorStop(0.51, '#e6f4ff');
+          g.addColorStop(0.58, '#c6dff2');
+          g.addColorStop(1.0, '#7c9cb8');
+        }
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 1024, 512);
+
+        if (night) {
+          // Subtle alpine aurora shimmer + starlight band
+          const aur = ctx.createLinearGradient(120, 90, 860, 210);
+          aur.addColorStop(0.0, 'rgba(34, 211, 238, 0.0)');
+          aur.addColorStop(0.35, 'rgba(45, 212, 191, 0.14)');
+          aur.addColorStop(0.65, 'rgba(99, 102, 241, 0.12)');
+          aur.addColorStop(1.0, 'rgba(34, 211, 238, 0.0)');
+          ctx.fillStyle = aur;
+          ctx.fillRect(0, 60, 1024, 150);
+          for (let i = 0; i < 420; i++) {
+            const sx = Math.random() * 1024;
+            const sy = Math.random() * 240;
+            const r = 0.6 + Math.random() * 1.4;
+            ctx.fillStyle = `rgba(235, 245, 255, ${(0.35 + Math.random() * 0.65).toFixed(2)})`;
+            ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
+          }
+        } else {
+          // Soft high-altitude alpine cirrus streaks
+          for (let i = 0; i < 38; i++) {
+            const cx = Math.random() * 1024;
+            const cy = 95 + Math.random() * 145;
+            const rx = 55 + Math.random() * 120;
+            const ry = 8 + Math.random() * 22;
+            const cg = ctx.createRadialGradient(cx, cy, 4, cx, cy, rx);
+            cg.addColorStop(0.0, 'rgba(255, 255, 255, 0.34)');
+            cg.addColorStop(0.55, 'rgba(245, 250, 255, 0.14)');
+            cg.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.scale(1, ry / rx);
+            ctx.fillStyle = cg;
+            ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
+          // Warm alpine sun atmospheric glow
+          const sg = ctx.createRadialGradient(690, 128, 6, 690, 128, 175);
+          sg.addColorStop(0.0, 'rgba(255, 253, 238, 0.95)');
+          sg.addColorStop(0.22, 'rgba(255, 238, 195, 0.45)');
+          sg.addColorStop(1.0, 'rgba(255, 225, 165, 0.0)');
+          ctx.fillStyle = sg;
+          ctx.fillRect(500, 0, 380, 310);
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.mapping = THREE.EquirectangularReflectionMapping;
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      }
+
+      function ensureHolySkyBuilt() {
+        if (holySkyBuilt) return;
+        holySkyBuilt = true;
+        holySkyDayTex = buildEquirectSkyTex(false);
+        holySkyNightTex = realNightSkyTex || buildEquirectSkyTex(true);
+
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        pmrem.compileEquirectangularShader();
+        holyEnvDay = pmrem.fromEquirectangular(holySkyDayTex).texture;
+        holyEnvNight = pmrem.fromEquirectangular(holySkyNightTex).texture;
+        pmrem.dispose();
+
+        holySkyDomeMat = new THREE.MeshBasicMaterial({ map: holySkyDayTex, side: THREE.BackSide, fog: false, depthWrite: false, depthTest: false });
+        const skyDome = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 18), holySkyDomeMat);
+        skyDome.renderOrder = -1000;
+        skyDome.frustumCulled = false;
+        holySkyGroup.userData.dayDome = skyDome;
+        holySkyGroup.add(skyDome);
+
+        // Blazing alpine sun corona sprite
+        const sunCan = document.createElement('canvas');
+        sunCan.width = 128; sunCan.height = 128;
+        const sctx = sunCan.getContext('2d');
+        const sg = sctx.createRadialGradient(64, 64, 3, 64, 64, 62);
+        sg.addColorStop(0.0, 'rgba(255, 255, 245, 1.0)');
+        sg.addColorStop(0.18, 'rgba(255, 244, 210, 0.92)');
+        sg.addColorStop(0.45, 'rgba(255, 220, 150, 0.32)');
+        sg.addColorStop(1.0, 'rgba(255, 200, 120, 0.0)');
+        sctx.fillStyle = sg;
+        sctx.fillRect(0, 0, 128, 128);
+        const sunTex = new THREE.CanvasTexture(sunCan);
+        sunTex.colorSpace = THREE.SRGBColorSpace;
+        holySunSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: sunTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+        }));
+        holySunSprite.scale.set(175, 175, 1);
+        holySunSprite.position.set(220, 360, 165);
+        holySkyGroup.add(holySunSprite);
+
+        // Soft drifting 3D volumetric-style alpine clouds
+        const cloudCan = document.createElement('canvas');
+        cloudCan.width = 128; cloudCan.height = 64;
+        const cctx = cloudCan.getContext('2d');
+        const puffs = [[42, 34, 26], [64, 28, 30], [88, 36, 24], [54, 40, 22], [76, 40, 22]];
+        for (const [px, py, pr] of puffs) {
+          const cg = cctx.createRadialGradient(px, py, 2, px, py, pr);
+          cg.addColorStop(0.0, 'rgba(255, 255, 255, 0.72)');
+          cg.addColorStop(0.6, 'rgba(238, 247, 255, 0.28)');
+          cg.addColorStop(1.0, 'rgba(230, 242, 255, 0.0)');
+          cctx.fillStyle = cg;
+          cctx.beginPath(); cctx.arc(px, py, pr, 0, Math.PI * 2); cctx.fill();
+        }
+        const cloudTex = new THREE.CanvasTexture(cloudCan);
+        cloudTex.colorSpace = THREE.SRGBColorSpace;
+        for (let i = 0; i < 22; i++) {
+          const ang = (i / 22) * Math.PI * 2 + (i % 3) * 0.14;
+          const dist = 340 + (i % 4) * 55;
+          const cy = 115 + (i * 29 % 115);
+          const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: cloudTex, transparent: true, opacity: 0.55, depthWrite: false, fog: false
+          }));
+          const w = 135 + (i % 5) * 32;
+          sp.scale.set(w, w * 0.45, 1);
+          sp.position.set(Math.cos(ang) * dist, cy, Math.sin(ang) * dist);
+          holySkyGroup.add(sp);
+          holyClouds.push({ sprite: sp, ang, dist, y: cy, speed: 0.004 + (i % 4) * 0.0018 });
+        }
+      }
+
+      function syncHolySkyAndEnv() {
+        const holy = isHolyShitMode();
+        if (holy) ensureHolySkyBuilt();
+        holySkyGroup.visible = holy;
+        if (holy && holySkyBuilt) {
+          if (holySkyGroup.userData.dayDome) holySkyGroup.userData.dayDome.visible = !isNightMode;
+          holySkyDomeMat.map = isNightMode ? holySkyNightTex : holySkyDayTex;
+          holySkyDomeMat.needsUpdate = true;
+          scene.environment = isNightMode ? holyEnvNight : holyEnvDay;
+          if (holySunSprite) holySunSprite.visible = !isNightMode;
+          for (const c of holyClouds) {
+            c.sprite.material.color.setHex(isNightMode ? 0x1e3556 : 0xffffff);
+            c.sprite.material.opacity = isNightMode ? 0.24 : 0.54;
+          }
+        } else {
+          scene.environment = null;
+        }
+      }
+
+      function computeFogDensity(night) {
+        const distM = Math.max(55, renderDistMeters || 400);
+        // Smooth exponential fog density matching the exact render distance (60m..1600m)
+        const baseDay = 2.65 / distM;
+        return night ? baseDay * 1.10 : baseDay;
+      }
+
       function applyDayNight(save = true) {
         if (timeBtn) timeBtn.textContent = isNightMode ? 'TIME: NIGHT' : 'TIME: DAY';
+        const holy = isHolyShitMode();
         if (isNightMode) {
           scene.background.setHex(0x060f1f);
           scene.fog.color.setHex(0x0a172b);
-          scene.fog.density = isTomatoMode() ? 0.0125 : 0.0086;
+          scene.fog.density = computeFogDensity(true);
           hemiLight.color.setHex(0x3a64a3);
           hemiLight.groundColor.setHex(0x0a1628);
-          hemiLight.intensity = 0.58;
+          hemiLight.intensity = holy ? 0.66 : 0.58;
           sunLight.color.setHex(0x9bc4ff);
-          sunLight.intensity = 0.68;
+          sunLight.intensity = holy ? 0.82 : 0.68;
           nightSkyGroup.visible = true;
-          headlamp.intensity = 4.2;
+          headlamp.intensity = 0;
           document.body.style.background = '#060f1f';
         } else {
           scene.background.setHex(0xa9cce8);
           scene.fog.color.setHex(0xc3ddf2);
-          scene.fog.density = isTomatoMode() ? 0.0112 : 0.0078;
+          scene.fog.density = computeFogDensity(false);
           hemiLight.color.setHex(0xe4f5ff);
           hemiLight.groundColor.setHex(0x3b5978);
-          hemiLight.intensity = 0.88;
+          hemiLight.intensity = holy ? 0.96 : 0.88;
           sunLight.color.setHex(0xfff6e5);
-          sunLight.intensity = 1.42;
+          sunLight.intensity = holy ? 1.62 : 1.42;
           nightSkyGroup.visible = false;
           headlamp.intensity = 0;
           document.body.style.background = '#a9cce8';
         }
+        syncHolySkyAndEnv();
         if (save) {
           lsSet(NIGHT_KEY, isNightMode ? '1' : '0');
         }
@@ -1884,11 +2201,13 @@
       // =====================================================================
       let snowDiffTex = null;
       let snowBumpTex = null;
+      let snowRoughTex = null;
       let sharedTerrainMat = null;
 
-      function createSnowTextures(size, useBump, useLambert = false) {
+      function createSnowTextures(size, useBump, useLambert = false, holyShit = false) {
         if (snowDiffTex) snowDiffTex.dispose();
         if (snowBumpTex) snowBumpTex.dispose();
+        if (snowRoughTex) { snowRoughTex.dispose(); snowRoughTex = null; }
 
         const diffCanvas = document.createElement('canvas');
         diffCanvas.width = size;
@@ -1900,6 +2219,15 @@
         bumpCanvas.height = size;
         const bctx = bumpCanvas.getContext('2d');
 
+        const roughCanvas = holyShit ? document.createElement('canvas') : null;
+        let rctx = null, rImg = null;
+        if (roughCanvas) {
+          roughCanvas.width = size;
+          roughCanvas.height = size;
+          rctx = roughCanvas.getContext('2d');
+          rImg = rctx.createImageData(size, size);
+        }
+
         const dImg = dctx.createImageData(size, size);
         const bImg = bctx.createImageData(size, size);
 
@@ -1910,20 +2238,31 @@
             const v = (y / size) * Math.PI * 2;
             const w1 = Math.sin(u * 3 + Math.sin(v * 2) * 1.4) * 0.5 + 0.5;
             const w2 = Math.cos(u * 7 - v * 5) * 0.5 + 0.5;
+            // Subtle corduroy groomer ribs + sparkling alpine snow crystals on HOLY SHIT!
+            const corduroy = holyShit ? (Math.sin(u * 28) * 0.5 + 0.5) * 0.35 : 0;
             const grain = Math.random();
-            const glint = grain > 0.993 ? 1.0 : 0.0;
+            const glint = grain > (holyShit ? 0.986 : 0.993) ? 1.0 : 0.0;
 
-            const base = 236 + Math.floor(w1 * 11 + w2 * 5) + Math.floor((grain - 0.5) * 9);
-            dImg.data[idx]     = Math.min(255, base + (glint ? 18 : 0));
-            dImg.data[idx + 1] = Math.min(255, base + 2 + (glint ? 18 : 0));
-            dImg.data[idx + 2] = Math.min(255, base + 7 + (glint ? 18 : 0));
+            const base = 236 + Math.floor(w1 * 11 + w2 * 5 + corduroy * 6) + Math.floor((grain - 0.5) * 9);
+            dImg.data[idx]     = Math.min(255, base + (glint ? 22 : 0));
+            dImg.data[idx + 1] = Math.min(255, base + 2 + (glint ? 22 : 0));
+            dImg.data[idx + 2] = Math.min(255, base + 7 + (glint ? 24 : 0));
             dImg.data[idx + 3] = 255;
 
-            const bumpVal = Math.max(0, Math.min(255, Math.floor(96 + w1 * 72 + w2 * 36 + (grain - 0.5) * 58 + glint * 75)));
+            const bumpVal = Math.max(0, Math.min(255, Math.floor(94 + w1 * 68 + w2 * 34 + corduroy * 48 + (grain - 0.5) * 56 + glint * 82)));
             bImg.data[idx] = bumpVal;
             bImg.data[idx + 1] = bumpVal;
             bImg.data[idx + 2] = bumpVal;
             bImg.data[idx + 3] = 255;
+
+            if (rImg) {
+              // Micro-glitter snow crystals drop roughness to 0.08 so they flash crisp specular sun glints!
+              const rVal = glint > 0.5 ? 20 : Math.max(115, Math.min(235, Math.floor(195 - corduroy * 35 + (grain - 0.5) * 32)));
+              rImg.data[idx] = rVal;
+              rImg.data[idx + 1] = rVal;
+              rImg.data[idx + 2] = rVal;
+              rImg.data[idx + 3] = 255;
+            }
           }
         }
         dctx.putImageData(dImg, 0, 0);
@@ -1940,6 +2279,14 @@
         snowBumpTex.wrapT = THREE.RepeatWrapping;
         snowBumpTex.repeat.set(36, 24);
 
+        if (rctx && rImg) {
+          rctx.putImageData(rImg, 0, 0);
+          snowRoughTex = new THREE.CanvasTexture(roughCanvas);
+          snowRoughTex.wrapS = THREE.RepeatWrapping;
+          snowRoughTex.wrapT = THREE.RepeatWrapping;
+          snowRoughTex.repeat.set(36, 24);
+        }
+
         if (sharedTerrainMat) sharedTerrainMat.dispose();
         sharedTerrainMat = useLambert
           ? new THREE.MeshLambertMaterial({
@@ -1950,11 +2297,13 @@
           : new THREE.MeshStandardMaterial({
               map: snowDiffTex,
               bumpMap: useBump ? snowBumpTex : null,
-              bumpScale: useBump ? 0.18 : 0,
+              bumpScale: useBump ? (holyShit ? 0.28 : 0.18) : 0,
+              roughnessMap: snowRoughTex || null,
               vertexColors: true,
               flatShading: true,
-              roughness: 0.76,
-              metalness: 0.06
+              roughness: holyShit ? 0.72 : 0.76,
+              metalness: holyShit ? 0.10 : 0.06,
+              envMapIntensity: holyShit ? 0.85 : 1.0
             });
       }
 
@@ -2644,21 +2993,52 @@
       const sharedLampBulbGeo = new THREE.BoxGeometry(2.72, 0.11, 0.58);
       const sharedLampBeamGeo = new THREE.ConeGeometry(28.5, 24.0, 12, 1, true);
 
-      // Pool of real dynamic PointLights for Medium+ quality slope floodlights
-      const SLOPE_LIGHT_POOL_SIZE = 6;
+      // Pool of real dynamic PointLights (6 on Medium-Extreme, 12 on HOLY SHIT; no PointLight cubemap shadows so FPS stays high!)
+      const SLOPE_LIGHT_POOL_SIZE = 12;
       const slopeLightPool = [];
       for (let i = 0; i < SLOPE_LIGHT_POOL_SIZE; i++) {
-        const pl = new THREE.PointLight(0xffefc2, 0, 74, 1.15);
+        const pl = new THREE.PointLight(0xffefc2, 0, 78, 1.15);
         pl.castShadow = false;
+        pl.userData.lampKey = '';
         scene.add(pl);
         slopeLightPool.push(pl);
       }
 
-      function updateSlopeLightPool(fx, fz) {
+      // Soft additive bulb glow halo texture for HOLY SHIT floodlights
+      const lampHaloTex = (() => {
+        const c = document.createElement('canvas');
+        c.width = 64; c.height = 64;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 31);
+        g.addColorStop(0.0, 'rgba(255, 250, 230, 0.95)');
+        g.addColorStop(0.28, 'rgba(255, 232, 175, 0.48)');
+        g.addColorStop(0.65, 'rgba(255, 200, 120, 0.12)');
+        g.addColorStop(1.0, 'rgba(255, 180, 90, 0.0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 64, 64);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      })();
+      const lampHaloMat = new THREE.SpriteMaterial({
+        map: lampHaloTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+      });
+
+      function updateSlopeLightPool(fx, fz, dt = 0.016) {
+        const fadeStep = 1 - Math.exp(-6.5 * dt);
         if (qualityIdx <= 2 || !peakGen.slopeLights || peakGen.peakType !== 'park') {
-          for (let i = 0; i < SLOPE_LIGHT_POOL_SIZE; i++) slopeLightPool[i].intensity = 0;
+          for (let i = 0; i < SLOPE_LIGHT_POOL_SIZE; i++) {
+            slopeLightPool[i].intensity += (0 - slopeLightPool[i].intensity) * fadeStep;
+            if (slopeLightPool[i].intensity < 0.05) {
+              slopeLightPool[i].intensity = 0;
+              slopeLightPool[i].userData.lampKey = '';
+            }
+          }
           return;
         }
+        const holy = isHolyShitMode();
+        const activeCount = holy ? SLOPE_LIGHT_POOL_SIZE : 6;
+        const maxRange = Math.max(95, renderDistMeters || 400);
         const candidates = [];
         for (const ch of chunks.values()) {
           if (!ch.slopeLights || ch.slopeLights.length === 0) continue;
@@ -2666,20 +3046,49 @@
             const dx = lp.x - fx;
             const dz = lp.z - fz;
             const d2 = dx * dx + dz * dz;
-            if (d2 < 120 * 120) candidates.push({ lp, d2 });
+            if (d2 < maxRange * maxRange) {
+              candidates.push({ lp, d2, key: `${Math.round(lp.x)}_${Math.round(lp.z)}` });
+            }
           }
         }
         candidates.sort((a, b) => a.d2 - b.d2);
-        const targetIntensity = isNightMode ? 38 : 16;
+        const top = candidates.slice(0, activeCount);
+        const targetIntensity = isNightMode ? (holy ? 48 : 38) : (holy ? 20 : 16);
+
+        // Keep already-assigned lights pinned to their same lamp so they fade smoothly without flickering or snapping!
+        const assigned = new Set();
+        const freeSlots = [];
         for (let i = 0; i < SLOPE_LIGHT_POOL_SIZE; i++) {
           const pl = slopeLightPool[i];
-          if (i < candidates.length) {
-            const c = candidates[i];
-            pl.position.set(c.lp.x, c.lp.y, c.lp.z);
-            const fade = Math.max(0, Math.min(1, 1 - Math.sqrt(c.d2) / 115));
-            pl.intensity = targetIntensity * (0.45 + 0.55 * fade);
+          const match = top.find((c) => c.key === pl.userData.lampKey);
+          if (match) {
+            assigned.add(match.key);
+            const dist = Math.sqrt(match.d2);
+            const u = Math.max(0, Math.min(1, (maxRange - dist) / (maxRange * 0.48)));
+            const smoothFade = u * u * (3 - 2 * u);
+            const desired = targetIntensity * smoothFade;
+            pl.position.set(match.lp.x, match.lp.y, match.lp.z);
+            pl.intensity += (desired - pl.intensity) * fadeStep;
           } else {
+            freeSlots.push(pl);
+          }
+        }
+        let slotIdx = 0;
+        for (const c of top) {
+          if (assigned.has(c.key)) continue;
+          if (slotIdx >= freeSlots.length) break;
+          const pl = freeSlots[slotIdx++];
+          // Newly entering lamp starts at 0 and fades smoothly IN as you approach!
+          pl.userData.lampKey = c.key;
+          pl.position.set(c.lp.x, c.lp.y, c.lp.z);
+          pl.intensity = 0;
+        }
+        while (slotIdx < freeSlots.length) {
+          const pl = freeSlots[slotIdx++];
+          pl.intensity += (0 - pl.intensity) * fadeStep;
+          if (pl.intensity < 0.05) {
             pl.intensity = 0;
+            pl.userData.lampKey = '';
           }
         }
       }
@@ -2706,6 +3115,13 @@
         bulb.position.set(inwardSign * 4.32, 17.48, 0);
         bulb.rotation.z = -inwardSign * 0.34;
         g.add(bulb);
+        // On HOLY SHIT mode, add a glowing additive lens-halo sprite right on the stadium floodlight bulb!
+        if (isHolyShitMode()) {
+          const halo = new THREE.Sprite(lampHaloMat);
+          halo.position.set(inwardSign * 4.35, 17.32, 0);
+          halo.scale.set(9.5, 9.5, 1);
+          g.add(halo);
+        }
         // Lower settings (Tomato/Potato/Low) omit light cones & PointLights; Medium+ uses real pooled PointLights!
         return g;
       }
@@ -2842,6 +3258,10 @@
       const colLip = new THREE.Color(0xffffff);
       const tmpCol = new THREE.Color();
 
+      const sharedTreeBaseConeGeo = new THREE.ConeGeometry(2.55, 3.2, 7);
+      const sharedTreeMidSnowGeo = new THREE.ConeGeometry(1.75, 1.5, 6);
+      const sharedBoulderSnowGeo = new THREE.DodecahedronGeometry(1.18, 0);
+
       function makePineTree(scale) {
         const g = new THREE.Group();
         const trunk = new THREE.Mesh(sharedTreeTrunkGeo, trunkMat);
@@ -2852,6 +3272,15 @@
         // Separate canopy pivot so the treetop jiggles realistically on impact!
         const canopy = new THREE.Group();
         canopy.position.y = 1.8;
+        if (isHolyShitMode()) {
+          const c0 = new THREE.Mesh(sharedTreeBaseConeGeo, pineMat);
+          c0.position.y = 0.65;
+          c0.castShadow = true;
+          canopy.add(c0);
+          const midSnow = new THREE.Mesh(sharedTreeMidSnowGeo, pineSnowMat);
+          midSnow.position.y = 3.05;
+          canopy.add(midSnow);
+        }
         const c1 = new THREE.Mesh(sharedTreeCone1Geo, pineMat);
         c1.position.y = 1.7;
         c1.castShadow = true;
@@ -2905,6 +3334,22 @@
       }
 
       function makeBoulder(scale, rand) {
+        if (isHolyShitMode()) {
+          const g = new THREE.Group();
+          const rock = new THREE.Mesh(sharedBoulderGeo, rockMat);
+          rock.scale.set(scale * 1.25, scale * 0.78, scale);
+          rock.rotation.set(rand() * 2, rand() * 3, rand() * 2);
+          rock.castShadow = true;
+          rock.receiveShadow = true;
+          g.add(rock);
+          const cap = new THREE.Mesh(sharedBoulderSnowGeo, pineSnowMat);
+          cap.scale.set(scale * 1.05, scale * 0.34, scale * 0.92);
+          cap.position.y = scale * 0.62;
+          cap.rotation.y = rand() * 3;
+          cap.receiveShadow = true;
+          g.add(cap);
+          return g;
+        }
         const mesh = new THREE.Mesh(sharedBoulderGeo, rockMat);
         mesh.scale.set(scale * 1.25, scale * 0.78, scale);
         mesh.rotation.set(rand() * 2, rand() * 3, rand() * 2);
@@ -3261,6 +3706,16 @@
           }
         }
 
+        // On HOLY SHIT mode, enable full shadows on all props/rails/trees/rocks (keep terrain receive-only so 4K shadow map stays silky smooth!)
+        if (preset.holyShit) {
+          group.traverse((obj) => {
+            if (obj.isMesh && obj !== mesh) {
+              obj.castShadow = true;
+              obj.receiveShadow = true;
+            }
+          });
+        }
+
         scene.add(group);
         return {
           idx: chunkIdx,
@@ -3303,7 +3758,7 @@
       function ensureChunksAround(z) {
         const curIdx = Math.floor(z / CHUNK_LEN);
         const minIdx = curIdx - CHUNKS_BEHIND;
-        const maxIdx = curIdx + (isTomatoMode() ? 2 : CHUNKS_AHEAD);
+        const maxIdx = curIdx + Math.max(1, Math.min(14, renderDistChunks || 3));
 
         for (const [idx, ch] of chunks.entries()) {
           if (idx < minIdx || idx > maxIdx) {
@@ -3560,16 +4015,20 @@
         for (let i = 0; i < 20; i++) {
           const angle = (i / 20) * Math.PI * 2;
           const dist = 250 + (i % 3) * 45;
-          const h = 95 + (i * 37 % 85);
-          const r = 46 + (i * 19 % 34);
+          const peakTop = 65 + (i * 37 % 85);
+          const skirtDepth = 520; // Extends deep below horizon so mountains NEVER float even on 170% steep slopes!
+          const h = peakTop + skirtDepth;
+          const r = 78 + (i * 19 % 46);
           const group = new THREE.Group();
           const base = new THREE.Mesh(new THREE.ConeGeometry(r, h, 5), peakMat);
-          base.position.y = h * 0.5;
+          base.position.y = peakTop - h * 0.5;
           group.add(base);
-          const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.42, h * 0.42, 5), capMat);
-          cap.position.y = h * 0.79;
+          const capH = 42 + (i * 13 % 28);
+          const capR = r * (capH / h);
+          const cap = new THREE.Mesh(new THREE.ConeGeometry(capR * 1.02, capH, 5), capMat);
+          cap.position.y = peakTop - capH * 0.5 + 0.5;
           group.add(cap);
-          group.position.set(Math.cos(angle) * dist, -45, Math.sin(angle) * dist);
+          group.position.set(Math.cos(angle) * dist, -15, Math.sin(angle) * dist);
           group.rotation.y = i * 0.7;
           horizonGroup.add(group);
         }
@@ -3671,6 +4130,46 @@
 
       const particleGeo = new THREE.DodecahedronGeometry(0.18, 0);
       const particleMat = new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true, roughness: 0.88 });
+      const powderPuffTex = (() => {
+        const c = document.createElement('canvas');
+        c.width = 64; c.height = 64;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 31);
+        g.addColorStop(0.0, 'rgba(255, 255, 255, 0.72)');
+        g.addColorStop(0.38, 'rgba(238, 248, 255, 0.36)');
+        g.addColorStop(0.72, 'rgba(220, 240, 255, 0.12)');
+        g.addColorStop(1.0, 'rgba(210, 235, 255, 0.0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 64, 64);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      })();
+      const powderPuffGeo = (() => {
+        const g = new THREE.PlaneGeometry(1, 1);
+        // Soft upward-tilted hemisphere normals so sun, night moonlight & overhead slope floodlights illuminate mist puffs naturally!
+        const n = g.attributes.normal;
+        const dirs = [
+          [-0.35, 0.58, 0.74],
+          [ 0.35, 0.58, 0.74],
+          [-0.35, 0.25, 0.90],
+          [ 0.35, 0.25, 0.90]
+        ];
+        for (let i = 0; i < 4; i++) {
+          const len = Math.hypot(dirs[i][0], dirs[i][1], dirs[i][2]);
+          n.setXYZ(i, dirs[i][0] / len, dirs[i][1] / len, dirs[i][2] / len);
+        }
+        n.needsUpdate = true;
+        return g;
+      })();
+      const powderPuffMat = new THREE.MeshLambertMaterial({
+        map: powderPuffTex,
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.62,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
       let particles = [];
       let particleCursor = 0;
 
@@ -3678,11 +4177,13 @@
         for (const p of particles) scene.remove(p.mesh);
         particles = [];
         particleCursor = 0;
+        // Billowing soft snow mist on EXTREME & HOLY SHIT settings (lit by sun, night sky & slope floodlights!)
+        const usePuffs = qualityIdx >= 6;
         for (let i = 0; i < maxCount; i++) {
-          const mesh = new THREE.Mesh(particleGeo, particleMat);
+          const mesh = usePuffs ? new THREE.Mesh(powderPuffGeo, powderPuffMat) : new THREE.Mesh(particleGeo, particleMat);
           mesh.visible = false;
           scene.add(mesh);
-          particles.push({ mesh, vx: 0, vy: 0, vz: 0, life: 0, maxLife: 1 });
+          particles.push({ mesh, vx: 0, vy: 0, vz: 0, life: 0, maxLife: 1, isPuff: usePuffs });
         }
       }
 
@@ -3693,7 +4194,7 @@
           particleCursor = (particleCursor + 1) % particles.length;
           p.mesh.visible = true;
           p.mesh.position.set(x + (Math.random() - 0.5) * 0.75, y + 0.14 + Math.random() * 0.28, z + (Math.random() - 0.5) * 0.55);
-          p.mesh.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+          if (!p.isPuff) p.mesh.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
           p.vx = vx + (Math.random() - 0.5) * 5.2;
           p.vy = vy + 1.9 + Math.random() * 3.6;
           p.vz = vz + (Math.random() - 0.5) * 3.2;
@@ -3847,24 +4348,62 @@
         }
       }
 
-      function applyQuality(idx) {
+      function applyRenderDistance(stepIdx, save = true) {
+        renderDistIdx = Math.max(0, Math.min(RENDER_DIST_STEPS.length - 1, Number(stepIdx)));
+        renderDistMeters = RENDER_DIST_STEPS[renderDistIdx];
+        renderDistChunks = Math.max(1, Math.ceil(renderDistMeters / CHUNK_LEN));
+        if (renderDistSlider) renderDistSlider.value = String(renderDistIdx);
+        if (renderDistLabel) renderDistLabel.textContent = `${renderDistMeters}m`;
+        if (save) lsSet(RENDER_DIST_KEY, String(renderDistIdx));
+        camera.far = Math.max(420, renderDistMeters * 1.55 + 260);
+        camera.updateProjectionMatrix();
+        if (typeof horizonGroup !== 'undefined') {
+          const hScale = Math.max(1.0, (renderDistMeters * 1.12) / 250);
+          horizonGroup.scale.set(hScale, Math.min(2.4, 0.85 + hScale * 0.32), hScale);
+        }
+        applyDayNight(false);
+        if (typeof skier !== 'undefined') ensureChunksAround(skier.z);
+      }
+
+      function applyQuality(idx, syncRenderDist = false) {
         qualityIdx = Math.max(0, Math.min(QUALITY_PRESETS.length - 1, idx));
         const preset = QUALITY_PRESETS[qualityIdx];
         const tomato = !!preset.tomato;
+        const holy = !!preset.holyShit;
         qualityLabel.textContent = preset.name;
         lsSet(QUALITY_KEY, String(qualityIdx));
+
+        if (syncRenderDist) {
+          renderDistIdx = tomato ? 4 : (holy ? 8 : 6);
+          renderDistMeters = RENDER_DIST_STEPS[renderDistIdx];
+          renderDistChunks = Math.max(1, Math.ceil(renderDistMeters / CHUNK_LEN));
+          if (renderDistSlider) renderDistSlider.value = String(renderDistIdx);
+          if (renderDistLabel) renderDistLabel.textContent = `${renderDistMeters}m`;
+          lsSet(RENDER_DIST_KEY, String(renderDistIdx));
+        }
 
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, preset.dprCap));
         renderer.setSize(window.innerWidth, window.innerHeight);
         resizeRenderTarget();
 
-        camera.far = tomato ? 250 : 520;
+        camera.far = Math.max(420, renderDistMeters * 1.55 + 260);
         camera.updateProjectionMatrix();
+        if (typeof horizonGroup !== 'undefined') {
+          const hScale = Math.max(1.0, (renderDistMeters * 1.12) / 250);
+          horizonGroup.scale.set(hScale, Math.min(2.4, 0.85 + hScale * 0.32), hScale);
+        }
         applyDayNight(false);
 
         if (preset.shadowMap > 0) {
           renderer.shadowMap.enabled = true;
           sunLight.castShadow = true;
+          const sExt = holy ? 78 : 95;
+          sunLight.shadow.camera.left = -sExt;
+          sunLight.shadow.camera.right = sExt;
+          sunLight.shadow.camera.top = sExt;
+          sunLight.shadow.camera.bottom = -sExt;
+          sunLight.shadow.normalBias = holy ? 0.04 : 0.0;
+          sunLight.shadow.camera.updateProjectionMatrix();
           if (sunLight.shadow.mapSize.width !== preset.shadowMap) {
             sunLight.shadow.mapSize.width = preset.shadowMap;
             sunLight.shadow.mapSize.height = preset.shadowMap;
@@ -3878,7 +4417,7 @@
         if (typeof speedStreaks !== 'undefined') speedStreaks.visible = !tomato;
         if (tomato && typeof skier !== 'undefined') skier.sinkVisual = 0;
 
-        createSnowTextures(preset.texSize, preset.bump, tomato);
+        createSnowTextures(preset.texSize, preset.bump, tomato, holy);
         clearAllChunks();
         ensureChunksAround(skier.z);
         rebuildSnowflakes(preset.flakes);
@@ -3891,9 +4430,19 @@
         lsSet(QUALITY_KEY, String(val));
       });
       qualitySlider.addEventListener('change', () => {
-        applyQuality(Number(qualitySlider.value));
+        applyQuality(Number(qualitySlider.value), true);
         qualitySlider.blur();
       });
+      if (renderDistSlider) {
+        renderDistSlider.addEventListener('input', () => {
+          const idx = Math.max(0, Math.min(RENDER_DIST_STEPS.length - 1, Number(renderDistSlider.value)));
+          if (renderDistLabel) renderDistLabel.textContent = `${RENDER_DIST_STEPS[idx]}m`;
+        });
+        renderDistSlider.addEventListener('change', () => {
+          applyRenderDistance(Number(renderDistSlider.value), true);
+          renderDistSlider.blur();
+        });
+      }
 
       // =====================================================================
       // ARTICULATED RIGGED SKIER + VERLET 3D RAGDOLL
@@ -4881,6 +5430,14 @@
           rightArm.poleGroup.visible = showPoles;
         }
 
+        // Enable full shadow casting & receiving on every skier gear part (skis, bindings, poles, boots, helmet, etc.)
+        root.traverse((obj) => {
+          if (obj.isMesh) {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+          }
+        });
+
         return { root, leanPivot, trickPivot, hips, spine, headJoint, leftLeg, rightLeg, leftArm, rightArm, fpHiddenParts, packGroup, applyModels };
       }
 
@@ -5065,7 +5622,10 @@
         airAccelDegPerSec: 740,     // Controlled mid-air angular acceleration (deg/s^2)
         rollCorkYawBlend: 0.88,     // True freestyle cork off-axis spin blend (Q/E)
         corkRollScale: 0.68,        // Off-axis inversion dip during cork
-        corkPitchSet: -0.36,        // Classic back-cork diagonal pitch set (overridden if holding W/S)
+        corkPitchSet: -0.36,        // Classic back-cork diagonal pitch set
+        bioYawBlend: 1.04,          // Bio spin: faster forward off-axis rotation (W + Q/E or W + A/D)
+        bioRollScale: 0.44,         // Bio stays less inverted than a full misty
+        bioPitchSet: 0.42,          // Forward off-axis bio set (+X)
         grabMultiplier: 1.3,        // Moment-of-inertia tuck/grab speed boost (1.25x-1.35x)
         grabInertiaDamp: 7.0,       // Smoothness when entering/exiting grab tuck
         releaseDamping: 3.4,        // Rotational drag when WASD/QE are released mid-air
@@ -5102,8 +5662,9 @@
         angVel: new THREE.Vector3(), // local x=pitch, y=yaw, z=roll
         grabScale: 1.0,
         airSpinTotal: 0, airFlipTotal: 0, airCorkTotal: 0,
+        airBioPitchTotal: 0, airBackCorkPitchTotal: 0,
         completedSpins: 0, completedFlips: 0, completedCorks: 0,
-        flipDir: 0, grabType: null, scoredGrabType: null, grabFinished: false, grabTime: 0, lastGrab: 'MUTE GRAB', trickScore: 0,
+        flipDir: 0, grabType: null, animGrabType: null, grabBlend: 0, scoredGrabType: null, grabFinished: false, grabTime: 0, lastGrab: 'MUTE GRAB', trickScore: 0,
         grinding: false, grindFeature: null, grindTime: 0, grindType: null, grindCooldown: 0,
         grindYaw: 0, grindSpinTotal: 0, grindTipTilt: 0, grindLateralOffset: 0, grindLateralVel: 0, grindBalance: 0, grindDriftDir: 1, peakRampVy: 0,
         prevEdgeSign: 0, onRamp: false, landingStickTimer: 0,
@@ -5123,12 +5684,22 @@
 
       function applyTakeoffImpulse(spinBoost = 1.0) {
         const boostRad = THREE.MathUtils.degToRad(FREESTYLE_CONFIG.takeoffTorqueBoost) * spinBoost;
-        // A/D = Spin (yaw Y), Q/E = True Diagonal Cork (yaw Y + off-axis dip Z + pitch set X), W/S = Flip (pitch X)
+        // A/D = Spin, Q/E = Cork (backward off-axis), W + Q/E (or W + A/D) = Bio (forward off-axis), W/S = Flip
         const rawPitchIn = (keys.up ? 1 : 0) - (keys.down ? 1 : 0);
         const rawRollIn = (keys.spinRight ? 1 : 0) - (keys.spinLeft ? 1 : 0);
-        const pitchIn = rawPitchIn !== 0 ? rawPitchIn : (rawRollIn !== 0 ? FREESTYLE_CONFIG.corkPitchSet : 0);
-        const rollIn = rawRollIn * FREESTYLE_CONFIG.corkRollScale;
-        const yawIn = ((keys.left ? 1 : 0) - (keys.right ? 1 : 0)) - rawRollIn * FREESTYLE_CONFIG.rollCorkYawBlend;
+        const rawYawIn = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
+        const isBioInput = rawPitchIn > 0 && (rawRollIn !== 0 || rawYawIn !== 0);
+        const bioDir = rawRollIn !== 0 ? rawRollIn : -rawYawIn;
+        let pitchIn, rollIn, yawIn;
+        if (isBioInput) {
+          pitchIn = FREESTYLE_CONFIG.bioPitchSet;
+          rollIn = bioDir * FREESTYLE_CONFIG.bioRollScale;
+          yawIn = rawYawIn - rawRollIn * FREESTYLE_CONFIG.bioYawBlend;
+        } else {
+          pitchIn = rawPitchIn !== 0 ? rawPitchIn : (rawRollIn !== 0 ? FREESTYLE_CONFIG.corkPitchSet : 0);
+          rollIn = rawRollIn * FREESTYLE_CONFIG.corkRollScale;
+          yawIn = rawYawIn - rawRollIn * FREESTYLE_CONFIG.rollCorkYawBlend;
+        }
         if (pitchIn !== 0 || rollIn !== 0 || yawIn !== 0) {
           _vAxis.set(pitchIn, yawIn, rollIn);
           if (_vAxis.lengthSq() > 1) _vAxis.normalize();
@@ -5178,11 +5749,15 @@
         skier.airSpinTotal = 0;
         skier.airFlipTotal = 0;
         skier.airCorkTotal = 0;
+        skier.airBioPitchTotal = 0;
+        skier.airBackCorkPitchTotal = 0;
         skier.completedSpins = 0;
         skier.completedFlips = 0;
         skier.completedCorks = 0;
         skier.flipDir = 0;
         skier.grabType = null;
+        skier.animGrabType = null;
+        skier.grabBlend = 0;
         skier.scoredGrabType = null;
         skier.grabFinished = false;
         skier.grabTime = 0;
@@ -5199,14 +5774,16 @@
         let pts = 0;
         const isTrueCork = (skier.airCorkTotal > 1.75 && skier.airSpinTotal > 2.3) ||
           (skier.completedCorks > 0 && skier.airSpinTotal > 1.8) ||
-          (skier.completedFlips > 0 && skier.completedSpins > 0);
+          (skier.completedFlips > 0 && skier.completedSpins > 0) ||
+          (skier.airBioPitchTotal > 1.25 && skier.airSpinTotal > 2.5);
         if (isTrueCork) {
+          const isBio = skier.airBioPitchTotal > skier.airBackCorkPitchTotal * 1.15 && skier.airBioPitchTotal > 0.75;
           const corkHalfSpins = Math.max(2, Math.round(skier.airSpinTotal / Math.PI));
           const corkDeg = corkHalfSpins * 180;
           const corkInverts = Math.max(1, Math.round((skier.airCorkTotal + skier.airFlipTotal * 0.55) / (Math.PI * 1.75)));
           const prefix = corkInverts >= 3 ? `${corkInverts}× ` : (corkInverts === 2 ? 'DOUBLE ' : '');
-          parts.push(`${prefix}CORK ${corkDeg}`);
-          pts += corkInverts * 520 + corkHalfSpins * 195;
+          parts.push(`${prefix}${isBio ? 'BIO' : 'CORK'} ${corkDeg}`);
+          pts += corkInverts * (isBio ? 560 : 520) + corkHalfSpins * (isBio ? 210 : 195);
         } else {
           if (skier.completedFlips > 0) {
             const prefix = skier.completedFlips > 1 ? `${skier.completedFlips}× ` : '';
@@ -6023,11 +6600,64 @@
       });
 
       // =====================================================================
-      // PROCEDURAL SKIER JOINT ANIMATION (SHARED BY LOCAL & REMOTE SKIERS!)
+      // PROCEDURAL SKIER JOINT ANIMATION + 2-BONE ARM IK FOR REALISTIC GRABS
       // =====================================================================
+      const _ikTargetW = new THREE.Vector3();
+      const _ikLocal = new THREE.Vector3();
+      const _ikDir = new THREE.Vector3();
+      const _ikBend = new THREE.Vector3();
+      const _ikNegY = new THREE.Vector3();
+      const _ikY = new THREE.Vector3();
+      const _ikZ = new THREE.Vector3();
+      const _ikX = new THREE.Vector3();
+      const _ikMat = new THREE.Matrix4();
+      const _ikQuat = new THREE.Quaternion();
+      const _ikBaseQuat = new THREE.Quaternion();
+
+      function solveArmGrabIK(arm, spine, skiGroup, skiLocalPt, sideSign, blend) {
+        if (blend <= 0.005) return;
+        const L1 = 0.38; // shoulder -> elbow
+        const L2 = 0.40; // elbow -> glove center
+        _ikTargetW.copy(skiLocalPt);
+        skiGroup.localToWorld(_ikTargetW);
+        spine.worldToLocal(_ikTargetW);
+        _ikLocal.subVectors(_ikTargetW, arm.shoulder.position);
+        const rawDist = _ikLocal.length();
+        if (rawDist < 0.05) return;
+        const d = Math.max(0.16, Math.min(L1 + L2 - 0.008, rawDist));
+        _ikDir.copy(_ikLocal).divideScalar(rawDist);
+
+        // Law of cosines for exact 2-bone elbow bend & shoulder aim
+        const cosInner = Math.max(-1, Math.min(1, (L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2)));
+        const elbowBend = Math.PI - Math.acos(cosInner);
+        const cosAlpha = Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d)));
+        const alpha = Math.acos(cosAlpha);
+
+        // Bend plane normal (points forward/inward so elbow bends naturally outward/backward!)
+        _ikBend.set(-sideSign * 0.38, 0.22, 0.88);
+        _ikBend.addScaledVector(_ikDir, -_ikBend.dot(_ikDir));
+        if (_ikBend.lengthSq() < 1e-4) _ikBend.set(0, 1, 0);
+        _ikBend.normalize();
+
+        _ikNegY.copy(_ikDir).multiplyScalar(Math.cos(alpha)).addScaledVector(_ikBend, -Math.sin(alpha)).normalize();
+        _ikZ.copy(_ikDir).multiplyScalar(Math.sin(alpha)).addScaledVector(_ikBend, Math.cos(alpha)).normalize();
+        _ikY.copy(_ikNegY).negate();
+        _ikX.crossVectors(_ikY, _ikZ).normalize();
+        _ikZ.crossVectors(_ikX, _ikY).normalize();
+        _ikMat.makeBasis(_ikX, _ikY, _ikZ);
+        _ikQuat.setFromRotationMatrix(_ikMat);
+
+        _ikBaseQuat.setFromEuler(arm.shoulder.rotation);
+        _ikBaseQuat.slerp(_ikQuat, blend);
+        arm.shoulder.rotation.setFromQuaternion(_ikBaseQuat, 'XYZ');
+        arm.elbow.rotation.x += ((-elbowBend) - arm.elbow.rotation.x) * blend;
+      }
+
+      const _vIkSkiPt = new THREE.Vector3();
+
       function animateRigPose(targetRig, pose, dt) {
-        // Fluid, relaxed interpolation for steezy flow instead of stiff robotic snapping
-        const lerpRate = Math.min(1, 10.5 * dt);
+        // Fluid, relaxed flow (slow ~1s grab-in & ~1s ungrab-out handled smoothly via pose.grabBlend!)
+        const lerpRate = Math.min(1, 9.5 * dt);
         const now = performance.now();
         const rhythm = Math.sin(now * 0.0042);
         const edgeAngle = pose.edgeAngle || 0;
@@ -6038,12 +6668,15 @@
         let hipsYaw = 0, hipsRoll = 0;
         let lHipX = -0.46, rHipX = -0.46;
         let lKneeX = 0.82, rKneeX = 0.82;
+        let lSkiX = 0, rSkiX = 0;
         let lSkiY = 0, rSkiY = 0;
+        let lSkiZ = 0, rSkiZ = 0;
         let lArmX = -0.36, rArmX = -0.36;
         let lArmY = 0, rArmY = 0;
         let lArmZ = 0.24, rArmZ = -0.24;
         let lElbowX = -0.52, rElbowX = -0.52;
         let headRoll = 0;
+        let grabIkSpec = null;
 
         if (pose.grinding) {
           // Relaxed, compact rail stance with loose low balance arms, upper-body counter-twist & W/S fore-aft balance lean!
@@ -6062,58 +6695,155 @@
         } else if (!pose.grounded) {
           const cb = pose.corkBlend || 0;
           const ca = Math.abs(cb);
+          const isBioPose = !!pose.isBio;
           if (ca > 0.05) {
-            // Realistic freestyle cork upper-body mechanics: twist into spin, dip lead shoulder, counter-twist hips
-            spineYaw = -cb * 0.62;
-            spineRoll = cb * 0.44;
-            hipsYaw = cb * 0.26;
-            hipsRoll = -cb * 0.18;
-            headRoll = -cb * 0.34;
+            // Cork = backward off-axis hip swing; Bio = forward off-axis shoulder drive (less inverted than misty)
+            spineYaw = -cb * (isBioPose ? 0.72 : 0.62);
+            spineRoll = cb * (isBioPose ? 0.34 : 0.44);
+            hipsYaw = cb * (isBioPose ? 0.18 : 0.26);
+            hipsRoll = -cb * (isBioPose ? 0.12 : 0.18);
+            headRoll = -cb * (isBioPose ? 0.24 : 0.34);
           }
-          if (pose.grabType === 'MUTE GRAB') {
-            hipY = 0.88; spinePitch = 0.65;
-            lHipX = -1.25; rHipX = -1.1; lKneeX = 1.65; rKneeX = 1.45;
-            lSkiY = -0.35; rSkiY = 0.35; lArmX = -1.25; rArmX = -0.9; lArmZ = -0.25; rArmZ = -0.75; lElbowX = -0.35; rElbowX = -0.5;
-          } else if (pose.grabType === 'SAFETY GRAB') {
-            hipY = 0.86; spinePitch = 0.42;
-            lHipX = -1.15; rHipX = -1.30; lKneeX = 1.55; rKneeX = 1.72;
-            lSkiY = 0.08; rSkiY = -0.08; lArmX = -0.3; rArmX = -1.35; lArmZ = 1.1; rArmZ = -0.2; lElbowX = -0.3; rElbowX = -0.25;
-          } else if (pose.grabType === 'TAIL GRAB') {
-            hipY = 0.90; spinePitch = -0.18;
-            lHipX = 0.35; rHipX = 0.35; lKneeX = 1.65; rKneeX = 1.65;
-            lSkiY = -0.15; rSkiY = 0.15; lArmX = 0.95; rArmX = 0.85; lArmZ = 0.25; rArmZ = -0.25; lElbowX = -0.2; rElbowX = -0.2;
-          } else if (pose.grabType === 'NOSE GRAB') {
-            hipY = 0.88; spinePitch = 0.88;
-            lHipX = -1.35; rHipX = -1.35; lKneeX = 0.25; rKneeX = 0.25;
-            lSkiY = 0.12; rSkiY = -0.12; lArmX = -1.45; rArmX = -1.45; lArmZ = 0.12; rArmZ = -0.12; lElbowX = -0.1; rElbowX = -0.1;
-          } else if (pose.grabType === 'JAPAN GRAB') {
-            hipY = 0.84; spinePitch = 0.28;
-            lHipX = -0.85; rHipX = -0.25; lKneeX = 1.85; rKneeX = 1.55;
-            lSkiY = 0.48; rSkiY = -0.48; lArmX = 0.75; rArmX = -1.15; lArmZ = 0.95; rArmZ = -0.15; lElbowX = -0.8; rElbowX = -0.4;
-          } else if (pose.grabType === 'DAFFY') {
-            hipY = 0.96; spinePitch = 0.08;
-            lHipX = -1.18; rHipX = 0.92; lKneeX = 0.12; rKneeX = 0.22;
-            lSkiY = 0.05; rSkiY = -0.05; lArmZ = 1.25; rArmZ = -1.25; lArmX = -0.15; rArmX = -0.15; lElbowX = -0.15; rElbowX = -0.15;
-          } else if (ca > 0.12) {
-            // Athletic cork pose: compact asymmetric knee tuck, staggered skis, lead arm wrapped across chest, trailing arm driving spin
-            const rightCork = cb > 0;
-            hipY = 0.84;
-            spinePitch = 0.30 + ca * 0.18;
-            lHipX = -0.88 - (rightCork ? 0.12 : 0.38) * ca;
-            rHipX = -0.88 - (rightCork ? 0.38 : 0.12) * ca;
-            lKneeX = 1.32 + (rightCork ? 0.06 : 0.34) * ca;
-            rKneeX = 1.32 + (rightCork ? 0.34 : 0.06) * ca;
-            lSkiY = -cb * 0.24;
-            rSkiY = -cb * 0.16;
-            if (rightCork) {
-              // Right cork: left arm wraps tightly across chest, right arm sweeps back/down to drive & spot
-              lArmX = -1.05 * ca - 0.25; lArmY = -0.68 * ca; lArmZ = -0.28 * ca; lElbowX = -1.48 * ca;
-              rArmX = 0.35 * ca - 0.15;  rArmY = 0.42 * ca;  rArmZ = -0.95 * ca; rElbowX = -0.58 * ca;
-            } else {
-              // Left cork: right arm wraps tightly across chest, left arm sweeps back/down to drive & spot
-              rArmX = -1.05 * ca - 0.25; rArmY = 0.68 * ca;  rArmZ = 0.28 * ca;  rElbowX = -1.48 * ca;
-              lArmX = 0.35 * ca - 0.15;  lArmY = -0.42 * ca; lArmZ = 0.95 * ca;  lElbowX = -0.58 * ca;
+
+          // Base chill air pose (blended smoothly over ~1s into any active grab!)
+          const spinTweak = THREE.MathUtils.clamp((pose.spinVel || 0) / 5.5, -1, 1);
+          const gRaw = pose.grabBlend !== undefined ? pose.grabBlend : (pose.grabType ? 1 : 0);
+          const gEase = gRaw * gRaw * (3 - 2 * gRaw); // smooth ~1s ease-in / ease-out curve!
+          const activeG = pose.animGrabType || pose.grabType;
+
+          if (gEase > 0.01 && activeG) {
+            // Start from relaxed air base, then blend smoothly with gEase into the grab + exact 2-bone ski-touch IK!
+            let gHipY = 0.89, gSpinePitch = 0.24, gSpineYaw = 0, gSpineRoll = 0, gHipsYaw = 0, gHipsRoll = 0;
+            let gLHipX = -0.78, gRHipX = -0.72, gLKneeX = 1.24, gRKneeX = 1.16;
+            let gLSkiX = 0, gRSkiX = 0, gLSkiY = 0, gRSkiY = 0, gLSkiZ = 0, gRSkiZ = 0;
+            let gLArmX = -0.54, gRArmX = -0.50, gLArmY = -0.14, gRArmY = 0.14, gLArmZ = 0.34, gRArmZ = -0.34, gLElbowX = -0.78, gRElbowX = -0.78;
+
+            if (activeG === 'MUTE GRAB') {
+              // Left hand crosses smoothly to touch right ski edge in front of boot; clean clearance (zero body/ski clipping!)
+              gHipY = 0.90; gSpinePitch = 0.46;
+              gSpineYaw = 0.36 + spinTweak * 0.18; gSpineRoll = -0.14; gHipsYaw = -0.18;
+              gLHipX = -1.04; gRHipX = -0.98; gLKneeX = 1.38; gRKneeX = 1.32;
+              gLSkiX = 0.08; gRSkiX = -0.06;
+              gLSkiY = -0.24 - spinTweak * 0.08; gRSkiY = 0.24 - spinTweak * 0.08;
+              gLSkiZ = 0.18; gRSkiZ = -0.14;
+              gRArmX = -0.44; gRArmY = 0.24; gRArmZ = -0.84; gRElbowX = -0.56;
+              grabIkSpec = { arm: targetRig.leftArm, sideSign: 1, skiGroup: targetRig.rightLeg.skiGroup, pt: [0.06, 0.06, 0.38], blend: gEase };
+            } else if (activeG === 'SAFETY GRAB') {
+              // Right hand reaches smoothly down to grab right ski right underfoot; clean clearance below torso!
+              gHipY = 0.89; gSpinePitch = 0.38;
+              gSpineYaw = -0.22 + spinTweak * 0.16; gSpineRoll = -0.18; gHipsRoll = 0.12;
+              gLHipX = -0.96; gRHipX = -1.08; gLKneeX = 1.28; gRKneeX = 1.42;
+              gLSkiX = 0.06; gRSkiX = 0.08;
+              gLSkiY = 0.08 + spinTweak * 0.10; gRSkiY = -0.04 + spinTweak * 0.10;
+              gLSkiZ = -0.22; gRSkiZ = -0.18;
+              gLArmX = -0.38; gLArmY = -0.18; gLArmZ = 0.92; gLElbowX = -0.46;
+              grabIkSpec = { arm: targetRig.rightArm, sideSign: -1, skiGroup: targetRig.rightLeg.skiGroup, pt: [-0.08, 0.06, 0.14], blend: gEase };
+            } else if (activeG === 'TAIL GRAB') {
+              // Pulls right ski tail cleanly behind without tips intersecting back/torso; right hand locks onto tail!
+              gHipY = 0.91; gSpinePitch = 0.22;
+              gSpineYaw = -0.44 + spinTweak * 0.16; gSpineRoll = 0.18; gHipsYaw = 0.22;
+              gLHipX = 0.24; gRHipX = 0.22; gLKneeX = 1.36; gRKneeX = 1.40;
+              gLSkiX = -0.16; gRSkiX = -0.18;
+              gLSkiY = -0.12; gRSkiY = 0.12;
+              gLArmX = -0.48; gLArmY = -0.26; gLArmZ = 0.86; gLElbowX = -0.48;
+              grabIkSpec = { arm: targetRig.rightArm, sideSign: -1, skiGroup: targetRig.rightLeg.skiGroup, pt: [-0.05, 0.07, -0.68], blend: gEase };
+            } else if (activeG === 'NOSE GRAB') {
+              // Forward Crail/Nose fold with skis extended cleanly in front of shins (zero chest/shin clipping!)
+              gHipY = 0.90; gSpinePitch = 0.68;
+              gSpineYaw = 0.32 + spinTweak * 0.16; gSpineRoll = -0.12; gHipsYaw = -0.16;
+              gLHipX = -1.06; gRHipX = -0.92; gLKneeX = 0.36; gRKneeX = 0.50;
+              gLSkiX = -0.12; gRSkiX = -0.08;
+              gLSkiY = 0.14; gRSkiY = -0.12;
+              gRArmX = 0.24; gRArmY = 0.28; gRArmZ = -0.86; gRElbowX = -0.46;
+              grabIkSpec = { arm: targetRig.leftArm, sideSign: 1, skiGroup: targetRig.leftLeg.skiGroup, pt: [0.04, 0.08, 0.72], blend: gEase };
+            } else if (activeG === 'JAPAN GRAB') {
+              // Stylish Method/Japan tweak with clean ski-to-leg clearance; right hand reaches behind to left ski edge!
+              gHipY = 0.88; gSpinePitch = 0.32;
+              gSpineYaw = 0.50 + spinTweak * 0.16; gSpineRoll = -0.22; gHipsYaw = -0.36; gHipsRoll = 0.24;
+              gLHipX = -0.88; gRHipX = -0.32; gLKneeX = 1.42; gRKneeX = 1.28;
+              gLSkiX = -0.10; gRSkiX = 0.14;
+              gLSkiY = 0.24; gRSkiY = -0.22;
+              gLSkiZ = 0.28; gRSkiZ = 0.20;
+              gLArmX = -0.36; gLArmY = -0.22; gLArmZ = 0.96; gLElbowX = -0.48;
+              grabIkSpec = { arm: targetRig.rightArm, sideSign: -1, skiGroup: targetRig.leftLeg.skiGroup, pt: [0.06, 0.06, -0.26], blend: gEase };
+            } else if (activeG === 'DAFFY') {
+              // Symmetrical power split (no-hand): clean opposing split with zero ski-body clipping!
+              gHipY = 0.95; gSpinePitch = 0.08;
+              gLHipX = -1.04; gRHipX = 0.86; gLKneeX = 0.16; gRKneeX = 0.22;
+              gLSkiX = -0.18; gRSkiX = 0.22;
+              gLSkiY = 0.04; gRSkiY = -0.04;
+              gLArmZ = 0.96; gRArmZ = -0.96; gLArmX = -0.24; gRArmX = -0.24; gLElbowX = -0.34; gRElbowX = -0.34;
             }
+
+            hipY = THREE.MathUtils.lerp(0.89, gHipY, gEase);
+            spinePitch = THREE.MathUtils.lerp(0.24, gSpinePitch, gEase);
+            spineYaw += gSpineYaw * gEase;
+            spineRoll += gSpineRoll * gEase;
+            hipsYaw += gHipsYaw * gEase;
+            hipsRoll += gHipsRoll * gEase;
+            lHipX = THREE.MathUtils.lerp(-0.78, gLHipX, gEase);
+            rHipX = THREE.MathUtils.lerp(-0.72, gRHipX, gEase);
+            lKneeX = THREE.MathUtils.lerp(1.24, gLKneeX, gEase);
+            rKneeX = THREE.MathUtils.lerp(1.16, gRKneeX, gEase);
+            lSkiX = gLSkiX * gEase; rSkiX = gRSkiX * gEase;
+            lSkiY = gLSkiY * gEase; rSkiY = gRSkiY * gEase;
+            lSkiZ = gLSkiZ * gEase; rSkiZ = gRSkiZ * gEase;
+            lArmX = THREE.MathUtils.lerp(-0.54, gLArmX, gEase);
+            rArmX = THREE.MathUtils.lerp(-0.50, gRArmX, gEase);
+            lArmY = THREE.MathUtils.lerp(-0.14, gLArmY, gEase);
+            rArmY = THREE.MathUtils.lerp(0.14, gRArmY, gEase);
+            lArmZ = THREE.MathUtils.lerp(0.34, gLArmZ, gEase);
+            rArmZ = THREE.MathUtils.lerp(-0.34, gRArmZ, gEase);
+            lElbowX = THREE.MathUtils.lerp(-0.78, gLElbowX, gEase);
+            rElbowX = THREE.MathUtils.lerp(-0.78, gRElbowX, gEase);
+          } else if (ca > 0.12) {
+            const rightCork = cb > 0;
+            if (isBioPose) {
+              // Bio spin pose: forward off-axis crunch, tight compact knees underneath, lead shoulder driving forward & down
+              hipY = 0.82;
+              spinePitch = 0.54 + ca * 0.22;
+              lHipX = -1.08 - (rightCork ? 0.08 : 0.22) * ca;
+              rHipX = -1.08 - (rightCork ? 0.22 : 0.08) * ca;
+              lKneeX = 1.48 + (rightCork ? 0.06 : 0.18) * ca;
+              rKneeX = 1.48 + (rightCork ? 0.18 : 0.06) * ca;
+              lSkiY = -cb * 0.16;
+              rSkiY = -cb * 0.12;
+              if (rightCork) {
+                lArmX = -1.18 * ca - 0.25; lArmY = -0.82 * ca; lArmZ = -0.22 * ca; lElbowX = -1.42 * ca;
+                rArmX = -0.58 * ca - 0.20; rArmY = 0.24 * ca;  rArmZ = -0.52 * ca; rElbowX = -0.92 * ca;
+              } else {
+                rArmX = -1.18 * ca - 0.25; rArmY = 0.82 * ca;  rArmZ = 0.22 * ca;  rElbowX = -1.42 * ca;
+                lArmX = -0.58 * ca - 0.20; lArmY = -0.24 * ca; lArmZ = 0.52 * ca;  lElbowX = -0.92 * ca;
+              }
+            } else {
+              // Athletic cork pose: compact asymmetric knee tuck, hips swinging off-axis, lead arm wrapped across chest, trailing arm driving spin
+              hipY = 0.84;
+              spinePitch = 0.30 + ca * 0.18;
+              lHipX = -0.88 - (rightCork ? 0.12 : 0.38) * ca;
+              rHipX = -0.88 - (rightCork ? 0.38 : 0.12) * ca;
+              lKneeX = 1.32 + (rightCork ? 0.06 : 0.34) * ca;
+              rKneeX = 1.32 + (rightCork ? 0.34 : 0.06) * ca;
+              lSkiY = -cb * 0.24;
+              rSkiY = -cb * 0.16;
+              if (rightCork) {
+                // Right cork: left arm wraps tightly across chest, right arm sweeps back/down to drive & spot
+                lArmX = -1.05 * ca - 0.25; lArmY = -0.68 * ca; lArmZ = -0.28 * ca; lElbowX = -1.48 * ca;
+                rArmX = 0.35 * ca - 0.15;  rArmY = 0.42 * ca;  rArmZ = -0.95 * ca; rElbowX = -0.58 * ca;
+              } else {
+                // Left cork: right arm wraps tightly across chest, left arm sweeps back/down to drive & spot
+                rArmX = -1.05 * ca - 0.25; rArmY = 0.68 * ca;  rArmZ = 0.28 * ca;  rElbowX = -1.48 * ca;
+                lArmX = 0.35 * ca - 0.15;  lArmY = -0.42 * ca; lArmZ = 0.95 * ca;  lElbowX = -0.58 * ca;
+              }
+            }
+          } else if ((pose.airTime || 0) < 0.13) {
+            // Takeoff "Pop" extension: brief crisp leg extension off the lip before tucking/grabbing!
+            hipY = 1.03;
+            spinePitch = 0.14;
+            lHipX = -0.30; rHipX = -0.30;
+            lKneeX = 0.52; rKneeX = 0.52;
+            lArmX = -0.42; rArmX = -0.42;
+            lArmZ = 0.42; rArmZ = -0.42;
+            lElbowX = -0.56; rElbowX = -0.56;
           } else {
             // Steezy chill air: compact relaxed knee bend, hands low in front & slightly to sides with subtle balance drift
             hipY = 0.89;
@@ -6126,15 +6856,26 @@
             lElbowX = -0.78; rElbowX = -0.78;
           }
         } else if (pose.butterType) {
-          if (pose.butterType === 'NOSE BUTTER') {
-            hipY = 0.85; spinePitch = 0.34;
-            lHipX = -0.76; rHipX = -0.72; lKneeX = 1.16; rKneeX = 1.12;
-            lArmZ = 0.64; rArmZ = -0.64; lArmX = -0.52; rArmX = -0.52; lElbowX = -0.68; rElbowX = -0.68;
-          } else {
-            hipY = 0.84; spinePitch = -0.20;
-            lHipX = -0.72; rHipX = -0.68; lKneeX = 1.18; rKneeX = 1.14;
-            lArmZ = 0.68; rArmZ = -0.68; lArmX = -0.58; rArmX = -0.58; lElbowX = -0.62; rElbowX = -0.62;
-          }
+          // Steezy surfer-flow butter: deep relaxed crouch, lazy lean against friction, rolling wave-like knee pulse, fluid water-like arms!
+          const wave = Math.sin(now * 0.0052);
+          const waveCos = Math.cos(now * 0.0052);
+          const isNose = pose.butterType === 'NOSE BUTTER';
+          hipY = 0.79 + wave * 0.032;
+          spinePitch = isNose ? (0.20 + waveCos * 0.03) : (-0.18 + waveCos * 0.03);
+          spineYaw = waveCos * 0.16;
+          spineRoll = wave * 0.10;
+          hipsYaw = -waveCos * 0.12;
+          hipsRoll = -wave * 0.06;
+          // Smooth rolling knee oscillation (not jittery) absorbing the snow like surfing a wave
+          lHipX = -0.84 + wave * 0.10;
+          rHipX = -0.84 - wave * 0.10;
+          lKneeX = 1.32 - wave * 0.12;
+          rKneeX = 1.32 + wave * 0.12;
+          // Organic fluid arms drifting softly like moving through water
+          lArmX = -0.44 + wave * 0.12;  rArmX = -0.44 - wave * 0.12;
+          lArmY = -0.14 + waveCos * 0.10; rArmY = 0.14 + waveCos * 0.10;
+          lArmZ = 0.68 + waveCos * 0.14; rArmZ = -0.68 + waveCos * 0.14;
+          lElbowX = -0.46 - wave * 0.10; rElbowX = -0.46 + wave * 0.10;
         } else if (pose.tuck) {
           hipY = 0.84 - (pose.landSquash || 0) * 0.14; spinePitch = 0.14;
           lHipX = -0.68; rHipX = -0.68; lKneeX = 1.10; rKneeX = 1.10;
@@ -6209,7 +6950,9 @@
             : ((!pose.grounded && Math.abs(pose.corkBlend || 0) > 0.05)
               ? -(pose.corkBlend || 0) * 0.82
               : (pose.grounded ? edgeAngle * 0.44 : 0)));
-        const targetHeadPitch = pose.grinding ? -spinePitch * 0.65 : (-spinePitch * 0.88);
+        const targetHeadPitch = pose.grinding
+          ? -spinePitch * 0.65
+          : (pose.grabType ? (-spinePitch * 0.96 + 0.08) : (-spinePitch * 0.88));
         targetRig.headJoint.rotation.y += (targetHeadYaw - targetRig.headJoint.rotation.y) * lerpRate;
         targetRig.headJoint.rotation.x += (targetHeadPitch - targetRig.headJoint.rotation.x) * lerpRate;
         targetRig.headJoint.rotation.z += (headRoll - targetRig.headJoint.rotation.z) * lerpRate;
@@ -6232,8 +6975,12 @@
         targetRig.rightLeg.kneeJoint.rotation.x += (rKneeX - targetRig.rightLeg.kneeJoint.rotation.x) * lerpRate;
         targetRig.leftLeg.ankleJoint.rotation.x += (lAnkleX - targetRig.leftLeg.ankleJoint.rotation.x) * lerpRate;
         targetRig.rightLeg.ankleJoint.rotation.x += (rAnkleX - targetRig.rightLeg.ankleJoint.rotation.x) * lerpRate;
+        targetRig.leftLeg.skiGroup.rotation.x += (lSkiX - targetRig.leftLeg.skiGroup.rotation.x) * lerpRate;
+        targetRig.rightLeg.skiGroup.rotation.x += (rSkiX - targetRig.rightLeg.skiGroup.rotation.x) * lerpRate;
         targetRig.leftLeg.skiGroup.rotation.y += (lSkiY - targetRig.leftLeg.skiGroup.rotation.y) * lerpRate;
         targetRig.rightLeg.skiGroup.rotation.y += (rSkiY - targetRig.rightLeg.skiGroup.rotation.y) * lerpRate;
+        targetRig.leftLeg.skiGroup.rotation.z += (lSkiZ - targetRig.leftLeg.skiGroup.rotation.z) * lerpRate;
+        targetRig.rightLeg.skiGroup.rotation.z += (rSkiZ - targetRig.rightLeg.skiGroup.rotation.z) * lerpRate;
         targetRig.leftArm.shoulder.rotation.x += (lArmX - targetRig.leftArm.shoulder.rotation.x) * lerpRate;
         targetRig.rightArm.shoulder.rotation.x += (rArmX - targetRig.rightArm.shoulder.rotation.x) * lerpRate;
         targetRig.leftArm.shoulder.rotation.y += (lArmY - targetRig.leftArm.shoulder.rotation.y) * lerpRate;
@@ -6242,32 +6989,55 @@
         targetRig.rightArm.shoulder.rotation.z += (rArmZ - targetRig.rightArm.shoulder.rotation.z) * lerpRate;
         targetRig.leftArm.elbow.rotation.x += (lElbowX - targetRig.leftArm.elbow.rotation.x) * lerpRate;
         targetRig.rightArm.elbow.rotation.x += (rElbowX - targetRig.rightArm.elbow.rotation.x) * lerpRate;
+
+        // Exact 2-bone Arm IK pass: guarantees the grabbing glove actually touches & locks onto the 3D ski edge!
+        if (grabIkSpec && grabIkSpec.blend > 0.005) {
+          targetRig.hips.updateMatrixWorld(true);
+          _vIkSkiPt.set(grabIkSpec.pt[0], grabIkSpec.pt[1], grabIkSpec.pt[2]);
+          solveArmGrabIK(grabIkSpec.arm, targetRig.spine, grabIkSpec.skiGroup, _vIkSkiPt, grabIkSpec.sideSign, grabIkSpec.blend);
+        }
       }
 
       function animateSkierRig(dt, steerInput, speed) {
         skier.landSquash = Math.max(0, skier.landSquash - dt * 3.5);
+        // Crisp 0.4s grab-in & 0.4s ungrab-out animation blend!
+        if (!skier.grounded && !skier.grinding && skier.grabType) {
+          skier.animGrabType = skier.grabType;
+          skier.grabBlend = Math.min(1, skier.grabBlend + dt * 2.5);
+        } else {
+          skier.grabBlend = Math.max(0, skier.grabBlend - dt * (skier.grounded ? 6.0 : 2.5));
+          if (skier.grabBlend <= 0.005) skier.animGrabType = null;
+        }
         if (skier.afterbangTimer > 0) {
           skier.afterbangTimer = Math.max(0, skier.afterbangTimer - dt);
           if (!skier.grounded) skier.afterbangTimer = 0;
         }
         const afterbang = skier.afterbangTimer > 0 ? Math.sin(Math.min(1, skier.afterbangTimer / 1.35) * Math.PI) : 0;
-        // Compute signed off-axis cork intensity (-1 = left cork, +1 = right cork) for realistic body animation
+        // Compute signed off-axis cork/bio intensity (-1 = left, +1 = right) for realistic body animation
         let corkBlend = 0;
+        let isBio = false;
         if (!skier.grounded && !skier.grinding) {
           const az = skier.angVel.z;
           const ay = skier.angVel.y;
           const ax = skier.angVel.x;
           if (Math.abs(az) > 0.45) {
             corkBlend = THREE.MathUtils.clamp(az / 3.4, -1, 1);
+            isBio = ax > 0.75;
           } else if (Math.abs(ax) > 1.1 && Math.abs(ay) > 1.1) {
             corkBlend = THREE.MathUtils.clamp(-ay / 4.2, -1, 1);
+            isBio = ax > 0.75;
           }
         }
         animateRigPose(rig, {
           grounded: skier.grounded,
           grinding: skier.grinding,
           grabType: skier.grabType,
+          animGrabType: skier.animGrabType,
+          grabBlend: skier.grabBlend,
+          airTime: skier.airTime,
+          spinVel: skier.angVel.y,
           corkBlend,
+          isBio,
           afterbang,
           afterbangStyle: skier.afterbangStyle,
           butterType: skier.butterActive ? skier.butterType : null,
@@ -6613,34 +7383,45 @@
           skier.vx += (-gDotN * terrainNorm.x) * dt;
           skier.vz += (-gDotN * terrainNorm.z) * dt;
 
-          let vForward = skier.vx * forwardX + skier.vz * forwardZ;
-          let vLateral = skier.vx * rightX + skier.vz * rightZ;
-          lateralSlip = Math.abs(vLateral);
+          if (skier.butterActive) {
+            // Pure butter surf: rotating skis NEVER changes your trajectory — only downhill gravity & gentle isotropic drag!
+            const bSpd = Math.hypot(skier.vx, skier.vz);
+            lateralSlip = bSpd * 0.4;
+            if (bSpd > 0.05) {
+              const bDrag = (0.18 + 0.08 * Math.min(2.0, effPowder) + 0.32 * skier.butterBlend + 0.0042 * bSpd * bSpd) * dt;
+              const scale = Math.max(0, 1 - bDrag / bSpd);
+              skier.vx *= scale;
+              skier.vz *= scale;
+            }
+          } else {
+            let vForward = skier.vx * forwardX + skier.vz * forwardZ;
+            let vLateral = skier.vx * rightX + skier.vz * rightZ;
+            lateralSlip = Math.abs(vLateral);
 
-          // Constant turn-to-accelerate thrust with smooth asymptotic soft cap
-          if (!keys.down && steerInput !== 0) {
-            const SOFT_CAP = 32.0; // ~90 km/h soft ceiling; gaining more speed gets slower & slower
-            const speedRatio = Math.max(0, vForward) / SOFT_CAP;
-            const softCapFactor = 1 / (1 + speedRatio * speedRatio * 1.4);
-            vForward += 7.2 * softCapFactor * dt;
+            // Constant turn-to-accelerate thrust with smooth asymptotic soft cap
+            if (!keys.down && steerInput !== 0) {
+              const SOFT_CAP = 32.0; // ~90 km/h soft ceiling; gaining more speed gets slower & slower
+              const speedRatio = Math.max(0, vForward) / SOFT_CAP;
+              const softCapFactor = 1 / (1 + speedRatio * speedRatio * 1.4);
+              vForward += 7.2 * softCapFactor * dt;
+            }
+
+            const aeroDrag = groundTuck ? 0.0022 : (keys.down ? 0.016 : 0.0046);
+            const butterDrag = skier.butterBlend * 0.45;
+            const snowFriction = (keys.down && !skier.butterActive) ? 5.8 : (0.18 + 0.08 * Math.min(2.0, effPowder) + butterDrag);
+            if (Math.abs(vForward) > 0.05) {
+              vForward -= (Math.sign(vForward) * (snowFriction + aeroDrag * vForward * vForward)) * dt;
+            }
+
+            const baseGrip = keys.down ? 4.0 : 6.8;
+            const edgeGrip = baseGrip * (1 - skier.butterBlend * 0.78);
+            const dampedLat = vLateral * Math.exp(-edgeGrip * dt);
+            vForward += Math.sign(vForward || 1) * Math.abs(vLateral - dampedLat) * (keys.down ? 0.03 : 0.14);
+            vLateral = dampedLat;
+
+            skier.vx = forwardX * vForward + rightX * vLateral;
+            skier.vz = forwardZ * vForward + rightZ * vLateral;
           }
-
-          const aeroDrag = groundTuck ? 0.0022 : (keys.down ? 0.016 : 0.0046);
-          const butterDrag = skier.butterBlend * 0.45;
-          const snowFriction = (keys.down && !skier.butterActive) ? 5.8 : (0.18 + 0.08 * Math.min(2.0, effPowder) + butterDrag);
-          if (Math.abs(vForward) > 0.05) {
-            vForward -= (Math.sign(vForward) * (snowFriction + aeroDrag * vForward * vForward)) * dt;
-          }
-
-          // Friction Shift: drastically lower lateral edge grip while buttering so skier drifts & pivots freely!
-          const baseGrip = (keys.down && !skier.butterActive) ? 4.0 : 6.8;
-          const edgeGrip = baseGrip * (1 - skier.butterBlend * 0.78);
-          const dampedLat = vLateral * Math.exp(-edgeGrip * dt);
-          vForward += Math.sign(vForward || 1) * Math.abs(vLateral - dampedLat) * (skier.butterActive ? 0.04 : (keys.down ? 0.03 : 0.14));
-          vLateral = dampedLat;
-
-          skier.vx = forwardX * vForward + rightX * vLateral;
-          skier.vz = forwardZ * vForward + rightZ * vLateral;
 
           // Compute true 360° ramp slope tangent along actual (vx, vz) travel direction so ANY jump direction gives air!
           const kNow = getSculptedKickerAt(skier.x, skier.z);
@@ -6719,9 +7500,19 @@
           const rawPitchIn = (keys.up ? 1 : 0) - (keys.down ? 1 : 0);             // W = frontflip (+X), S = backflip (-X)
           const rawRollIn = (keys.spinRight ? 1 : 0) - (keys.spinLeft ? 1 : 0);   // E = right cork (+Z), Q = left cork (-Z)
           const rawYawIn = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);            // A = spin left (+Y), D = spin right (-Y)
-          const pitchIn = rawPitchIn !== 0 ? rawPitchIn : (rawRollIn !== 0 ? FREESTYLE_CONFIG.corkPitchSet : 0);
-          const rollIn = rawRollIn * FREESTYLE_CONFIG.corkRollScale;
-          const yawIn = rawYawIn - rawRollIn * FREESTYLE_CONFIG.rollCorkYawBlend;
+          const isBioInput = rawPitchIn > 0 && (rawRollIn !== 0 || rawYawIn !== 0);
+          const bioDir = rawRollIn !== 0 ? rawRollIn : -rawYawIn;
+          let pitchIn, rollIn, yawIn;
+          if (isBioInput) {
+            // Bio Spin: forward off-axis rotation (less inverted than a full misty, faster spin for 720/900/1080s!)
+            pitchIn = FREESTYLE_CONFIG.bioPitchSet;
+            rollIn = bioDir * FREESTYLE_CONFIG.bioRollScale;
+            yawIn = rawYawIn - rawRollIn * FREESTYLE_CONFIG.bioYawBlend;
+          } else {
+            pitchIn = rawPitchIn !== 0 ? rawPitchIn : (rawRollIn !== 0 ? FREESTYLE_CONFIG.corkPitchSet : 0);
+            rollIn = rawRollIn * FREESTYLE_CONFIG.corkRollScale;
+            yawIn = rawYawIn - rawRollIn * FREESTYLE_CONFIG.rollCorkYawBlend;
+          }
           const anyRotInput = (rawPitchIn !== 0 || rawRollIn !== 0 || rawYawIn !== 0);
 
           const accelRad = THREE.MathUtils.degToRad(FREESTYLE_CONFIG.airAccelDegPerSec);
@@ -6729,7 +7520,7 @@
           const hardMaxRad = THREE.MathUtils.degToRad(FREESTYLE_CONFIG.maxDegPerSec);
           const damp = FREESTYLE_CONFIG.releaseDamping;
 
-          // Pitch (local X — includes diagonal cork pitch set when holding Q/E)
+          // Pitch (local X — includes forward bio set on W+Q/E or W+A/D, or backward cork set on Q/E)
           if (pitchIn !== 0) {
             skier.angVel.x += pitchIn * accelRad * dt;
             if (rawPitchIn !== 0 && !skier.flipDir) skier.flipDir = rawPitchIn;
@@ -6737,15 +7528,15 @@
             skier.angVel.x = THREE.MathUtils.damp(skier.angVel.x, 0, damp, dt);
           }
 
-          // Yaw (local Y — strong cork spin when holding Q/E)
+          // Yaw (local Y — strong spin during corks & bios)
           if (rawYawIn !== 0 || rawRollIn !== 0) {
             skier.angVel.y += yawIn * accelRad * dt;
           } else {
             skier.angVel.y = THREE.MathUtils.damp(skier.angVel.y, 0, damp, dt);
           }
 
-          // Roll / Cork Dip (local Z)
-          if (rawRollIn !== 0) {
+          // Roll / Off-Axis Dip (local Z — also gently tilted during W+A/D bio!)
+          if (rawRollIn !== 0 || isBioInput) {
             skier.angVel.z += rollIn * accelRad * dt;
           } else {
             skier.angVel.z = THREE.MathUtils.damp(skier.angVel.z, 0, damp, dt);
@@ -6810,10 +7601,14 @@
             skier.airQuat.multiply(_qDelta).normalize();
           }
 
-          // Track cumulative trick rotations
+          // Track cumulative trick rotations (including forward-bio vs backward-cork pitch direction!)
           skier.airFlipTotal += Math.abs(_vEffAng.x) * dt;
           skier.airSpinTotal += Math.abs(_vEffAng.y) * dt;
           skier.airCorkTotal += Math.abs(_vEffAng.z) * dt;
+          if (Math.abs(_vEffAng.y) > 0.8) {
+            if (_vEffAng.x > 0.35) skier.airBioPitchTotal += _vEffAng.x * dt;
+            else if (_vEffAng.x < -0.35) skier.airBackCorkPitchTotal += (-_vEffAng.x) * dt;
+          }
 
           const newFlips = Math.floor((skier.airFlipTotal + 0.55) / (Math.PI * 2));
           if (newFlips > skier.completedFlips) {
@@ -7164,8 +7959,16 @@
           const tr = preset.trackRadius;
 
           if (effPowder > 0.02) {
-            depressSnowAt(skier.x - rightX * skiSpread, skier.z - rightZ * skiSpread, tr, Math.min(0.95, sinkAmount));
-            depressSnowAt(skier.x + rightX * skiSpread, skier.z + rightZ * skiSpread, tr, Math.min(0.95, sinkAmount));
+            // Whole-ski snow deformation: carve from tail -> mid -> tip along BOTH skis' actual world orientation!
+            const maxS = Math.min(0.95, sinkAmount);
+            const skiSteps = [-1.25, -0.62, 0.0, 0.62, 1.25];
+            for (const sl of skiSteps) {
+              const tipScale = Math.abs(sl) > 1.0 ? 0.72 : 1.0;
+              const ox = forwardX * sl;
+              const oz = forwardZ * sl;
+              depressSnowAt(skier.x - rightX * skiSpread + ox, skier.z - rightZ * skiSpread + oz, tr, maxS * tipScale);
+              depressSnowAt(skier.x + rightX * skiSpread + ox, skier.z + rightZ * skiSpread + oz, tr, maxS * tipScale);
+            }
           }
 
           const targetVisualSink = isTomatoMode() ? 0 : (0.02 + (0.11 + Math.min(0.24, carveFactor * 0.13)) * Math.min(1.6, effPowder));
@@ -7266,7 +8069,9 @@
           p.mesh.position.x += p.vx * dt;
           p.mesh.position.y += p.vy * dt;
           p.mesh.position.z += p.vz * dt;
-          p.mesh.scale.setScalar(Math.max(0.1, p.life / p.maxLife));
+          const lifeFrac = Math.max(0.05, p.life / p.maxLife);
+          if (p.isPuff) p.mesh.quaternion.copy(camera.quaternion);
+          p.mesh.scale.setScalar(p.isPuff ? (0.75 + (1 - lifeFrac) * 1.95) * Math.min(1, lifeFrac * 2.2) : Math.max(0.1, lifeFrac));
         }
 
         const vx = state === 'playing' ? skier.vx : 0;
@@ -7330,10 +8135,14 @@
       const _desiredLook = new THREE.Vector3();
 
       // =====================================================================
-      // PEERJS WEBRTC P2P MULTIPLAYER (ROOM CODES, WORLD SYNC & REMOTE SKIERS)
+      // WEBSOCKET MULTIPLAYER RELAY (ROOM CODES, WORLD SYNC & REMOTE SKIERS)
       // =====================================================================
       const MP_NAME_KEY = 'algot_ski3d_mp_name_v1';
-      const MP_PREFIX = 'powderpinball-v1-';
+      const MP_DEFAULT_WS = 'wss://ws.knut.rip';
+      const MP_WS_URL = (() => {
+        const s = new URLSearchParams(window.location.search).get('server');
+        return (s && /^wss?:\/\//i.test(s)) ? s : MP_DEFAULT_WS;
+      })();
       const mpPanel = document.getElementById('mpPanel');
       const mpStatusEl = document.getElementById('mpStatus');
       const mpNameInput = document.getElementById('mpNameInput');
@@ -7347,15 +8156,31 @@
       const mpHudCount = document.getElementById('mpHudCount');
       const mpHudList = document.getElementById('mpHudList');
 
-      let mpPeer = null;
+      let mpWs = null;
       let mpRoomCode = '';
+      let mpRoomLabel = '';
       let mpMyId = '';
       let mpMyRoomBest = 0;
-      let mpHostConn = null;
-      const mpGuestConns = new Map(); // peerId -> DataConnection (host only)
-      const mpRemotes = new Map();    // peerId -> remote skier object
+      const mpRemotes = new Map();    // clientId -> remote skier object
       let mpLastSend = 0;
       let mpLastHudUpdate = 0;
+      const MP_HTTP_BASE = MP_WS_URL.replace(/^wss:/i, 'https:').replace(/^ws:/i, 'http:').replace(/\/+$/, '');
+      const mpPark1CountEl = document.getElementById('mpPark1Count');
+      const mpBack1CountEl = document.getElementById('mpBack1Count');
+
+      function refreshPublicRoomCounts() {
+        fetch(`${MP_HTTP_BASE}/rooms`, { cache: 'no-store' })
+          .then(r => r.ok ? r.json() : null)
+          .then(data => {
+            if (!data || !Array.isArray(data.publicRooms)) return;
+            for (const rm of data.publicRooms) {
+              const txt = `${rm.players} / ${rm.maxPlayers}`;
+              if (rm.code === 'PARK1' && mpPark1CountEl) mpPark1CountEl.textContent = txt;
+              if (rm.code === 'BACK1' && mpBack1CountEl) mpBack1CountEl.textContent = txt;
+            }
+          })
+          .catch(() => {});
+      }
 
       function copyTextToClipboard(text, btn, defaultLabel) {
         const flash = () => {
@@ -7545,7 +8370,7 @@
         const inRoom = mpRole !== 'offline';
         if (mpConnectControls) mpConnectControls.style.display = inRoom ? 'none' : 'flex';
         if (mpRoomControls) mpRoomControls.style.display = inRoom ? 'flex' : 'none';
-        if (mpRoomCodeVal) mpRoomCodeVal.textContent = mpRoomCode || '----';
+        if (mpRoomCodeVal) mpRoomCodeVal.textContent = mpRoomLabel || mpRoomCode || '----';
         if (mpHud) mpHud.classList.toggle('active', inRoom);
         if (!inRoom) return;
 
@@ -7569,7 +8394,7 @@
         }
         entries.sort((a, b) => (b.best - a.best) || (b.score - a.score));
 
-        if (mpHudRoom) mpHudRoom.textContent = `ROOM ${mpRoomCode}`;
+        if (mpHudRoom) mpHudRoom.textContent = mpRoomLabel && mpRoomLabel !== mpRoomCode ? mpRoomLabel : `ROOM ${mpRoomCode}`;
         if (mpHudCount) mpHudCount.textContent = `${entries.length}P`;
         if (mpHudList) {
           mpHudList.innerHTML = entries.map(e =>
@@ -7601,15 +8426,9 @@
         if (state === 'playing') showPopup('PEAK SYNCED!', 'cyan');
       }
 
-      function mpSendRaw(msg, excludeId = null) {
-        if (mpRole === 'host') {
-          for (const [pid, conn] of mpGuestConns.entries()) {
-            if (pid !== excludeId && conn && conn.open) {
-              try { conn.send(msg); } catch {}
-            }
-          }
-        } else if (mpRole === 'guest' && mpHostConn && mpHostConn.open) {
-          try { mpHostConn.send(msg); } catch {}
+      function mpSendRaw(msg) {
+        if (mpWs && mpWs.readyState === WebSocket.OPEN) {
+          try { mpWs.send(JSON.stringify(msg)); } catch {}
         }
       }
 
@@ -7623,9 +8442,26 @@
         mpSendRaw({ type: 'profile', id: mpMyId, name: mpPlayerName, skin: { ...skierSkin } });
       }
 
-      function handleMpMessage(msg, fromPeerId) {
+      function handleMpMessage(msg) {
         if (!msg || typeof msg !== 'object') return;
-        if (msg.type === 'welcome' && mpRole === 'guest') {
+        if (msg.type === 'hosted') {
+          mpRole = 'host';
+          mpRoomCode = msg.code;
+          mpRoomLabel = msg.code;
+          mpMyId = msg.id;
+          mpMyRoomBest = Math.round(skier.score);
+          setMpStatus(`HOSTING ROOM ${msg.code} — SHARE CODE OR LINK!`);
+          syncPeakGenUI();
+          renderMpRoster();
+          return;
+        }
+        if (msg.type === 'welcome') {
+          mpRole = 'guest';
+          mpRoomCode = msg.code;
+          mpRoomLabel = msg.label || msg.code;
+          mpMyId = msg.id;
+          mpMyRoomBest = 0;
+          setMpStatus(`CONNECTED TO ${mpRoomLabel}!`);
           applySyncedWorld(msg.mGen, msg.peakGen);
           if (Array.isArray(msg.players)) {
             for (const p of msg.players) {
@@ -7634,8 +8470,24 @@
               else applyRemoteSkin(mpRemotes.get(p.id), p.skin, p.name);
             }
           }
-          mpBroadcastProfile();
+          syncPeakGenUI();
           renderMpRoster();
+          return;
+        }
+        if (msg.type === 'host_change') {
+          if (msg.hostId === mpMyId && mpRole !== 'host') {
+            mpRole = 'host';
+            setMpStatus(`HOSTING ROOM ${mpRoomCode} (PROMOTED TO HOST)`);
+            if (state === 'playing') showPopup('YOU ARE NOW HOST!', 'cyan');
+            addChatMessage(null, 'You are now the room host', false, true);
+            syncPeakGenUI();
+            renderMpRoster();
+          }
+          return;
+        }
+        if (msg.type === 'error') {
+          setMpStatus(msg.message || 'MULTIPLAYER SERVER ERROR', true);
+          leaveRoom(true);
           return;
         }
         if (msg.type === 'world' && mpRole === 'guest') {
@@ -7643,34 +8495,37 @@
           return;
         }
         if (msg.type === 'profile') {
-          const pid = msg.id || fromPeerId;
+          const pid = msg.id;
           if (!pid || pid === mpMyId) return;
-          if (!mpRemotes.has(pid)) mpRemotes.set(pid, createRemoteSkier(pid, msg.name, msg.skin));
-          else applyRemoteSkin(mpRemotes.get(pid), msg.skin, msg.name);
-          if (mpRole === 'host') mpSendRaw({ ...msg, id: pid }, fromPeerId);
+          const isNew = !mpRemotes.has(pid);
+          if (isNew) {
+            mpRemotes.set(pid, createRemoteSkier(pid, msg.name, msg.skin));
+            if (state === 'playing') showPopup(`${(msg.name || 'SKIER').slice(0, 12)} JOINED!`, 'cyan');
+            addChatMessage(null, `${msg.name || 'SKIER'} joined the room`, false, true);
+          } else {
+            applyRemoteSkin(mpRemotes.get(pid), msg.skin, msg.name);
+          }
           renderMpRoster();
           return;
         }
         if (msg.type === 'leave') {
-          const pid = msg.id || fromPeerId;
+          const pid = msg.id;
           const leaving = pid ? mpRemotes.get(pid) : null;
           if (leaving) addChatMessage(null, `${leaving.name} left the room`, false, true);
           if (pid) removeRemoteSkier(pid);
-          if (mpRole === 'host') mpSendRaw({ type: 'leave', id: pid }, fromPeerId);
           return;
         }
         if (msg.type === 'chat') {
-          const pid = msg.id || fromPeerId;
+          const pid = msg.id;
           const cleanText = String(msg.text || '').trim().slice(0, 120);
           if (!cleanText) return;
           if (pid !== mpMyId) {
             addChatMessage(msg.name || 'SKIER', cleanText, false, false);
           }
-          if (mpRole === 'host') mpSendRaw({ type: 'chat', id: pid, name: msg.name || 'SKIER', text: cleanText }, fromPeerId);
           return;
         }
         if (msg.type === 'state') {
-          const pid = msg.id || fromPeerId;
+          const pid = msg.id;
           if (!pid || pid === mpMyId) return;
           let rem = mpRemotes.get(pid);
           if (!rem) {
@@ -7699,84 +8554,91 @@
           rem.grindTipTilt = msg.gtt || 0;
           rem.lastSeen = performance.now();
           if (msg.n && msg.n !== rem.name) applyRemoteSkin(rem, null, msg.n);
-          if (mpRole === 'host') mpSendRaw({ ...msg, id: pid }, fromPeerId);
         }
-      }
-
-      function generateRoomCode() {
-        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-        let out = '';
-        for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
-        return out;
       }
 
       function leaveRoom(silent = false) {
-        if (mpRole !== 'offline') {
-          try { mpSendRaw({ type: 'leave', id: mpMyId }); } catch {}
+        if (mpWs) {
+          const oldWs = mpWs;
+          mpWs = null;
+          oldWs.onopen = oldWs.onmessage = oldWs.onerror = oldWs.onclose = null;
+          if (oldWs.readyState === WebSocket.OPEN) {
+            try { oldWs.send(JSON.stringify({ type: 'leave' })); } catch {}
+          }
+          try { oldWs.close(); } catch {}
         }
-        for (const conn of mpGuestConns.values()) { try { conn.close(); } catch {} }
-        mpGuestConns.clear();
-        if (mpHostConn) { try { mpHostConn.close(); } catch {} mpHostConn = null; }
-        if (mpPeer) { try { mpPeer.destroy(); } catch {} mpPeer = null; }
         mpRole = 'offline';
         mpRoomCode = '';
+        mpRoomLabel = '';
         mpMyId = '';
         mpMyRoomBest = 0;
         clearAllRemotes();
         if (!silent) setMpStatus('OFFLINE — HOST OR JOIN A ROOM');
         syncPeakGenUI();
         renderMpRoster();
+        if (mpOpen) refreshPublicRoomCounts();
+      }
+
+      function openMpSocket(onReady) {
+        let settled = false;
+        const ws = new WebSocket(MP_WS_URL);
+        mpWs = ws;
+        const timer = setTimeout(() => {
+          if (!settled && mpWs === ws) {
+            settled = true;
+            setMpStatus('CONNECTION TIMED OUT — SERVER UNREACHABLE', true);
+            leaveRoom(true);
+          }
+        }, 10000);
+
+        ws.onopen = () => {
+          if (mpWs !== ws) { try { ws.close(); } catch {} return; }
+          settled = true;
+          clearTimeout(timer);
+          onReady(ws);
+        };
+        ws.onmessage = (ev) => {
+          if (mpWs !== ws) return;
+          let msg;
+          try { msg = JSON.parse(ev.data); } catch { return; }
+          handleMpMessage(msg);
+        };
+        ws.onerror = () => {
+          if (mpWs !== ws) return;
+          clearTimeout(timer);
+          if (!settled) {
+            settled = true;
+            setMpStatus('COULD NOT CONNECT TO SERVER', true);
+            leaveRoom(true);
+          }
+        };
+        ws.onclose = () => {
+          if (mpWs !== ws) return;
+          clearTimeout(timer);
+          if (mpRole !== 'offline') {
+            setMpStatus('DISCONNECTED FROM SERVER', true);
+          } else if (!settled) {
+            setMpStatus('COULD NOT CONNECT TO SERVER', true);
+          }
+          leaveRoom(true);
+        };
       }
 
       function hostRoom() {
-        if (typeof Peer === 'undefined') {
-          setMpStatus('PEERJS FAILED TO LOAD — CHECK INTERNET', true);
-          return;
-        }
         leaveRoom(true);
-        const code = generateRoomCode();
-        setMpStatus(`CREATING ROOM ${code}...`);
-        const peer = new Peer(MP_PREFIX + code, { debug: 0 });
-        mpPeer = peer;
-
-        peer.on('open', (id) => {
-          mpRole = 'host';
-          mpRoomCode = code;
-          mpMyId = id;
-          mpMyRoomBest = Math.round(skier.score);
-          setMpStatus(`HOSTING ROOM ${code} — SHARE CODE OR LINK!`);
-          syncPeakGenUI();
-          renderMpRoster();
-        });
-
-        peer.on('connection', (conn) => {
-          conn.on('open', () => {
-            mpGuestConns.set(conn.peer, conn);
-            const players = [{ id: mpMyId, name: mpPlayerName, skin: { ...skierSkin } }];
-            for (const rem of mpRemotes.values()) players.push({ id: rem.id, name: rem.name, skin: { ...rem.skin } });
-            conn.send({ type: 'welcome', mGen: { ...mGen }, peakGen: { ...peakGen }, players });
-            showPopup('SKIER JOINED!', 'cyan');
-            renderMpRoster();
-          });
-          conn.on('data', (data) => handleMpMessage(data, conn.peer));
-          conn.on('close', () => {
-            mpGuestConns.delete(conn.peer);
-            removeRemoteSkier(conn.peer);
-            mpSendRaw({ type: 'leave', id: conn.peer });
-          });
-        });
-
-        peer.on('error', (err) => {
-          setMpStatus(`HOST ERROR: ${err.type || err.message}`, true);
-          leaveRoom(true);
+        setMpStatus('CREATING ROOM...');
+        openMpSocket((ws) => {
+          ws.send(JSON.stringify({
+            type: 'host',
+            name: mpPlayerName,
+            skin: { ...skierSkin },
+            mGen: { ...mGen },
+            peakGen: { ...peakGen }
+          }));
         });
       }
 
       function joinRoom(rawCode) {
-        if (typeof Peer === 'undefined') {
-          setMpStatus('PEERJS FAILED TO LOAD — CHECK INTERNET', true);
-          return;
-        }
         const code = (rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
         if (code.length < 3) {
           setMpStatus('ENTER A VALID 4-LETTER ROOM CODE', true);
@@ -7784,36 +8646,13 @@
         }
         leaveRoom(true);
         setMpStatus(`CONNECTING TO ROOM ${code}...`);
-        const peer = new Peer(undefined, { debug: 0 });
-        mpPeer = peer;
-
-        peer.on('open', (id) => {
-          mpMyId = id;
-          const conn = peer.connect(MP_PREFIX + code, { reliable: false });
-          mpHostConn = conn;
-          conn.on('open', () => {
-            mpRole = 'guest';
-            mpRoomCode = code;
-            mpMyRoomBest = 0;
-            setMpStatus(`CONNECTED TO ROOM ${code}!`);
-            conn.send({ type: 'profile', id: mpMyId, name: mpPlayerName, skin: { ...skierSkin } });
-            syncPeakGenUI();
-            renderMpRoster();
-          });
-          conn.on('data', (data) => handleMpMessage(data, conn.peer));
-          conn.on('close', () => {
-            setMpStatus('HOST DISCONNECTED', true);
-            leaveRoom(true);
-          });
-          conn.on('error', () => {
-            setMpStatus(`COULD NOT JOIN ROOM ${code}`, true);
-            leaveRoom(true);
-          });
-        });
-
-        peer.on('error', (err) => {
-          setMpStatus(`JOIN ERROR: ${err.type || err.message}`, true);
-          leaveRoom(true);
+        openMpSocket((ws) => {
+          ws.send(JSON.stringify({
+            type: 'join',
+            code,
+            name: mpPlayerName,
+            skin: { ...skierSkin }
+          }));
         });
       }
 
@@ -8025,6 +8864,7 @@
         closePeakGen();
         mpOpen = true;
         renderMpRoster();
+        refreshPublicRoomCounts();
         mpPanel.classList.add('open');
       }
       function closeMpPanel() {
@@ -8035,6 +8875,8 @@
       document.getElementById('menuMpBtn').addEventListener('click', openMpPanel);
       document.getElementById('settingsMpBtn').addEventListener('click', openMpPanel);
       document.getElementById('closeMpBtn').addEventListener('click', closeMpPanel);
+      document.getElementById('mpJoinPark1Btn').addEventListener('click', () => joinRoom('PARK1'));
+      document.getElementById('mpJoinBack1Btn').addEventListener('click', () => joinRoom('BACK1'));
       document.getElementById('mpHostBtn').addEventListener('click', hostRoom);
       document.getElementById('mpJoinBtn').addEventListener('click', () => joinRoom(mpJoinCodeInput.value));
       document.getElementById('mpLeaveBtn').addEventListener('click', () => leaveRoom(false));
@@ -8322,6 +9164,8 @@
           const vistaZ = skier.z - 22 + Math.cos(t * 0.7) * 8;
           const vistaY = skier.y + 15 + Math.sin(t * 1.2) * 2.5;
           camPos.set(vistaX, vistaY, vistaZ);
+          // Main menu camera terrain collision so the scenic orbit never clips underground!
+          clampCamAboveGround(camPos, _fpHeadPos.set(skier.x, skier.y + 1.8, skier.z));
           camera.position.copy(camPos);
           camLook.set(getValleyCenter(skier.z + 55), baseMountainHeight(getValleyCenter(skier.z + 55), skier.z + 55) + 4, skier.z + 55);
           camera.lookAt(camLook);
@@ -8414,28 +9258,66 @@
 
         sunLight.position.set(focusX + 70, focusY + 120, focusZ + 45);
         sunLight.target.position.set(focusX, focusY, focusZ + 10);
-        updateSlopeLightPool(focusX, focusZ);
+        updateSlopeLightPool(focusX, focusZ, dt);
+
+        if (showFpsCounter && fpsCounterEl) {
+          fpsFrames++;
+          fpsAccum += dt;
+          if (fpsAccum >= 0.25) {
+            const fps = Math.round(fpsFrames / fpsAccum);
+            fpsCounterEl.textContent = `${fps} FPS`;
+            fpsCounterEl.style.color = fps >= 55 ? '#4ade80' : (fps >= 30 ? '#facc15' : '#f87171');
+            fpsFrames = 0;
+            fpsAccum = 0;
+          }
+        }
 
         const activeFpv = !customizerOpen && state === 'playing' && camZoom < 0.14;
         snowFieldMat.uniforms.uNight.value = isNightMode ? 1.0 : 0.0;
         snowFieldMat.uniforms.uFpv.value = activeFpv ? 1.0 : 0.0;
         snowFieldMat.uniforms.uPixelRatio.value = renderer.getPixelRatio();
         streakMat.color.setHex(isNightMode ? 0x8ea8cc : 0xffffff);
-        streakMat.opacity = isNightMode ? 0.22 : 0.42;
+        const grabFxBoost = (state === 'playing' && !skier.grounded && skier.grabType) ? 0.22 : 0;
+        streakMat.opacity = (isNightMode ? 0.22 : 0.42) + grabFxBoost;
 
         if (isNightMode) {
           nightSkyGroup.position.set(focusX, focusY - 25, focusZ);
-          const hlFwdX = Math.sin(skier.heading);
-          const hlFwdZ = Math.cos(skier.heading);
-          headlamp.position.set(focusX, focusY + 2.2, focusZ);
-          headlamp.target.position.set(focusX + hlFwdX * 26, focusY - 4.5, focusZ + hlFwdZ * 26);
         }
 
-        // GPU Radial Motion Blur: always-on or always-off via Settings (bypassed on TOMATO for max FPS!)
-        if (motionBlurEnabled && !isTomatoMode()) {
+        const _sunProj = new THREE.Vector3();
+        if (isHolyShitMode() && holySkyBuilt) {
+          holySkyGroup.position.set(focusX, focusY - 35, focusZ);
+          for (const c of holyClouds) {
+            c.ang += c.speed * dt;
+            c.sprite.position.set(Math.cos(c.ang) * c.dist, c.y, Math.sin(c.ang) * c.dist);
+          }
+          // Project sun/moon into screen UV for dynamic alpine glare & anamorphic lens flare
+          if (isNightMode) {
+            _sunProj.set(focusX + 110, focusY + 160, focusZ + 220);
+          } else {
+            _sunProj.set(focusX + 220, focusY + 325, focusZ + 165);
+          }
+          _sunProj.project(camera);
+          const inFront = _sunProj.z < 1.0 && _sunProj.z > -1.0;
+          const sx = _sunProj.x * 0.5 + 0.5;
+          const sy = _sunProj.y * 0.5 + 0.5;
+          const edgeFade = Math.max(0, 1 - Math.max(Math.abs(_sunProj.x), Math.abs(_sunProj.y)) * 0.65);
+          motionBlurMat.uniforms.uSunScreen.value.set(sx, sy);
+          motionBlurMat.uniforms.uSunVis.value = inFront ? (edgeFade * (isNightMode ? 0.55 : 1.0)) : 0.0;
+        } else {
+          motionBlurMat.uniforms.uSunVis.value = 0.0;
+        }
+
+        const holyPost = isHolyShitMode();
+        motionBlurMat.uniforms.uHolyShit.value = holyPost ? 1.0 : 0.0;
+        motionBlurMat.uniforms.uNight.value = isNightMode ? 1.0 : 0.0;
+
+        // GPU Post-Process Pass: Radial Motion Blur + HOLY SHIT HDR Bloom, Sun Glare & Filmic Grading!
+        if ((motionBlurEnabled && !isTomatoMode()) || holyPost) {
           const blurSpeed = state === 'playing' ? Math.hypot(skier.vx, skier.vz) : 0;
-          const targetBlur = state === 'playing'
-            ? Math.min(1.0, Math.max(0, (blurSpeed - 14) / 28) + Math.abs(skier.yawRate) * 0.08)
+          const grabBlurBoost = (state === 'playing' && !skier.grounded && skier.grabType) ? 0.26 : 0;
+          const targetBlur = (motionBlurEnabled && state === 'playing')
+            ? Math.min(1.0, Math.max(0, (blurSpeed - 14) / 28) + Math.abs(skier.yawRate) * 0.08 + grabBlurBoost)
             : 0;
           motionBlurMat.uniforms.uStrength.value += (targetBlur - motionBlurMat.uniforms.uStrength.value) * Math.min(1, 8 * dt);
           renderer.setRenderTarget(sceneRT);
