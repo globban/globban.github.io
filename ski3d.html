@@ -529,7 +529,7 @@
       gap: 7px;
       flex-wrap: wrap;
     }
-    .skin-swatch {
+    .skin-swatch, .hl-swatch {
       width: 24px;
       height: 24px;
       border-radius: 50%;
@@ -538,11 +538,11 @@
       padding: 0;
       transition: transform 0.12s ease, border-color 0.12s ease;
     }
-    .skin-swatch:hover { transform: scale(1.12); border-color: #fff; }
-    .skin-swatch.active { border-color: #38bdf8; transform: scale(1.14); }
+    .skin-swatch:hover, .hl-swatch:hover { transform: scale(1.12); border-color: #fff; }
+    .skin-swatch.active, .hl-swatch.active { border-color: #38bdf8; transform: scale(1.14); }
 
-    /* Keybinds, Peak Gen & Multiplayer Modals */
-    #keybindsPanel, #peakGenPanel, #mpPanel {
+    /* Keybinds, Peak Gen, Headlamp & Multiplayer Modals */
+    #keybindsPanel, #peakGenPanel, #headlampPanel, #mpPanel {
       position: fixed;
       inset: 0;
       z-index: 28;
@@ -554,7 +554,7 @@
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
     }
-    #keybindsPanel.open, #peakGenPanel.open, #mpPanel.open { display: flex; }
+    #keybindsPanel.open, #peakGenPanel.open, #headlampPanel.open, #mpPanel.open { display: flex; }
     .mp-input {
       width: 100%;
       padding: 9px 12px;
@@ -1075,6 +1075,7 @@
         <button class="mini-btn" id="newSeedBtn" type="button">NEW PEAK</button>
         <button class="mini-btn" id="settingsMpBtn" type="button">MULTIPLAYER</button>
         <button class="mini-btn" id="settingsFreecamBtn" type="button">FREECAM (C)</button>
+        <button class="mini-btn" id="openHeadlampBtn" type="button" style="grid-column: 1 / -1;">HEADLAMP: OFF</button>
       </div>
       <div class="controls-mini" id="controlsHint">
         <b>A/D</b> Carve &amp; Spin · <b>Q/E</b> Cork · <b>W/S</b> Tuck/Flip<br>
@@ -1169,6 +1170,50 @@
       <div class="setting-btn-row" style="margin-top:6px;">
         <button class="mini-btn" id="resetPeakGenBtn" type="button">RESET DEFAULTS</button>
         <button class="menu-btn primary" id="closePeakGenBtn" type="button" style="padding:10px;">DONE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Headlamp Customization Modal -->
+  <div id="headlampPanel">
+    <div class="peakgen-box">
+      <div class="settings-title">HEADLAMP</div>
+
+      <button class="mini-btn" id="hlToggleBtn" type="button" style="padding:11px;font-size:13px;letter-spacing:0.1em;">HEADLAMP: OFF</button>
+
+      <div class="custom-section-title">Beam Optics</div>
+      <div class="pg-slider-row">
+        <div class="setting-label"><span>Headlamp Width</span><strong id="hlWidthVal">42°</strong></div>
+        <input id="hlWidthSlider" type="range" min="16" max="72" step="1" value="42" />
+      </div>
+      <div class="pg-slider-row">
+        <div class="setting-label"><span>Headlamp Brightness</span><strong id="hlBrightVal">100%</strong></div>
+        <input id="hlBrightSlider" type="range" min="20" max="250" step="5" value="100" />
+      </div>
+      <div class="pg-slider-row">
+        <div class="setting-label"><span>Headlamp Length</span><strong id="hlLengthVal">110m</strong></div>
+        <input id="hlLengthSlider" type="range" min="30" max="240" step="5" value="110" />
+      </div>
+
+      <div class="custom-section-title">Headlamp Color</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <input id="hlColorInput" type="color" value="#fff0cc" style="width:40px;height:30px;border:none;border-radius:8px;background:transparent;cursor:pointer;" />
+          <strong id="hlColorVal" style="font-size:12px;letter-spacing:0.08em;color:#e2e8f0;">#FFF0CC</strong>
+        </div>
+        <div id="hlColorSwatches" style="display:flex;gap:6px;">
+          <button class="hl-swatch" type="button" data-hl-color="#fff0cc" title="Warm Halogen" style="background:#fff0cc;"></button>
+          <button class="hl-swatch" type="button" data-hl-color="#ffffff" title="Pure White" style="background:#ffffff;"></button>
+          <button class="hl-swatch" type="button" data-hl-color="#cfe8ff" title="Cool LED" style="background:#cfe8ff;"></button>
+          <button class="hl-swatch" type="button" data-hl-color="#ffb84d" title="Amber Fog" style="background:#ffb84d;"></button>
+          <button class="hl-swatch" type="button" data-hl-color="#67e8f9" title="Ice Cyan" style="background:#67e8f9;"></button>
+          <button class="hl-swatch" type="button" data-hl-color="#ff5a5a" title="Night Red" style="background:#ff5a5a;"></button>
+        </div>
+      </div>
+
+      <div class="setting-btn-row" style="margin-top:8px;">
+        <button class="mini-btn" id="resetHeadlampBtn" type="button">RESET DEFAULTS</button>
+        <button class="menu-btn primary" id="closeHeadlampBtn" type="button" style="padding:10px;">DONE</button>
       </div>
     </div>
   </div>
@@ -1402,6 +1447,20 @@
       const UI_VISIBLE_KEY = 'algot_ski3d_ui_v1';
       const HIGHSCORE_KEY = 'algot_ski3d_highscore_v1';
       const PEAK_GEN_KEY = 'algot_ski3d_peak_gen_v1';
+      const HEADLAMP_KEY = 'algot_ski3d_headlamp_v1';
+      const DEFAULT_HEADLAMP = {
+        enabled: false,
+        width: 42,
+        brightness: 100,
+        length: 110,
+        color: '#fff0cc'
+      };
+      let headlampCfg = { ...DEFAULT_HEADLAMP };
+      try {
+        const savedHl = JSON.parse(lsGet(HEADLAMP_KEY) || 'null');
+        if (savedHl && typeof savedHl === 'object') headlampCfg = { ...DEFAULT_HEADLAMP, ...savedHl };
+      } catch {}
+      let headlampOpen = false;
       const fpvLockBtn = document.getElementById('fpvLockBtn');
       let fpvLockEnabled = lsGet(FPV_LOCK_KEY) === '1';
       if (fpvLockBtn) {
@@ -1969,11 +2028,73 @@
       nightSkyGroup.visible = false;
       scene.add(nightSkyGroup);
 
-      // Warm alpine headlamp for night skiing
-      const headlamp = new THREE.SpotLight(0xfff1d0, 0, 95, Math.PI * 0.28, 0.55, 1.15);
+      // Realistic alpine headlamp with radial hotspot beam texture (bright center, darker soft edges!)
+      const headlampBeamTex = (() => {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, 256, 256);
+        const g = ctx.createRadialGradient(128, 128, 4, 128, 128, 126);
+        g.addColorStop(0.00, 'rgba(255, 255, 255, 1.00)');
+        g.addColorStop(0.18, 'rgba(255, 255, 255, 0.94)');
+        g.addColorStop(0.38, 'rgba(218, 226, 236, 0.62)');
+        g.addColorStop(0.62, 'rgba(128, 138, 152, 0.25)');
+        g.addColorStop(0.84, 'rgba(42, 48, 58, 0.06)');
+        g.addColorStop(1.00, 'rgba(0, 0, 0, 0.00)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 256, 256);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      })();
+      const headlamp = new THREE.SpotLight(0xfff0cc, 0, 110, THREE.MathUtils.degToRad(42), 0.78, 1.05);
+      headlamp.map = headlampBeamTex;
       headlamp.castShadow = false;
       scene.add(headlamp);
       scene.add(headlamp.target);
+
+      // Tighter inner core beam for authentic real-lamp bright center & darker outer rim
+      const headlampCore = new THREE.SpotLight(0xfff0cc, 0, 125, THREE.MathUtils.degToRad(19), 0.85, 1.05);
+      headlampCore.map = headlampBeamTex;
+      headlampCore.castShadow = false;
+      scene.add(headlampCore);
+      scene.add(headlampCore.target);
+      const _hlPos = new THREE.Vector3();
+      const _hlDir = new THREE.Vector3();
+      const _hlUp = new THREE.Vector3();
+      const _hlQuat = new THREE.Quaternion();
+
+      // Pooled SpotLights for remote multiplayer skiers' headlamps (fixed 4-light pool = zero shader recompile!)
+      const REMOTE_HL_POOL_SIZE = 4;
+      const remoteHeadlampPool = [];
+      for (let i = 0; i < REMOTE_HL_POOL_SIZE; i++) {
+        const rhl = new THREE.SpotLight(0xfff0cc, 0, 110, THREE.MathUtils.degToRad(42), 0.78, 1.05);
+        rhl.map = headlampBeamTex;
+        rhl.castShadow = false;
+        scene.add(rhl);
+        scene.add(rhl.target);
+        remoteHeadlampPool.push(rhl);
+      }
+      const _rhlPos = new THREE.Vector3();
+      const _rhlDir = new THREE.Vector3();
+      const _rhlOff = new THREE.Vector3();
+      const _rhlQuat = new THREE.Quaternion();
+      const remoteHlGlowTex = (() => {
+        const c = document.createElement('canvas');
+        c.width = 64; c.height = 64;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+        g.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
+        g.addColorStop(0.28, 'rgba(255, 255, 255, 0.75)');
+        g.addColorStop(0.65, 'rgba(255, 255, 255, 0.18)');
+        g.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 64, 64);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      })();
 
       // =====================================================================
       // HOLY SHIT TIER: PROCEDURAL ALPINE SKY DOME, CLOUDS & PMREM IBL REFLECTIONS
@@ -2157,35 +2278,126 @@
       function applyDayNight(save = true) {
         if (timeBtn) timeBtn.textContent = isNightMode ? 'TIME: NIGHT' : 'TIME: DAY';
         const holy = isHolyShitMode();
+        const hlOn = !!headlampCfg.enabled;
+        const hlBright = Math.max(0.2, Math.min(2.5, (Number(headlampCfg.brightness) || 100) / 100));
+        const hlAngle = THREE.MathUtils.degToRad(Math.max(16, Math.min(72, Number(headlampCfg.width) || 42)));
+        const hlDist = Math.max(30, Math.min(240, Number(headlampCfg.length) || 110));
+        const hlColor = headlampCfg.color || '#fff0cc';
+
+        headlamp.color.set(hlColor);
+        headlamp.angle = hlAngle;
+        headlamp.distance = hlDist;
+        headlampCore.color.set(hlColor);
+        headlampCore.angle = hlAngle * 0.46;
+        headlampCore.distance = hlDist * 1.12;
+
         if (isNightMode) {
-          scene.background.setHex(0x060f1f);
-          scene.fog.color.setHex(0x0a172b);
-          scene.fog.density = computeFogDensity(true);
-          hemiLight.color.setHex(0x3a64a3);
-          hemiLight.groundColor.setHex(0x0a1628);
-          hemiLight.intensity = holy ? 0.66 : 0.58;
-          sunLight.color.setHex(0x9bc4ff);
-          sunLight.intensity = holy ? 0.82 : 0.68;
+          if (hlOn) {
+            scene.background.setHex(0x020610);
+            scene.fog.color.setHex(0x030814);
+            scene.fog.density = computeFogDensity(true) * 1.18;
+            hemiLight.color.setHex(0x213a63);
+            hemiLight.groundColor.setHex(0x040812);
+            hemiLight.intensity = holy ? 0.17 : 0.14;
+            sunLight.color.setHex(0x6d93cc);
+            sunLight.intensity = holy ? 0.16 : 0.12;
+            scene.environmentIntensity = 0.22;
+            headlamp.intensity = 120 * hlBright;
+            headlampCore.intensity = isTomatoMode() ? 0 : 145 * hlBright;
+            document.body.style.background = '#020610';
+          } else {
+            scene.background.setHex(0x060f1f);
+            scene.fog.color.setHex(0x0a172b);
+            scene.fog.density = computeFogDensity(true);
+            hemiLight.color.setHex(0x3a64a3);
+            hemiLight.groundColor.setHex(0x0a1628);
+            hemiLight.intensity = holy ? 0.66 : 0.58;
+            sunLight.color.setHex(0x9bc4ff);
+            sunLight.intensity = holy ? 0.82 : 0.68;
+            scene.environmentIntensity = 1.0;
+            headlamp.intensity = 0;
+            headlampCore.intensity = 0;
+            document.body.style.background = '#060f1f';
+          }
           nightSkyGroup.visible = true;
-          headlamp.intensity = 0;
-          document.body.style.background = '#060f1f';
         } else {
-          scene.background.setHex(0xa9cce8);
-          scene.fog.color.setHex(0xc3ddf2);
-          scene.fog.density = computeFogDensity(false);
-          hemiLight.color.setHex(0xe4f5ff);
-          hemiLight.groundColor.setHex(0x3b5978);
-          hemiLight.intensity = holy ? 0.96 : 0.88;
-          sunLight.color.setHex(0xfff6e5);
-          sunLight.intensity = holy ? 1.62 : 1.42;
+          if (hlOn) {
+            scene.background.setHex(0x5d7a99);
+            scene.fog.color.setHex(0x6e8aa6);
+            scene.fog.density = computeFogDensity(false) * 1.12;
+            hemiLight.color.setHex(0x9fb8d4);
+            hemiLight.groundColor.setHex(0x1f3045);
+            hemiLight.intensity = (holy ? 0.96 : 0.88) * 0.48;
+            sunLight.color.setHex(0xd8e2f0);
+            sunLight.intensity = (holy ? 1.62 : 1.42) * 0.42;
+            scene.environmentIntensity = 0.48;
+            headlamp.intensity = 105 * hlBright;
+            headlampCore.intensity = isTomatoMode() ? 0 : 125 * hlBright;
+            document.body.style.background = '#5d7a99';
+          } else {
+            scene.background.setHex(0xa9cce8);
+            scene.fog.color.setHex(0xc3ddf2);
+            scene.fog.density = computeFogDensity(false);
+            hemiLight.color.setHex(0xe4f5ff);
+            hemiLight.groundColor.setHex(0x3b5978);
+            hemiLight.intensity = holy ? 0.96 : 0.88;
+            sunLight.color.setHex(0xfff6e5);
+            sunLight.intensity = holy ? 1.62 : 1.42;
+            scene.environmentIntensity = 1.0;
+            headlamp.intensity = 0;
+            headlampCore.intensity = 0;
+            document.body.style.background = '#a9cce8';
+          }
           nightSkyGroup.visible = false;
-          headlamp.intensity = 0;
-          document.body.style.background = '#a9cce8';
         }
         syncHolySkyAndEnv();
         if (save) {
           lsSet(NIGHT_KEY, isNightMode ? '1' : '0');
         }
+      }
+
+      function updateHeadlamp(focusX, focusY, focusZ) {
+        if (!headlampCfg.enabled) return;
+        const reach = Math.min(36, Math.max(12, headlampCfg.length * 0.3));
+        const isFpvNow = (state === 'playing' && (fpvLockEnabled || camZoom < 0.14) && !freecamActive && !spectateTargetId);
+
+        if (state === 'ragdoll' && typeof ragNodes !== 'undefined' && ragNodes.length >= 3) {
+          // Follow tumbling ragdoll head!
+          _hlPos.copy(ragNodes[2].pos);
+          _hlDir.subVectors(ragNodes[2].pos, ragNodes[1].pos);
+          if (_hlDir.lengthSq() < 0.0001) _hlDir.set(0, 0, 1);
+          else _hlDir.normalize();
+          headlamp.position.copy(_hlPos);
+          headlamp.target.position.copy(_hlPos).addScaledVector(_hlDir, reach);
+        } else if (rig && rig.headJoint) {
+          // True 6-DOF forehead-mounted headlamp: follows every head turn, lean, spin, flip, cork & bio!
+          rig.root.updateMatrixWorld(true);
+          rig.headJoint.getWorldPosition(_hlPos);
+          rig.headJoint.getWorldQuaternion(_hlQuat);
+          _hlUp.set(0, 0.375, 0.35).applyQuaternion(_hlQuat);
+          _hlPos.add(_hlUp);
+          // Slight natural downward tilt (~14 deg) from forehead so beam hits snow ahead while tracking full 3D head motion
+          _hlDir.set(0, -0.24, 0.97).normalize().applyQuaternion(_hlQuat);
+          if (isFpvNow && typeof fpvSwitchLook !== 'undefined' && fpvSwitchLook > 0.02) {
+            // In FPV switch look-back, blend toward camera view so you can see where you're looking over your shoulder
+            camera.getWorldDirection(_rhlDir);
+            _rhlDir.y -= 0.08;
+            _rhlDir.normalize();
+            _hlDir.lerp(_rhlDir, Math.min(1, fpvSwitchLook)).normalize();
+          }
+          headlamp.position.copy(_hlPos);
+          headlamp.target.position.copy(_hlPos).addScaledVector(_hlDir, reach);
+        } else {
+          _hlPos.set(focusX, focusY + 1.65, focusZ);
+          _hlDir.set(Math.sin(skier.heading), -0.24, Math.cos(skier.heading)).normalize();
+          headlamp.position.copy(_hlPos);
+          headlamp.target.position.copy(_hlPos).addScaledVector(_hlDir, reach);
+        }
+
+        headlamp.target.updateMatrixWorld();
+        headlampCore.position.copy(headlamp.position);
+        headlampCore.target.position.copy(headlamp.target.position);
+        headlampCore.target.updateMatrixWorld();
       }
 
       if (timeBtn) {
@@ -4047,50 +4259,171 @@
         return ((a % m) + m) % m;
       }
 
+      const SNOW_SPOT_COUNT = 5; // slot 0 = local headlamp, slots 1..4 = remote headlamps
+      const SNOW_LAMP_COUNT = 8; // nearest active slope floodlights
       const snowFieldMat = new THREE.ShaderMaterial({
         uniforms: {
-          uNight: { value: isNightMode ? 1.0 : 0.0 },
-          uFpv: { value: 0.0 },
-          uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) }
+          uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+          uAmbientCol: { value: new THREE.Color(1, 1, 1) },
+          uAmbientAlpha: { value: 0.82 },
+          uSpotPos: { value: Array.from({ length: SNOW_SPOT_COUNT }, () => new THREE.Vector3()) },
+          uSpotDir: { value: Array.from({ length: SNOW_SPOT_COUNT }, () => new THREE.Vector3(0, 0, 1)) },
+          uSpotCol: { value: Array.from({ length: SNOW_SPOT_COUNT }, () => new THREE.Color(1, 1, 1)) },
+          uSpotParams: { value: Array.from({ length: SNOW_SPOT_COUNT }, () => new THREE.Vector4(0.8, 0.92, 100, 0)) },
+          uLampPos: { value: Array.from({ length: SNOW_LAMP_COUNT }, () => new THREE.Vector3()) },
+          uLampInt: { value: new Float32Array(SNOW_LAMP_COUNT) }
         },
         vertexShader: `
           uniform float uPixelRatio;
-          varying vec2 vScreenNdc;
+          uniform vec3 uAmbientCol;
+          uniform float uAmbientAlpha;
+          uniform vec3 uSpotPos[5];
+          uniform vec3 uSpotDir[5];
+          uniform vec3 uSpotCol[5];
+          uniform vec4 uSpotParams[5];
+          uniform vec3 uLampPos[8];
+          uniform float uLampInt[8];
+          varying vec3 vLightCol;
+          varying float vAlpha;
           varying float vDepth;
           void main() {
-            vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+            vec4 worldPos = modelMatrix * vec4(position, 1.0);
+            vec4 mvPosition = viewMatrix * worldPos;
             gl_Position = projectionMatrix * mvPosition;
             vDepth = -mvPosition.z;
-            vScreenNdc = gl_Position.xy / max(0.001, gl_Position.w);
             gl_PointSize = clamp(0.34 * uPixelRatio * (320.0 / max(1.0, vDepth)), 1.5, 22.0);
+
+            vec3 lit = uAmbientCol;
+            float boostAlpha = 0.0;
+
+            // Headlamps (local + remote players): bright center hotspot, soft darker edges
+            for (int i = 0; i < 5; i++) {
+              float inten = uSpotParams[i].w;
+              if (inten <= 0.001) continue;
+              vec3 toFlake = worldPos.xyz - uSpotPos[i];
+              float dist = length(toFlake);
+              float maxDist = uSpotParams[i].z;
+              if (dist > maxDist || dist < 0.01) continue;
+              vec3 dir = toFlake / dist;
+              float cosAng = dot(dir, uSpotDir[i]);
+              float cosOuter = uSpotParams[i].x;
+              if (cosAng <= cosOuter) continue;
+              float cosInner = uSpotParams[i].y;
+              float outerCone = smoothstep(cosOuter, mix(cosOuter, 1.0, 0.55), cosAng);
+              float coreCone = smoothstep(cosInner, 1.0, cosAng);
+              float cone = outerCone * 0.55 + coreCone * 0.85;
+              float atten = clamp(1.0 - dist / maxDist, 0.0, 1.0);
+              atten = atten * atten;
+              float contrib = cone * atten * inten;
+              lit += uSpotCol[i] * contrib;
+              boostAlpha = max(boostAlpha, clamp(contrib * 0.9, 0.0, 0.72));
+            }
+
+            // Slope floodlights
+            for (int j = 0; j < 8; j++) {
+              float li = uLampInt[j];
+              if (li <= 0.01) continue;
+              vec3 dVec = worldPos.xyz - uLampPos[j];
+              float d2 = dot(dVec, dVec);
+              if (d2 > 1400.0) continue;
+              float contrib = li / (1.0 + d2 * 0.012);
+              lit += vec3(1.0, 0.87, 0.64) * contrib;
+              boostAlpha = max(boostAlpha, clamp(contrib * 0.55, 0.0, 0.55));
+            }
+
+            vLightCol = min(lit, vec3(1.55));
+            vAlpha = clamp(uAmbientAlpha + boostAlpha, 0.0, 0.96);
           }
         `,
         fragmentShader: `
-          uniform float uNight;
-          uniform float uFpv;
-          varying vec2 vScreenNdc;
+          varying vec3 vLightCol;
+          varying float vAlpha;
           varying float vDepth;
           void main() {
             float d = length(gl_PointCoord - vec2(0.5));
             if (d > 0.5) discard;
             float soft = smoothstep(0.5, 0.14, d);
-            vec3 dayCol = vec3(1.0);
-            float dayAlpha = 0.82;
-            vec3 nightDimCol = vec3(0.48, 0.57, 0.70);
-            float nightDimAlpha = 0.56;
-            float radialDist = length(vScreenNdc * vec2(1.0, 0.86));
-            float fpvBeam = (1.0 - smoothstep(0.16, 0.78, radialDist)) * uFpv;
-            vec3 nightCol = mix(nightDimCol, vec3(0.99, 0.995, 1.0), fpvBeam);
-            float nightAlpha = mix(nightDimAlpha, 0.88, fpvBeam);
-            vec3 col = mix(dayCol, nightCol, uNight);
-            float alpha = mix(dayAlpha, nightAlpha, uNight) * soft;
             float fogFactor = exp(-0.00008 * vDepth * vDepth);
-            gl_FragColor = vec4(col, alpha * fogFactor);
+            gl_FragColor = vec4(vLightCol, vAlpha * soft * fogFactor);
           }
         `,
         transparent: true,
         depthWrite: false
       });
+
+      const _snowSpotDirTmp = new THREE.Vector3();
+      function updateSnowflakeLighting() {
+        const u = snowFieldMat.uniforms;
+        const hlOn = !!headlampCfg.enabled;
+        if (isNightMode) {
+          if (hlOn) {
+            u.uAmbientCol.value.setRGB(0.11, 0.15, 0.23);
+            u.uAmbientAlpha.value = 0.28;
+          } else {
+            u.uAmbientCol.value.setRGB(0.42, 0.52, 0.66);
+            u.uAmbientAlpha.value = 0.52;
+          }
+        } else {
+          if (hlOn) {
+            u.uAmbientCol.value.setRGB(0.54, 0.62, 0.72);
+            u.uAmbientAlpha.value = 0.62;
+          } else {
+            u.uAmbientCol.value.setRGB(1.0, 1.0, 1.0);
+            u.uAmbientAlpha.value = 0.82;
+          }
+        }
+
+        // Slot 0: local player headlamp
+        if (hlOn && headlamp.intensity > 0.1) {
+          u.uSpotPos.value[0].copy(headlamp.position);
+          _snowSpotDirTmp.subVectors(headlamp.target.position, headlamp.position).normalize();
+          u.uSpotDir.value[0].copy(_snowSpotDirTmp);
+          u.uSpotCol.value[0].copy(headlamp.color);
+          const hlBright = Math.max(0.2, Math.min(2.5, (Number(headlampCfg.brightness) || 100) / 100));
+          u.uSpotParams.value[0].set(
+            Math.cos(headlamp.angle),
+            Math.cos(headlamp.angle * 0.46),
+            headlamp.distance,
+            1.45 * hlBright
+          );
+        } else {
+          u.uSpotParams.value[0].w = 0;
+        }
+
+        // Slots 1..4: pooled remote player headlamps
+        for (let i = 0; i < REMOTE_HL_POOL_SIZE; i++) {
+          const rhl = remoteHeadlampPool[i];
+          const slot = i + 1;
+          if (rhl && rhl.intensity > 0.1) {
+            u.uSpotPos.value[slot].copy(rhl.position);
+            _snowSpotDirTmp.subVectors(rhl.target.position, rhl.position).normalize();
+            u.uSpotDir.value[slot].copy(_snowSpotDirTmp);
+            u.uSpotCol.value[slot].copy(rhl.color);
+            u.uSpotParams.value[slot].set(
+              Math.cos(rhl.angle),
+              Math.cos(rhl.angle * 0.46),
+              rhl.distance,
+              Math.min(2.2, (rhl.intensity / 110) * 1.35)
+            );
+          } else {
+            u.uSpotParams.value[slot].w = 0;
+          }
+        }
+
+        // Slope floodlights (up to 8 active lamps)
+        let li = 0;
+        for (let i = 0; i < slopeLightPool.length && li < SNOW_LAMP_COUNT; i++) {
+          const pl = slopeLightPool[i];
+          if (pl && pl.intensity > 0.5) {
+            u.uLampPos.value[li].copy(pl.position);
+            u.uLampInt.value[li] = pl.intensity / 28.0;
+            li++;
+          }
+        }
+        for (; li < SNOW_LAMP_COUNT; li++) {
+          u.uLampInt.value[li] = 0;
+        }
+      }
 
       function rebuildSnowflakes(count) {
         if (snowField) {
@@ -4162,11 +4495,92 @@
         n.needsUpdate = true;
         return g;
       })();
-      const powderPuffMat = new THREE.MeshLambertMaterial({
-        map: powderPuffTex,
-        color: 0xffffff,
+      const powderPuffMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uMap: { value: powderPuffTex },
+          uAmbientCol: snowFieldMat.uniforms.uAmbientCol,
+          uAmbientAlpha: snowFieldMat.uniforms.uAmbientAlpha,
+          uSpotPos: snowFieldMat.uniforms.uSpotPos,
+          uSpotDir: snowFieldMat.uniforms.uSpotDir,
+          uSpotCol: snowFieldMat.uniforms.uSpotCol,
+          uSpotParams: snowFieldMat.uniforms.uSpotParams,
+          uLampPos: snowFieldMat.uniforms.uLampPos,
+          uLampInt: snowFieldMat.uniforms.uLampInt
+        },
+        vertexShader: `
+          uniform vec3 uAmbientCol;
+          uniform float uAmbientAlpha;
+          uniform vec3 uSpotPos[5];
+          uniform vec3 uSpotDir[5];
+          uniform vec3 uSpotCol[5];
+          uniform vec4 uSpotParams[5];
+          uniform vec3 uLampPos[8];
+          uniform float uLampInt[8];
+          varying vec2 vUv;
+          varying vec3 vLightCol;
+          varying float vAlpha;
+          varying float vDepth;
+          void main() {
+            vUv = uv;
+            vec4 worldPos = modelMatrix * vec4(position, 1.0);
+            vec4 mvPosition = viewMatrix * worldPos;
+            gl_Position = projectionMatrix * mvPosition;
+            vDepth = -mvPosition.z;
+
+            vec3 lit = uAmbientCol;
+            float boostAlpha = 0.0;
+
+            for (int i = 0; i < 5; i++) {
+              float inten = uSpotParams[i].w;
+              if (inten <= 0.001) continue;
+              vec3 toPuff = worldPos.xyz - uSpotPos[i];
+              float dist = length(toPuff);
+              float maxDist = uSpotParams[i].z;
+              if (dist > maxDist || dist < 0.01) continue;
+              vec3 dir = toPuff / dist;
+              float cosAng = dot(dir, uSpotDir[i]);
+              float cosOuter = uSpotParams[i].x;
+              if (cosAng <= cosOuter) continue;
+              float cosInner = uSpotParams[i].y;
+              float outerCone = smoothstep(cosOuter, mix(cosOuter, 1.0, 0.55), cosAng);
+              float coreCone = smoothstep(cosInner, 1.0, cosAng);
+              float cone = outerCone * 0.55 + coreCone * 0.85;
+              float atten = clamp(1.0 - dist / maxDist, 0.0, 1.0);
+              atten = atten * atten;
+              float contrib = cone * atten * inten;
+              lit += uSpotCol[i] * contrib;
+              boostAlpha = max(boostAlpha, clamp(contrib * 0.65, 0.0, 0.45));
+            }
+
+            for (int j = 0; j < 8; j++) {
+              float li = uLampInt[j];
+              if (li <= 0.01) continue;
+              vec3 dVec = worldPos.xyz - uLampPos[j];
+              float d2 = dot(dVec, dVec);
+              if (d2 > 1400.0) continue;
+              float contrib = li / (1.0 + d2 * 0.012);
+              lit += vec3(1.0, 0.87, 0.64) * contrib;
+              boostAlpha = max(boostAlpha, clamp(contrib * 0.45, 0.0, 0.4));
+            }
+
+            vLightCol = min(lit * 0.68, vec3(0.94));
+            vAlpha = clamp(uAmbientAlpha * 0.78 + boostAlpha, 0.14, 0.78);
+          }
+        `,
+        fragmentShader: `
+          uniform sampler2D uMap;
+          varying vec2 vUv;
+          varying vec3 vLightCol;
+          varying float vAlpha;
+          varying float vDepth;
+          void main() {
+            vec4 tex = texture2D(uMap, vUv);
+            if (tex.a < 0.01) discard;
+            float fogFactor = exp(-0.00004 * vDepth * vDepth);
+            gl_FragColor = vec4(tex.rgb * vLightCol, tex.a * vAlpha * fogFactor);
+          }
+        `,
         transparent: true,
-        opacity: 0.62,
         depthWrite: false,
         side: THREE.DoubleSide
       });
@@ -5346,6 +5760,56 @@
         avArmR.position.set(-0.21, 0.23, 0.12); eyeAviators.add(avArmR);
         headJoint.add(eyeAviators);
 
+        // 3D Worn Headlamp assembly (strap, housing, bezel, glowing LED lens & additive flare — matches headlampCfg!)
+        const wornHeadlampGroup = new THREE.Group();
+        const hlStrapMat = new THREE.MeshStandardMaterial({ color: 0x1b2029, roughness: 0.92, metalness: 0.05 });
+        const hlBodyMat = new THREE.MeshStandardMaterial({ color: 0x252b36, roughness: 0.52, metalness: 0.35 });
+        const hlBezelMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.28, metalness: 0.78 });
+        const hlLensMat = new THREE.MeshBasicMaterial({ color: 0xfff0cc });
+        const hlStrap = new THREE.Mesh(new THREE.CylinderGeometry(0.308, 0.308, 0.048, 16, 1, true), hlStrapMat);
+        hlStrap.position.set(0, 0.365, -0.01);
+        wornHeadlampGroup.add(hlStrap);
+        const hlUnit = new THREE.Group();
+        hlUnit.position.set(0, 0.375, 0.295);
+        hlUnit.rotation.x = 0.24; // ~14 deg downward tilt matching the light emitter!
+        const hlBody = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.072, 0.082), hlBodyMat);
+        hlUnit.add(hlBody);
+        const hlBezel = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.040, 0.022, 12), hlBezelMat);
+        hlBezel.rotation.x = Math.PI * 0.5;
+        hlBezel.position.set(0, 0, 0.046);
+        hlUnit.add(hlBezel);
+        const hlLens = new THREE.Mesh(new THREE.CircleGeometry(0.031, 12), hlLensMat);
+        hlLens.position.set(0, 0, 0.058);
+        hlUnit.add(hlLens);
+        const hlGlowMat = new THREE.SpriteMaterial({
+          map: remoteHlGlowTex,
+          color: new THREE.Color(0xfff0cc),
+          transparent: true,
+          opacity: 0.95,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+        const hlGlowSprite = new THREE.Sprite(hlGlowMat);
+        hlGlowSprite.position.set(0, 0, 0.075);
+        hlGlowSprite.scale.setScalar(0.5);
+        hlUnit.add(hlGlowSprite);
+        wornHeadlampGroup.add(hlUnit);
+        wornHeadlampGroup.visible = false;
+        headJoint.add(wornHeadlampGroup);
+
+        function applyHeadlamp(hlCfg) {
+          const on = !!(hlCfg && hlCfg.enabled);
+          wornHeadlampGroup.visible = on;
+          if (!on) return;
+          const col = (hlCfg && hlCfg.color) || '#fff0cc';
+          const bright = Math.max(0.2, Math.min(2.5, (Number(hlCfg && hlCfg.brightness) || 100) / 100));
+          const widthDeg = Math.max(16, Math.min(72, Number(hlCfg && hlCfg.width) || 42));
+          hlLensMat.color.set(col);
+          hlGlowMat.color.set(col);
+          hlGlowMat.opacity = Math.min(1.0, 0.58 + bright * 0.34);
+          hlGlowSprite.scale.setScalar(0.32 + Math.min(0.68, bright * 0.28) * (0.82 + (widthDeg / 72) * 0.36));
+        }
+
         const eyewearModels = { goggles: eyeGoggles, shield: eyeShield, shades: eyeShades, aviators: eyeAviators };
 
         function makeArm(sideSign) {
@@ -5438,12 +5902,13 @@
           }
         });
 
-        return { root, leanPivot, trickPivot, hips, spine, headJoint, leftLeg, rightLeg, leftArm, rightArm, fpHiddenParts, packGroup, applyModels };
+        return { root, leanPivot, trickPivot, hips, spine, headJoint, leftLeg, rightLeg, leftArm, rightArm, fpHiddenParts, packGroup, applyModels, applyHeadlamp, hlGlowMat };
       }
 
       rig = createRiggedSkier();
       scene.add(rig.root);
       applySkinAndGoggles(false);
+      if (rig && rig.applyHeadlamp) rig.applyHeadlamp(headlampCfg);
 
       // Verlet Ragdoll
       const ragdollGroup = new THREE.Group();
@@ -5941,7 +6406,7 @@
       }
 
       window.addEventListener('wheel', (e) => {
-        if (settingsOpen || customizerOpen || keybindsOpen || peakGenOpen || mpOpen) return;
+        if (settingsOpen || customizerOpen || keybindsOpen || peakGenOpen || headlampOpen || mpOpen) return;
         e.preventDefault();
         if (freecamActive) {
           freecamSpeed = Math.max(6, Math.min(110, freecamSpeed - Math.sign(e.deltaY) * 4));
@@ -6156,6 +6621,7 @@
         closeSettings();
         closeCustomizer();
         closeKeybinds();
+        closeHeadlamp();
         clearResetPeakGenConfirm();
         syncPeakGenUI();
         peakGenOpen = true;
@@ -6169,6 +6635,127 @@
       document.getElementById('openPeakGenBtn').addEventListener('click', openPeakGen);
       document.getElementById('closePeakGenBtn').addEventListener('click', closePeakGen);
       syncPeakGenUI();
+
+      // =====================================================================
+      // HEADLAMP CUSTOMIZATION PANEL (SAVED TO LOCALSTORAGE)
+      // =====================================================================
+      const headlampPanel = document.getElementById('headlampPanel');
+      const openHeadlampBtn = document.getElementById('openHeadlampBtn');
+      const hlToggleBtn = document.getElementById('hlToggleBtn');
+      const hlWidthSlider = document.getElementById('hlWidthSlider');
+      const hlWidthVal = document.getElementById('hlWidthVal');
+      const hlBrightSlider = document.getElementById('hlBrightSlider');
+      const hlBrightVal = document.getElementById('hlBrightVal');
+      const hlLengthSlider = document.getElementById('hlLengthSlider');
+      const hlLengthVal = document.getElementById('hlLengthVal');
+      const hlColorInput = document.getElementById('hlColorInput');
+      const hlColorVal = document.getElementById('hlColorVal');
+      const hlSwatches = [...document.querySelectorAll('[data-hl-color]')];
+
+      function saveHeadlampCfg() {
+        try { lsSet(HEADLAMP_KEY, JSON.stringify(headlampCfg)); } catch {}
+      }
+
+      function syncHeadlampUI() {
+        const on = !!headlampCfg.enabled;
+        if (openHeadlampBtn) {
+          openHeadlampBtn.textContent = on ? 'HEADLAMP: ON' : 'HEADLAMP: OFF';
+          openHeadlampBtn.style.borderColor = on ? 'rgba(56, 189, 248, 0.7)' : '';
+          openHeadlampBtn.style.color = on ? '#e0f2fe' : '';
+        }
+        if (hlToggleBtn) {
+          hlToggleBtn.textContent = on ? 'HEADLAMP: ON' : 'HEADLAMP: OFF';
+          hlToggleBtn.style.background = on ? 'rgba(56, 189, 248, 0.24)' : 'rgba(255, 255, 255, 0.06)';
+          hlToggleBtn.style.borderColor = on ? 'rgba(56, 189, 248, 0.7)' : 'rgba(255, 255, 255, 0.18)';
+          hlToggleBtn.style.color = on ? '#e0f2fe' : 'rgba(255, 255, 255, 0.65)';
+        }
+        if (hlWidthSlider) hlWidthSlider.value = String(headlampCfg.width);
+        if (hlWidthVal) hlWidthVal.textContent = `${headlampCfg.width}°`;
+        if (hlBrightSlider) hlBrightSlider.value = String(headlampCfg.brightness);
+        if (hlBrightVal) hlBrightVal.textContent = `${headlampCfg.brightness}%`;
+        if (hlLengthSlider) hlLengthSlider.value = String(headlampCfg.length);
+        if (hlLengthVal) hlLengthVal.textContent = `${headlampCfg.length}m`;
+        const hex = (headlampCfg.color || '#fff0cc').toLowerCase();
+        if (hlColorInput) hlColorInput.value = hex;
+        if (hlColorVal) hlColorVal.textContent = hex.toUpperCase();
+        for (const sw of hlSwatches) {
+          sw.classList.toggle('active', (sw.dataset.hlColor || '').toLowerCase() === hex);
+        }
+      }
+
+      let hlSyncTimer = null;
+      function applyHeadlampChange(save = true) {
+        if (save) saveHeadlampCfg();
+        syncHeadlampUI();
+        applyDayNight(false);
+        if (rig && rig.applyHeadlamp) rig.applyHeadlamp(headlampCfg);
+        if (save && typeof mpBroadcastProfile === 'function' && mpRole !== 'offline') {
+          if (hlSyncTimer) clearTimeout(hlSyncTimer);
+          hlSyncTimer = setTimeout(() => {
+            hlSyncTimer = null;
+            mpBroadcastProfile();
+          }, 120);
+        }
+      }
+
+      function openHeadlamp() {
+        closeSettings();
+        closeCustomizer();
+        closeKeybinds();
+        closePeakGen();
+        syncHeadlampUI();
+        headlampOpen = true;
+        if (headlampPanel) headlampPanel.classList.add('open');
+      }
+      function closeHeadlamp() {
+        headlampOpen = false;
+        if (headlampPanel) headlampPanel.classList.remove('open');
+      }
+
+      if (openHeadlampBtn) openHeadlampBtn.addEventListener('click', openHeadlamp);
+      document.getElementById('closeHeadlampBtn').addEventListener('click', closeHeadlamp);
+      if (hlToggleBtn) {
+        hlToggleBtn.addEventListener('click', () => {
+          headlampCfg.enabled = !headlampCfg.enabled;
+          applyHeadlampChange(true);
+        });
+      }
+      if (hlWidthSlider) {
+        hlWidthSlider.addEventListener('input', () => {
+          headlampCfg.width = Number(hlWidthSlider.value);
+          applyHeadlampChange(true);
+        });
+      }
+      if (hlBrightSlider) {
+        hlBrightSlider.addEventListener('input', () => {
+          headlampCfg.brightness = Number(hlBrightSlider.value);
+          applyHeadlampChange(true);
+        });
+      }
+      if (hlLengthSlider) {
+        hlLengthSlider.addEventListener('input', () => {
+          headlampCfg.length = Number(hlLengthSlider.value);
+          applyHeadlampChange(true);
+        });
+      }
+      if (hlColorInput) {
+        hlColorInput.addEventListener('input', () => {
+          headlampCfg.color = hlColorInput.value;
+          applyHeadlampChange(true);
+        });
+      }
+      for (const sw of hlSwatches) {
+        sw.addEventListener('click', () => {
+          headlampCfg.color = sw.dataset.hlColor || '#fff0cc';
+          applyHeadlampChange(true);
+        });
+      }
+      document.getElementById('resetHeadlampBtn').addEventListener('click', () => {
+        const keepOn = headlampCfg.enabled;
+        headlampCfg = { ...DEFAULT_HEADLAMP, enabled: keepOn };
+        applyHeadlampChange(true);
+      });
+      syncHeadlampUI();
 
       // =====================================================================
       // REBINDABLE KEYBINDS SYSTEM (SAVED TO LOCALSTORAGE)
@@ -6337,6 +6924,7 @@
           if (freecamActive) { e.preventDefault(); setFreecam(false); return; }
           if (spectateTargetId) { e.preventDefault(); stopSpectating(); return; }
           if (mpOpen) { closeMpPanel(); return; }
+          if (headlampOpen) { closeHeadlamp(); return; }
           if (peakGenOpen) { closePeakGen(); return; }
           if (keybindsOpen) { closeKeybinds(); return; }
           if (customizerOpen) { closeCustomizer(); return; }
@@ -6348,17 +6936,17 @@
           }
         }
         if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) return;
-        if (e.code === 'KeyT' && !settingsOpen && !customizerOpen && !keybindsOpen && !peakGenOpen && !mpOpen && (state === 'playing' || state === 'ragdoll')) {
+        if (e.code === 'KeyT' && !settingsOpen && !customizerOpen && !keybindsOpen && !peakGenOpen && !headlampOpen && !mpOpen && (state === 'playing' || state === 'ragdoll')) {
           e.preventDefault();
           openGameChat();
           return;
         }
-        if (e.code === 'KeyC' && !settingsOpen && !customizerOpen && !keybindsOpen && !peakGenOpen && !mpOpen && !chatOpen) {
+        if (e.code === 'KeyC' && !settingsOpen && !customizerOpen && !keybindsOpen && !peakGenOpen && !headlampOpen && !mpOpen && !chatOpen) {
           e.preventDefault();
           setFreecam(!freecamActive);
           return;
         }
-        if (e.code === 'KeyV' && !settingsOpen && !customizerOpen && !keybindsOpen && !peakGenOpen && !mpOpen && !chatOpen) {
+        if (e.code === 'KeyV' && !settingsOpen && !customizerOpen && !keybindsOpen && !peakGenOpen && !headlampOpen && !mpOpen && !chatOpen) {
           e.preventDefault();
           cycleSpectate();
           return;
@@ -6381,7 +6969,7 @@
             return;
           }
         }
-        if (state === 'ragdoll' || settingsOpen || customizerOpen || keybindsOpen || peakGenOpen || mpOpen || chatOpen || spectateTargetId) return;
+        if (state === 'ragdoll' || settingsOpen || customizerOpen || keybindsOpen || peakGenOpen || headlampOpen || mpOpen || chatOpen || spectateTargetId) return;
 
         if (matchesBind(e.code, 'left')) keys.left = true;
         if (matchesBind(e.code, 'right')) keys.right = true;
@@ -6568,7 +7156,7 @@
 
       canvas.addEventListener('pointerdown', (e) => {
         if (e.pointerType !== 'touch') return;
-        if (state !== 'playing' || settingsOpen || customizerOpen || keybindsOpen || peakGenOpen || mpOpen || chatOpen || freecamActive || spectateTargetId) return;
+        if (state !== 'playing' || settingsOpen || customizerOpen || keybindsOpen || peakGenOpen || headlampOpen || mpOpen || chatOpen || freecamActive || spectateTargetId) return;
         e.preventDefault();
         const side = e.clientX < window.innerWidth * 0.5 ? 'left' : 'right';
         activeTouches.set(e.pointerId, { side, startY: e.clientY, curY: e.clientY, startTime: performance.now() });
@@ -7071,7 +7659,7 @@
       let normalRefreshTimer = 0;
 
       function stepPhysics(dt) {
-        if (state !== 'playing' || settingsOpen || customizerOpen || keybindsOpen || peakGenOpen || mpOpen || freecamActive || spectateTargetId) return;
+        if (state !== 'playing' || settingsOpen || customizerOpen || keybindsOpen || peakGenOpen || headlampOpen || mpOpen || freecamActive || spectateTargetId) return;
 
         ensureChunksAround(skier.z);
         if (skier.grindCooldown > 0) skier.grindCooldown = Math.max(0, skier.grindCooldown - dt);
@@ -8285,11 +8873,16 @@
         const nameplate = makeNameplateSprite(name);
         remRig.root.add(nameplate.sprite);
 
+        // Apply remote player's 3D worn headlamp assembly (matches their headlamp config!)
+        const remHl = { ...DEFAULT_HEADLAMP, ...(s.headlamp && typeof s.headlamp === 'object' ? s.headlamp : {}) };
+        if (remRig.applyHeadlamp) remRig.applyHeadlamp(remHl);
+
         scene.add(remRig.root);
         return {
           id,
           name: name || 'SKIER',
           skin: s,
+          headlamp: remHl,
           mats,
           rig: remRig,
           root: remRig.root,
@@ -8350,6 +8943,10 @@
           if (s.boots) m.mBoot.color.set(s.boots);
           if (s.skin) m.mSkin.color.set(s.skin);
           if (rem.rig && rem.rig.applyModels) rem.rig.applyModels(s);
+          if (s.headlamp && typeof s.headlamp === 'object') {
+            rem.headlamp = { ...DEFAULT_HEADLAMP, ...s.headlamp };
+            if (rem.rig && rem.rig.applyHeadlamp) rem.rig.applyHeadlamp(rem.headlamp);
+          }
         }
       }
 
@@ -8358,12 +8955,63 @@
         if (!rem) return;
         scene.remove(rem.root);
         if (rem.nameplate && rem.nameplate.tex) rem.nameplate.tex.dispose();
+        if (rem.rig && rem.rig.hlGlowMat) rem.rig.hlGlowMat.dispose();
         mpRemotes.delete(id);
         renderMpRoster();
       }
 
       function clearAllRemotes() {
         for (const id of [...mpRemotes.keys()]) removeRemoteSkier(id);
+        for (const rhl of remoteHeadlampPool) rhl.intensity = 0;
+      }
+
+      function updateRemoteHeadlamps() {
+        if (isTomatoMode() || mpRemotes.size === 0) {
+          for (const rhl of remoteHeadlampPool) rhl.intensity = 0;
+          return;
+        }
+        const candidates = [];
+        for (const rem of mpRemotes.values()) {
+          if (!rem.headlamp || !rem.headlamp.enabled) continue;
+          const dSq = rem.pos.distanceToSquared(camera.position);
+          if (dSq > 260 * 260) continue;
+          candidates.push({ rem, dSq });
+        }
+        candidates.sort((a, b) => a.dSq - b.dSq);
+        for (let i = 0; i < REMOTE_HL_POOL_SIZE; i++) {
+          const rhl = remoteHeadlampPool[i];
+          if (i >= candidates.length) {
+            rhl.intensity = 0;
+            continue;
+          }
+          const rem = candidates[i].rem;
+          const hl = rem.headlamp;
+          const hlBright = Math.max(0.2, Math.min(2.5, (Number(hl.brightness) || 100) / 100));
+          const hlAngle = THREE.MathUtils.degToRad(Math.max(16, Math.min(72, Number(hl.width) || 42)));
+          const hlDist = Math.max(30, Math.min(240, Number(hl.length) || 110));
+          rhl.color.set(hl.color || '#fff0cc');
+          rhl.angle = hlAngle;
+          rhl.distance = hlDist;
+          rhl.intensity = (isNightMode ? 125 : 85) * hlBright;
+
+          const reach = Math.min(36, Math.max(12, hlDist * 0.3));
+          if (rem.rig && rem.rig.headJoint) {
+            rem.rig.root.updateMatrixWorld(true);
+            rem.rig.headJoint.getWorldPosition(_rhlPos);
+            rem.rig.headJoint.getWorldQuaternion(_rhlQuat);
+            _rhlOff.set(0, 0.375, 0.35).applyQuaternion(_rhlQuat);
+            _rhlPos.add(_rhlOff);
+            _rhlDir.set(0, -0.24, 0.97).normalize().applyQuaternion(_rhlQuat);
+            rhl.position.copy(_rhlPos);
+            rhl.target.position.copy(_rhlPos).addScaledVector(_rhlDir, reach);
+          } else {
+            _rhlPos.set(rem.pos.x, rem.pos.y + 1.65, rem.pos.z);
+            _rhlDir.set(Math.sin(rem.heading), -0.24, Math.cos(rem.heading)).normalize();
+            rhl.position.copy(_rhlPos);
+            rhl.target.position.copy(_rhlPos).addScaledVector(_rhlDir, reach);
+          }
+          rhl.target.updateMatrixWorld();
+        }
       }
 
       function renderMpRoster() {
@@ -8437,9 +9085,13 @@
         mpSendRaw({ type: 'world', mGen: { ...mGen }, peakGen: { ...peakGen } });
       }
 
+      function getMpSyncSkin() {
+        return { ...skierSkin, headlamp: { ...headlampCfg } };
+      }
+
       function mpBroadcastProfile() {
         if (mpRole === 'offline') return;
-        mpSendRaw({ type: 'profile', id: mpMyId, name: mpPlayerName, skin: { ...skierSkin } });
+        mpSendRaw({ type: 'profile', id: mpMyId, name: mpPlayerName, skin: getMpSyncSkin() });
       }
 
       function handleMpMessage(msg) {
@@ -8631,7 +9283,7 @@
           ws.send(JSON.stringify({
             type: 'host',
             name: mpPlayerName,
-            skin: { ...skierSkin },
+            skin: getMpSyncSkin(),
             mGen: { ...mGen },
             peakGen: { ...peakGen }
           }));
@@ -8651,7 +9303,7 @@
             type: 'join',
             code,
             name: mpPlayerName,
-            skin: { ...skierSkin }
+            skin: getMpSyncSkin()
           }));
         });
       }
@@ -8792,6 +9444,8 @@
           rem.wasGrounded = rem.grounded;
         }
 
+        updateRemoteHeadlamps();
+
         if (now - mpLastHudUpdate >= 350) {
           mpLastHudUpdate = now;
           renderMpRoster();
@@ -8862,6 +9516,7 @@
         closeCustomizer();
         closeKeybinds();
         closePeakGen();
+        closeHeadlamp();
         mpOpen = true;
         renderMpRoster();
         refreshPublicRoomCounts();
@@ -9014,7 +9669,7 @@
 
       canvas.addEventListener('pointerdown', (e) => {
         const canRideDrag = e.pointerType !== 'touch' && e.button === 0 && state === 'playing' &&
-          !settingsOpen && !customizerOpen && !keybindsOpen && !peakGenOpen && !mpOpen && !chatOpen &&
+          !settingsOpen && !customizerOpen && !keybindsOpen && !peakGenOpen && !headlampOpen && !mpOpen && !chatOpen &&
           !fpvLockEnabled && camZoom >= 0.14;
         if (!freecamActive && !spectateTargetId && !canRideDrag) return;
         camDragActive = true;
@@ -9259,6 +9914,7 @@
         sunLight.position.set(focusX + 70, focusY + 120, focusZ + 45);
         sunLight.target.position.set(focusX, focusY, focusZ + 10);
         updateSlopeLightPool(focusX, focusZ, dt);
+        updateHeadlamp(focusX, focusY, focusZ);
 
         if (showFpsCounter && fpsCounterEl) {
           fpsFrames++;
@@ -9273,8 +9929,7 @@
         }
 
         const activeFpv = !customizerOpen && state === 'playing' && camZoom < 0.14;
-        snowFieldMat.uniforms.uNight.value = isNightMode ? 1.0 : 0.0;
-        snowFieldMat.uniforms.uFpv.value = activeFpv ? 1.0 : 0.0;
+        updateSnowflakeLighting();
         snowFieldMat.uniforms.uPixelRatio.value = renderer.getPixelRatio();
         streakMat.color.setHex(isNightMode ? 0x8ea8cc : 0xffffff);
         const grabFxBoost = (state === 'playing' && !skier.grounded && skier.grabType) ? 0.22 : 0;
