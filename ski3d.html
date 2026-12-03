@@ -2152,6 +2152,7 @@
       // =====================================================================
       const NIGHT_KEY = 'algot_ski3d_night_v1';
       let isNightMode = lsGet(NIGHT_KEY) === '1';
+      let _eyewearEnvHook = null;
       const timeBtn = document.getElementById('timeBtn');
 
       // Real 4K 360° Night Skybox (from uploaded USDZ) & glowing moon — renders cleanly behind any render distance!
@@ -2439,10 +2440,7 @@
 
       function applyDayNight(save = true) {
         if (timeBtn) timeBtn.textContent = isNightMode ? 'TIME: NIGHT' : 'TIME: DAY';
-        if (typeof mGoggle !== 'undefined' && typeof eyewearEnvDay !== 'undefined') {
-          mGoggle.envMap = isNightMode ? eyewearEnvNight : eyewearEnvDay;
-          mGoggle.needsUpdate = true;
-        }
+        if (_eyewearEnvHook) _eyewearEnvHook(isNightMode);
         const holy = isHolyShitMode();
         const hlOn = !!headlampCfg.enabled;
         const hlBright = Math.max(0.2, Math.min(2.5, (Number(headlampCfg.brightness) || 100) / 100));
@@ -5510,6 +5508,10 @@
         envMap: isNightMode ? eyewearEnvNight : eyewearEnvDay,
         envMapIntensity: 2.4
       });
+      _eyewearEnvHook = (night) => {
+        mGoggle.envMap = night ? eyewearEnvNight : eyewearEnvDay;
+        mGoggle.needsUpdate = true;
+      };
       const mPack = new THREE.MeshStandardMaterial({ color: 0x334155, flatShading: true, roughness: 0.8 });
       const mPole = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, flatShading: true, metalness: 0.45, roughness: 0.35 });
       const mBamboo = new THREE.MeshStandardMaterial({ color: 0xc89d54, flatShading: true, metalness: 0.05, roughness: 0.62 });
