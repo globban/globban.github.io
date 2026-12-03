@@ -7350,6 +7350,12 @@
       rig.root.traverse((obj) => {
         if (obj.isMesh) {
           obj.userData.rigMeshIdx = rigMeshList.length;
+          // Tag ski meshes so painting/stamping on skis never bleeds onto the skier body (and vice versa!)
+          let isSki = false;
+          for (let p = obj; p; p = p.parent) {
+            if (p === rig.leftLeg.skiGroup || p === rig.rightLeg.skiGroup) { isSki = true; break; }
+          }
+          obj.userData.isSkiMesh = isSki;
           rigMeshList.push(obj);
         }
       });
@@ -8044,7 +8050,7 @@
       const _projRotR = new THREE.Vector3();
       const _projRotU = new THREE.Vector3();
 
-      function captureCameraProjectionTargets(hitPoint, halfW, halfH, depthTol, rotRad = 0) {
+      function captureCameraProjectionTargets(hitPoint, halfW, halfH, depthTol, rotRad = 0, hitMesh = null) {
         camera.updateMatrixWorld(true);
         _projRayDir.subVectors(hitPoint, camera.position).normalize();
         _projCamUp.setFromMatrixColumn(camera.matrixWorld, 1).normalize();
@@ -8059,12 +8065,14 @@
           _projCamUp.copy(_projRotU);
         }
 
+        const filterSki = hitMesh ? !!hitMesh.userData.isSkiMesh : null;
         const boundR = Math.hypot(halfW, halfH, depthTol) + 0.08;
         _projSphere.set(hitPoint, boundR);
         const targets = [];
         for (let mIdx = 0; mIdx < rigMeshList.length; mIdx++) {
           const m = rigMeshList[mIdx];
           if (!m || !m.geometry || !m.geometry.attributes || !m.geometry.attributes.position) continue;
+          if (filterSki !== null && !!m.userData.isSkiMesh !== filterSki) continue;
           let vis = true;
           for (let p = m; p; p = p.parent) { if (!p.visible) { vis = false; break; } }
           if (!vis) continue;
@@ -8273,7 +8281,7 @@
           const alpha = parseFloat(studioBrushOpacity && studioBrushOpacity.value) || 1.0;
           const worldR = Math.max(0.012, sz * 0.34);
           const depthTol = Math.max(0.11, worldR * 2.0);
-          const targets = captureCameraProjectionTargets(hit.point, worldR, worldR, depthTol, rotRad);
+          const targets = captureCameraProjectionTargets(hit.point, worldR, worldR, depthTol, rotRad, hit.object);
           if (!targets.length) { clearStudioHoverPreview(); return; }
           showStudioPreviewOnTargets(targets, worldR, worldR, depthTol, getBrushDabTexture(col, shape), alpha);
         } else if (studioTool === 'text') {
@@ -8292,7 +8300,7 @@
           const halfH = Math.max(0.025, sz * 0.22);
           const halfW = halfH / Math.max(0.1, cachedPreviewTextBuilt.aspect);
           const depthTol = Math.max(0.18, Math.max(halfW, halfH) * 0.95);
-          const targets = captureCameraProjectionTargets(hit.point, halfW, halfH, depthTol, rotRad);
+          const targets = captureCameraProjectionTargets(hit.point, halfW, halfH, depthTol, rotRad, hit.object);
           if (!targets.length) { clearStudioHoverPreview(); return; }
           showStudioPreviewOnTargets(targets, halfW, halfH, depthTol, cachedPreviewTextBuilt.tex, 0.92);
         } else if (studioTool === 'image') {
@@ -8309,7 +8317,7 @@
             flipH: !!(studioImageFlipH && studioImageFlipH.checked)
           };
           const alpha = parseFloat(studioImageOpacity && studioImageOpacity.value) || 1.0;
-          const targets = captureCameraProjectionTargets(hit.point, halfW, halfH, depthTol, rotRad);
+          const targets = captureCameraProjectionTargets(hit.point, halfW, halfH, depthTol, rotRad, hit.object);
           if (!targets.length) { clearStudioHoverPreview(); return; }
           getHighResImageTexture(studioImportedImgData.data, imgOpts, (tex) => {
             if (customizerOpen && studioTool === 'image') {
@@ -8353,7 +8361,7 @@
           }
 
           const stampDabAt = (pt) => {
-            const targets = captureCameraProjectionTargets(pt, worldR, worldR, depthTol, rotRad);
+            const targets = captureCameraProjectionTargets(pt, worldR, worldR, depthTol, rotRad, hit.object);
             if (!targets.length) return;
             const dab = { targets, halfW: +worldR.toFixed(4), halfH: +worldR.toFixed(4), depth: +depthTol.toFixed(4) };
             activePaintStroke.dabs.push(dab);
@@ -8405,7 +8413,7 @@
           const halfH = Math.max(0.025, sz * 0.22);
           const halfW = halfH / Math.max(0.1, built.aspect);
           const depthTol = Math.max(0.18, Math.max(halfW, halfH) * 0.95);
-          const targets = captureCameraProjectionTargets(hit.point, halfW, halfH, depthTol, rotRad);
+          const targets = captureCameraProjectionTargets(hit.point, halfW, halfH, depthTol, rotRad, hit.object);
           if (!targets.length) {
             built.tex.dispose();
             return false;
@@ -8451,7 +8459,7 @@
           const bright = parseFloat(studioImageBright && studioImageBright.value) || 1;
           const opacity = parseFloat(studioImageOpacity && studioImageOpacity.value) || 1.0;
           const flipH = !!(studioImageFlipH && studioImageFlipH.checked);
-          const targets = captureCameraProjectionTargets(hit.point, halfW, halfH, depthTol, rotRad);
+          const targets = captureCameraProjectionTargets(hit.point, halfW, halfH, depthTol, rotRad, hit.object);
           if (!targets.length) return false;
           const op = {
             kind: 'proj_image',
@@ -8598,12 +8606,20 @@
         el.addEventListener('change', refreshPrev);
       });
       window.addEventListener('keydown', (e) => {
-        if (!customizerOpen || studioTool === 'orbit' || !studioDecalRot) return;
+        if (!customizerOpen) return;
         const tag = document.activeElement && document.activeElement.tagName;
         if (tag === 'INPUT' && document.activeElement.type === 'text') return;
         const k = e.key.toLowerCase();
+        // Ctrl+Z / Cmd+Z to Undo last decal/stroke in Customizer Studio
+        if ((e.ctrlKey || e.metaKey) && !e.shiftKey && k === 'z') {
+          e.preventDefault();
+          undoLastDecal();
+          return;
+        }
+        if (studioTool === 'orbit' || !studioDecalRot) return;
         if (k === 'q' || k === 'e') {
-          let deg = (parseFloat(studioDecalRot.value) || 0) + (k === 'q' ? -15 : 15);
+          const step = e.shiftKey ? 1 : 15;
+          let deg = (parseFloat(studioDecalRot.value) || 0) + (k === 'q' ? -step : step);
           if (deg > 180) deg -= 360;
           if (deg < -180) deg += 360;
           studioDecalRot.value = String(Math.round(deg));
