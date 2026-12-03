@@ -579,6 +579,103 @@
       overflow-y: auto;
       box-shadow: 14px 0 42px rgba(0, 0, 0, 0.45);
     }
+    #customizerPanel > * {
+      flex-shrink: 0;
+    }
+    .studio-tools {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .studio-tool-btn {
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 6px 4px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+    }
+    .studio-tool-btn.active {
+      background: rgba(56, 189, 248, 0.34);
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+    .studio-subrow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.82);
+    }
+    .studio-subrow input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 7px;
+      color: #fff;
+      padding: 5px 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .studio-hint {
+      font-size: 10px;
+      color: rgba(148, 163, 184, 0.95);
+      margin-top: 4px;
+      line-height: 1.35;
+    }
+    .saved-skins-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+      min-height: 44px;
+      max-height: 190px;
+      overflow-y: auto;
+      margin-top: 6px;
+      padding: 4px;
+      border-radius: 9px;
+      background: rgba(15, 23, 42, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+    }
+    .saved-skin-item {
+      display: flex;
+      flex-shrink: 0;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+      padding: 5px 8px;
+    }
+    .saved-skin-load {
+      flex: 1;
+      text-align: left;
+      background: none;
+      border: 0;
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .saved-skin-del {
+      background: rgba(239, 68, 68, 0.25);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+      border-radius: 6px;
+      width: 22px;
+      height: 22px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
     #customizerPanel.open { display: flex; }
     .custom-section-title {
       font-size: 10px;
@@ -1406,6 +1503,7 @@
         </div>
       </div>
 
+      <button class="mini-btn" id="mpShowCustomBtn" type="button" style="width:100%;padding:9px;margin-top:2px;border-color:rgba(56,189,248,0.45);">SHOW OTHERS' CUSTOMS: ON</button>
       <button class="menu-btn secondary" id="closeMpBtn" type="button" style="padding:10px;margin-top:4px;">DONE</button>
     </div>
   </div>
@@ -1559,6 +1657,93 @@
       <label class="color-row"><span>Boots</span><input type="color" id="colBoots" value="#0f172a" /></label>
       <label class="color-row"><span>Poles</span><input type="color" id="colPoles" value="#cbd5e1" /></label>
     </div>
+
+    <div class="custom-section-title">3D Studio: Paint, Text &amp; Images</div>
+    <div class="studio-tools" id="studioToolBar">
+      <button class="studio-tool-btn active" type="button" data-studio-tool="orbit">ROTATE</button>
+      <button class="studio-tool-btn" type="button" data-studio-tool="paint">PAINT</button>
+      <button class="studio-tool-btn" type="button" data-studio-tool="text">TEXT</button>
+      <button class="studio-tool-btn" type="button" data-studio-tool="image">IMAGE</button>
+    </div>
+    <div class="studio-subrow" id="studioRotRow" style="display:none;">
+      <span style="min-width:46px;">Rotate</span>
+      <input type="range" id="studioDecalRot" min="-180" max="180" step="1" value="0" style="flex:1;" title="Rotation angle (or press Q / E)" />
+      <span id="studioDecalRotVal" style="min-width:34px;text-align:right;font-variant-numeric:tabular-nums;">0°</span>
+    </div>
+    <div id="studioPaintOpts" style="display:none;flex-direction:column;gap:5px;">
+      <div class="studio-subrow">
+        <input type="color" id="studioBrushColor" value="#38bdf8" style="width:28px;height:26px;border:0;border-radius:6px;background:transparent;cursor:pointer;" />
+        <select id="studioBrushShape" style="flex:1;padding:4px 6px;border-radius:7px;background:rgba(15,23,42,0.85);color:#f8fafc;border:1px solid rgba(148,163,184,0.35);font-size:11px;">
+          <option value="circle">Circle Brush</option>
+          <option value="soft">Soft Airbrush</option>
+          <option value="square">Square Block</option>
+          <option value="diamond">Diamond</option>
+          <option value="star">Star Stamp</option>
+          <option value="stripe">Chisel Stripe</option>
+          <option value="splatter">Spray Splatter</option>
+        </select>
+      </div>
+      <div class="studio-subrow">
+        <span>Size</span>
+        <input type="range" id="studioBrushSize" min="0.02" max="0.55" step="0.01" value="0.08" style="flex:1;" />
+        <span>Alpha</span>
+        <input type="range" id="studioBrushOpacity" min="0.15" max="1" step="0.05" value="1" style="width:58px;" title="Brush opacity" />
+      </div>
+    </div>
+    <div id="studioTextOpts" style="display:none;flex-direction:column;gap:5px;">
+      <div class="studio-subrow">
+        <input type="text" id="studioTextInput" maxlength="24" placeholder="Type text, click skier..." value="SEND IT" />
+        <input type="color" id="studioTextColor" value="#ffffff" style="width:28px;height:26px;border:0;border-radius:6px;background:transparent;cursor:pointer;" title="Text fill color" />
+        <input type="color" id="studioTextOutline" value="#000000" style="width:26px;height:26px;border:0;border-radius:6px;background:transparent;cursor:pointer;" title="Outline color" />
+      </div>
+      <div class="studio-subrow">
+        <select id="studioTextFont" style="flex:1;padding:4px 6px;border-radius:7px;background:rgba(15,23,42,0.85);color:#f8fafc;border:1px solid rgba(148,163,184,0.35);font-size:11px;">
+          <option value="bitcount">Bitcount Pixel</option>
+          <option value="impact">Bold Impact</option>
+          <option value="serif">Alpine Serif</option>
+          <option value="mono">Tech Mono</option>
+          <option value="script">Graffiti Script</option>
+          <option value="condensed">Pro Stencil</option>
+        </select>
+        <span>Size</span>
+        <input type="range" id="studioTextSize" min="0.10" max="1.40" step="0.02" value="0.28" style="width:62px;" title="Text size" />
+      </div>
+    </div>
+    <div id="studioImageOpts" style="display:none;flex-direction:column;gap:5px;">
+      <div class="studio-subrow">
+        <input type="file" id="studioImageInput" accept="image/*" style="display:none;" />
+        <button class="mini-btn" id="studioImportImgBtn" type="button">IMPORT IMAGE</button>
+        <span id="studioImgStatus" style="font-size:10px;opacity:0.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:85px;">No image</span>
+        <input type="range" id="studioImageSize" min="0.10" max="1.80" step="0.02" value="0.32" style="width:62px;" title="Image size" />
+      </div>
+      <div class="studio-subrow">
+        <input type="color" id="studioImageTint" value="#ffffff" style="width:26px;height:24px;border:0;border-radius:6px;background:transparent;cursor:pointer;" title="Image color tint" />
+        <span>Tint</span>
+        <input type="range" id="studioImageTintAmt" min="0" max="1" step="0.05" value="0" style="width:52px;" title="Tint strength" />
+        <span>Bright</span>
+        <input type="range" id="studioImageBright" min="0.4" max="1.8" step="0.05" value="1" style="width:52px;" title="Brightness" />
+      </div>
+      <div class="studio-subrow">
+        <span>Alpha</span>
+        <input type="range" id="studioImageOpacity" min="0.15" max="1" step="0.05" value="1" style="flex:1;" title="Image opacity" />
+        <label style="display:flex;align-items:center;gap:4px;font-size:10px;cursor:pointer;">
+          <input type="checkbox" id="studioImageFlipH" /> Flip H
+        </label>
+      </div>
+    </div>
+    <div class="studio-subrow">
+      <button class="mini-btn" id="studioFlipSkisBtn" type="button">FLIP SKIS: OFF</button>
+      <button class="mini-btn" id="studioUndoDecalBtn" type="button">UNDO</button>
+      <button class="mini-btn" id="studioClearDecalsBtn" type="button">CLEAR</button>
+    </div>
+    <div class="studio-hint" id="studioHint">Drag to rotate skier 360° • Scroll to zoom • Flip Skis to paint/draw on ski underside!</div>
+
+    <div class="custom-section-title">Saved Skins</div>
+    <div class="studio-subrow">
+      <input type="text" id="saveSkinNameInput" maxlength="24" placeholder="Skin name..." />
+      <button class="mini-btn" id="saveSkinSlotBtn" type="button">SAVE SKIN</button>
+    </div>
+    <div class="saved-skins-list" id="savedSkinsList"></div>
 
     <div class="setting-btn-row" style="margin-top:auto;padding-top:6px;">
       <button class="mini-btn" id="resetSkinBtn" type="button">RESET</button>
@@ -3215,7 +3400,7 @@
         return baseSlopeHeightNoKickers(x, z) + kickerBoostAt(x, z);
       }
 
-      function getParkFeatureTopY(f, z) {
+      function getParkFeatureRawTopY(f, z) {
         const t = Math.max(0, Math.min(1, (z - f.zStart) / Math.max(0.1, f.len)));
         const fx = getParkFeatureCenterX(f, z);
         const yStart = baseTerrainWithKickersOnly(getParkFeatureCenterX(f, f.zStart), f.zStart);
@@ -3228,29 +3413,93 @@
       }
 
       // Single source of truth for rendered 3D viewport rail/box segments so hitboxes match the viewport 1:1!
+      // Applies smooth upper-envelope bending over jumps & rollers so rails/boxes arch gracefully instead of kinking!
       function getParkFeatureSegments(f) {
         if (f._cachedSegs) return f._cachedSegs;
         const isBox = (f.kind === 'box' || f.kind === 'pyramid_box');
         const segs = isBox
-          ? (f.kind === 'pyramid_box' ? 10 : 8)
-          : ((f.kind === 'rainbow' || f.kind === 's_rail' || f.kind === 'vertical_s_rail') ? 22 : (f.kind === 'staircase' ? 16 : 10));
+          ? (f.kind === 'pyramid_box' ? 20 : 18)
+          : ((f.kind === 'rainbow' || f.kind === 's_rail' || f.kind === 'vertical_s_rail' || f.kind === 'staircase') ? 24 : 18);
         const radius = isBox ? 0 : (f.kind === 'pvc_pipe' ? 0.40 : 0.23);
         const halfW = isBox ? (f.boxWidth * 0.5) : radius;
+
+        // Sample & smooth the terrain support curve so features bend smoothly over jumps without sharp corners or clipping!
+        const zs = new Float64Array(segs + 1);
+        const xs = new Float64Array(segs + 1);
+        const rawGround = new Float64Array(segs + 1);
+        const smoothSupport = new Float64Array(segs + 1);
+        const yStart = baseTerrainWithKickersOnly(getParkFeatureCenterX(f, f.zStart), f.zStart);
+        const yEnd = baseTerrainWithKickersOnly(getParkFeatureCenterX(f, f.zEnd), f.zEnd);
+        for (let i = 0; i <= segs; i++) {
+          const t = i / segs;
+          const z = f.zStart + t * f.len;
+          const x = getParkFeatureCenterX(f, z);
+          const gY = baseTerrainWithKickersOnly(x, z);
+          const linY = yStart + (yEnd - yStart) * t;
+          zs[i] = z;
+          xs[i] = x;
+          rawGround[i] = gY;
+          smoothSupport[i] = Math.max(linY, gY);
+        }
+        // Upper-envelope smoothing: softly arches over jumps while pinning endpoints cleanly to ramp/exit ground!
+        const tmp = new Float64Array(segs + 1);
+        for (let pass = 0; pass < 5; pass++) {
+          tmp[0] = smoothSupport[0];
+          tmp[segs] = smoothSupport[segs];
+          for (let i = 1; i < segs; i++) {
+            const avg = 0.25 * smoothSupport[i - 1] + 0.5 * smoothSupport[i] + 0.25 * smoothSupport[i + 1];
+            tmp[i] = Math.max(rawGround[i], avg);
+          }
+          smoothSupport.set(tmp);
+        }
+        // Final light C2 pass for silk-smooth curvature (with tiny clearance guard so it never dips into a jump lip)
+        for (let pass = 0; pass < 2; pass++) {
+          tmp[0] = smoothSupport[0];
+          tmp[segs] = smoothSupport[segs];
+          for (let i = 1; i < segs; i++) {
+            const avg = 0.22 * smoothSupport[i - 1] + 0.56 * smoothSupport[i] + 0.22 * smoothSupport[i + 1];
+            tmp[i] = Math.max(rawGround[i] - 0.02, avg);
+          }
+          smoothSupport.set(tmp);
+        }
+
+        const topYs = new Float64Array(segs + 1);
+        for (let i = 0; i <= segs; i++) {
+          const t = i / segs;
+          topYs[i] = smoothSupport[i] + f.topOffset + getParkFeatureExtraY(f, t);
+        }
+
         const list = [];
         for (let i = 0; i < segs; i++) {
-          const z0 = f.zStart + (i / segs) * f.len;
-          const z1 = f.zStart + ((i + 1) / segs) * f.len;
-          const x0 = getParkFeatureCenterX(f, z0);
-          const x1 = getParkFeatureCenterX(f, z1);
+          const z0 = zs[i], z1 = zs[i + 1];
+          const x0 = xs[i], x1 = xs[i + 1];
           // For rails, cylinder center is at topY - radius*0.65 so visual top surface is topY + radius*0.35; for boxes, deck top is exact topY!
-          const cy0 = getParkFeatureTopY(f, z0) - radius * 0.65;
-          const cy1 = getParkFeatureTopY(f, z1) - radius * 0.65;
-          const top0 = isBox ? getParkFeatureTopY(f, z0) : (cy0 + radius);
-          const top1 = isBox ? getParkFeatureTopY(f, z1) : (cy1 + radius);
-          list.push({ x0, z0, cy0, top0, x1, z1, cy1, top1, radius, halfW });
+          const cy0 = topYs[i] - radius * 0.65;
+          const cy1 = topYs[i + 1] - radius * 0.65;
+          const top0 = isBox ? topYs[i] : (cy0 + radius);
+          const top1 = isBox ? topYs[i + 1] : (cy1 + radius);
+          const dx = x1 - x0;
+          const dz = Math.max(0.01, z1 - z0);
+          const len2 = dx * dx + dz * dz;
+          const segHorizLen = Math.sqrt(len2);
+          const sinYaw = dx / segHorizLen;
+          const cosYaw = dz / segHorizLen;
+          const yaw = Math.atan2(dx, dz);
+          list.push({
+            x0, z0, cy0, top0,
+            x1, z1, cy1, top1,
+            dx, dz, len2, segHorizLen,
+            sinYaw, cosYaw, yaw,
+            radius, halfW,
+            groundMid: (rawGround[i] + rawGround[i + 1]) * 0.5
+          });
         }
         f._cachedSegs = list;
         return list;
+      }
+
+      function getParkFeatureTopY(f, z) {
+        return sampleParkFeatureExact(f, z).topY;
       }
 
       function sampleParkFeatureExact(f, z) {
@@ -3261,13 +3510,59 @@
         const s = segs[idx];
         const lt = Math.max(0, Math.min(1, (z - s.z0) / Math.max(0.0001, s.z1 - s.z0)));
         return {
-          x: s.x0 + (s.x1 - s.x0) * lt,
+          x: s.x0 + s.dx * lt,
+          z: s.z0 + s.dz * lt,
           topY: s.top0 + (s.top1 - s.top0) * lt,
-          halfW: s.halfW
+          halfW: s.halfW,
+          sinYaw: s.sinYaw,
+          cosYaw: s.cosYaw,
+          yaw: s.yaw
         };
       }
 
-      // Full-ski footprint hitbox matching the EXACT 3D viewport rail/box geometry!
+      // True 3D perpendicular projection onto the nearest rendered rail/box segment!
+      // Matches the exact rotated 3D box deck & rail geometry at ANY windiness angle!
+      function sampleParkFeatureClosest(f, px, pz) {
+        const segs = getParkFeatureSegments(f);
+        const n = segs.length;
+        const uEst = Math.max(0, Math.min(0.999999, (pz - f.zStart) / Math.max(0.001, f.len)));
+        const centerIdx = Math.min(n - 1, Math.floor(uEst * n));
+        const iMin = Math.max(0, centerIdx - 2);
+        const iMax = Math.min(n - 1, centerIdx + 2);
+        let best = null;
+        let bestD2 = Infinity;
+        for (let i = iMin; i <= iMax; i++) {
+          const s = segs[i];
+          const tRaw = ((px - s.x0) * s.dx + (pz - s.z0) * s.dz) / s.len2;
+          const t = Math.max(0, Math.min(1, tRaw));
+          const cx = s.x0 + s.dx * t;
+          const cz = s.z0 + s.dz * t;
+          const rx = px - cx;
+          const rz = pz - cz;
+          const d2 = rx * rx + rz * rz;
+          if (d2 < bestD2) {
+            bestD2 = d2;
+            // Signed perpendicular offset in the segment's local +X frame (cosYaw, -sinYaw)
+            const perpOff = rx * s.cosYaw - rz * s.sinYaw;
+            const alongErr = rx * s.sinYaw + rz * s.cosYaw;
+            best = {
+              x: cx,
+              z: cz,
+              topY: s.top0 + (s.top1 - s.top0) * t,
+              halfW: s.halfW,
+              sinYaw: s.sinYaw,
+              cosYaw: s.cosYaw,
+              yaw: s.yaw,
+              perpOff,
+              alongErr,
+              dist: Math.sqrt(d2)
+            };
+          }
+        }
+        return best;
+      }
+
+      // Full-ski footprint hitbox matching the EXACT 3D viewport rail/box geometry at ANY windiness!
       function findParkFeatureUnderSkis(x, y, z, heading, airQuat, vy) {
         if (peakGen.peakType !== 'park' || vy > 6.5) return null;
         _vLocalFwd.copy(_vFwd).applyQuaternion(airQuat);
@@ -3297,13 +3592,14 @@
           for (let d = -1; d <= 1; d++) {
             const feats = getChunkParkFeatures(ci + d, cx0 + dcx);
             for (const f of feats) {
-              if (z < f.zStart - 1.4 || z > f.zEnd + 1.4) continue;
+              if (z < f.zStart - 2.6 || z > f.zEnd + 2.6) continue;
               for (const [ox, oz] of sampleOffsets) {
                 const px = x + ox, pz = z + oz;
-                if (pz < f.zStart || pz > f.zEnd) continue;
-                const ex = sampleParkFeatureExact(f, pz);
-                if (Math.abs(px - ex.x) <= ex.halfW + 0.04) {
-                  if (y >= ex.topY - 0.30 && y <= ex.topY + 0.34) {
+                const ex = sampleParkFeatureClosest(f, px, pz);
+                if (!ex || Math.abs(ex.alongErr) > 0.22) continue;
+                if (Math.abs(ex.perpOff) <= ex.halfW + 0.04) {
+                  // Zero magnet-snap: only engage when skis actually touch the rail/box surface (no floating-above pull!)
+                  if (y >= ex.topY - 0.18 && y <= ex.topY + 0.09) {
                     return { feat: f, topY: ex.topY };
                   }
                 }
@@ -3314,7 +3610,7 @@
         return null;
       }
 
-      // Under-rail/box collision using the EXACT viewport rail/box segments!
+      // Under-rail/box collision using the EXACT rotated 3D viewport rail/box segments!
       function checkUnderParkFeature(prevX, prevZ, x, y, z, vx, vz, heading, airQuat, isAirborne = false) {
         if (peakGen.peakType !== 'park') return null;
         _vLocalFwd.copy(_vFwd).applyQuaternion(airQuat);
@@ -3332,27 +3628,33 @@
           for (let d = -1; d <= 1; d++) {
             const feats = getChunkParkFeatures(ci + d, cx0 + dcx);
             for (const f of feats) {
-              if (z < f.zStart - 1.3 || z > f.zEnd + 1.3) continue;
+              if (z < f.zStart - 2.4 || z > f.zEnd + 2.4) continue;
               for (const [px, pz] of pts) {
-                if (pz < f.zStart || pz > f.zEnd) continue;
-                const ex = sampleParkFeatureExact(f, pz);
+                const ex = sampleParkFeatureClosest(f, px, pz);
+                if (!ex || Math.abs(ex.alongErr) > 0.20) continue;
                 const hitW = ex.halfW + 0.03;
-                if (Math.abs(px - ex.x) <= hitW) {
+                if (Math.abs(ex.perpOff) <= hitW) {
                   const topY = ex.topY;
-                  const groundY = baseTerrainWithKickersOnly(ex.x, pz);
+                  const groundY = baseTerrainWithKickersOnly(ex.x, ex.z);
                   // Skis are underneath the top deck of the rail/box!
                   if (y < topY - 0.32 && y > groundY - 0.4) {
-                    const prevEx = sampleParkFeatureExact(f, Math.max(f.zStart, Math.min(f.zEnd, prevZ)));
-                    const nearEnd = (prevZ <= f.zStart + 1.45 || prevZ >= f.zEnd - 1.45);
-                    const movingAlong = Math.abs(vz) >= Math.abs(vx) * 0.85;
-                    const cameFromSide = !nearEnd && Math.abs(prevX - prevEx.x) > hitW * 0.72;
-                    if (isAirborne && y >= topY - 0.40) {
-                      return { action: 'auto_jump', feat: f, topY, sideJump: cameFromSide || Math.abs(vx) > 2.2 };
+                    const prevEx = sampleParkFeatureClosest(f, prevX, prevZ);
+                    const nearEnd = (ex.z <= f.zStart + 1.45 || ex.z >= f.zEnd - 1.45);
+                    // Project velocity into the windy rail's own tangent/normal frame!
+                    const vAlong = vx * ex.sinYaw + vz * ex.cosYaw;
+                    const vPerp = vx * ex.cosYaw - vz * ex.sinYaw;
+                    const movingAlong = Math.abs(vAlong) >= Math.abs(vPerp) * 0.85;
+                    const cameFromSide = !nearEnd && prevEx && Math.abs(prevEx.perpOff) > hitW * 0.72;
+                    if (isAirborne && y >= topY - 0.14) {
+                      return { action: 'auto_jump', feat: f, topY, sideJump: cameFromSide || Math.abs(vPerp) > 2.2 };
                     }
                     if (cameFromSide || (!nearEnd && !movingAlong)) {
                       return { action: 'crash', feat: f, topY };
                     }
-                    return { action: 'auto_jump', feat: f, topY, sideJump: false };
+                    if (y >= topY - 0.22) {
+                      return { action: 'auto_jump', feat: f, topY, sideJump: false };
+                    }
+                    return { action: 'crash', feat: f, topY };
                   }
                 }
               }
@@ -3603,7 +3905,7 @@
             const midZ = (s.z0 + s.z1) * 0.5;
             const midY = (s.top0 + s.top1) * 0.5;
             const horizLen = Math.hypot(s.x1 - s.x0, s.z1 - s.z0);
-            const segLen = Math.hypot(horizLen, s.top1 - s.top0) + 0.12;
+            const segLen = Math.hypot(horizLen, s.top1 - s.top0) + 0.22;
             const yaw = Math.atan2(s.x1 - s.x0, s.z1 - s.z0);
             const pitch = -Math.atan2(s.top1 - s.top0, Math.max(0.01, horizLen));
 
@@ -3619,7 +3921,8 @@
             deck.castShadow = true;
             boxGroup.add(deck);
 
-            const bodyH = f.kind === 'pyramid_box' ? 2.4 : (f.topOffset + 0.7);
+            const minGroundH = Math.max(0.6, midY - (s.groundMid ?? (midY - f.topOffset)) + 0.65);
+            const bodyH = Math.max(f.kind === 'pyramid_box' ? 2.4 : (f.topOffset + 0.7), minGroundH);
             const body = new THREE.Mesh(new THREE.BoxGeometry(f.boxWidth - 0.12, bodyH, segLen - 0.04), paintMat);
             body.position.y = -0.14 - bodyH * 0.5;
             body.castShadow = true;
@@ -4772,18 +5075,23 @@
         const capMat = new THREE.MeshStandardMaterial({ color: 0xf4f9ff, flatShading: true, roughness: 0.85 });
         for (let i = 0; i < 20; i++) {
           const angle = (i / 20) * Math.PI * 2;
-          const dist = 250 + (i % 3) * 45;
-          const peakTop = 65 + (i * 37 % 85);
+          const dist = 310 + (i % 3) * 55;
+          const peakTop = 58 + (i * 37 % 72);
+          // Broad, natural alpine mountain slopes (~30-38°) with a separate deep skirt below so they never look like skinny needles or float!
+          const upperH = peakTop + 95;
+          const r = upperH * (1.28 + (i % 4) * 0.14);
           const skirtDepth = 520; // Extends deep below horizon so mountains NEVER float even on 170% steep slopes!
-          const h = peakTop + skirtDepth;
-          const r = 78 + (i * 19 % 46);
+          const segs = 6;
           const group = new THREE.Group();
-          const base = new THREE.Mesh(new THREE.ConeGeometry(r, h, 5), peakMat);
-          base.position.y = peakTop - h * 0.5;
+          const base = new THREE.Mesh(new THREE.ConeGeometry(r, upperH, segs), peakMat);
+          base.position.y = peakTop - upperH * 0.5;
           group.add(base);
-          const capH = 42 + (i * 13 % 28);
-          const capR = r * (capH / h);
-          const cap = new THREE.Mesh(new THREE.ConeGeometry(capR * 1.02, capH, 5), capMat);
+          const skirt = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.12, skirtDepth, segs), peakMat);
+          skirt.position.y = (peakTop - upperH) - skirtDepth * 0.5 + 1.0;
+          group.add(skirt);
+          const capH = 26 + (i * 13 % 20);
+          const capR = r * (capH / upperH);
+          const cap = new THREE.Mesh(new THREE.ConeGeometry(capR * 1.02, capH, segs), capMat);
           cap.position.y = peakTop - capH * 0.5 + 0.5;
           group.add(cap);
           group.position.set(Math.cos(angle) * dist, -15, Math.sin(angle) * dist);
@@ -5152,6 +5460,8 @@
         for (let i = 0; i < maxCount; i++) {
           const mesh = usePuffs ? new THREE.Mesh(powderPuffGeo, powderPuffMat) : new THREE.Mesh(particleGeo, particleMat);
           mesh.visible = false;
+          // Render ski smoke AFTER all 3D decal meshes (renderOrder 1..9) so smoke properly obscures paint/text/images!
+          if (usePuffs) mesh.renderOrder = 10;
           scene.add(mesh);
           particles.push({ mesh, vx: 0, vy: 0, vz: 0, life: 0, maxLife: 1, isPuff: usePuffs, isCloud: false, cloudScale: 1 });
         }
@@ -5444,13 +5754,13 @@
       // =====================================================================
       const mSkiTop = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, flatShading: true, roughness: 0.35, metalness: 0.15 });
       const mSkiAccent = new THREE.MeshStandardMaterial({ color: 0xf97316, flatShading: true, roughness: 0.4 });
-      const mBoot = new THREE.MeshStandardMaterial({ color: 0x0f172a, flatShading: true, roughness: 0.65 });
-      const mPants = new THREE.MeshStandardMaterial({ color: 0x1e293b, flatShading: true, roughness: 0.82 });
-      const mJacket = new THREE.MeshStandardMaterial({ color: 0xf97316, flatShading: true, roughness: 0.72 });
-      const mJacketTrim = new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true, roughness: 0.65 });
-      const mScarf = new THREE.MeshStandardMaterial({ color: 0xef4444, flatShading: true, roughness: 0.85 });
-      const mGlove = new THREE.MeshStandardMaterial({ color: 0x111827, flatShading: true, roughness: 0.7 });
-      const mSkin = new THREE.MeshStandardMaterial({ color: 0xf5cba7, flatShading: true, roughness: 0.8 });
+      const mBoot = new THREE.MeshStandardMaterial({ color: 0x0f172a, flatShading: false, roughness: 0.52 });
+      const mPants = new THREE.MeshStandardMaterial({ color: 0x1e293b, flatShading: false, roughness: 0.80 });
+      const mJacket = new THREE.MeshStandardMaterial({ color: 0xf97316, flatShading: false, roughness: 0.68 });
+      const mJacketTrim = new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: false, roughness: 0.62 });
+      const mScarf = new THREE.MeshStandardMaterial({ color: 0xef4444, flatShading: false, roughness: 0.82 });
+      const mGlove = new THREE.MeshStandardMaterial({ color: 0x111827, flatShading: false, roughness: 0.68 });
+      const mSkin = new THREE.MeshStandardMaterial({ color: 0xf5cba7, flatShading: false, roughness: 0.72 });
       // Procedural alpine reflection envMap so eyewear lenses are genuinely mirror-reflective on EVERY quality tier!
       function createEyewearReflectTex(night) {
         const c = document.createElement('canvas');
@@ -5496,7 +5806,7 @@
       const eyewearEnvDay = createEyewearReflectTex(false);
       const eyewearEnvNight = createEyewearReflectTex(true);
 
-      const mHelmet = new THREE.MeshStandardMaterial({ color: 0xf8fafc, flatShading: true, roughness: 0.45 });
+      const mHelmet = new THREE.MeshStandardMaterial({ color: 0xf8fafc, flatShading: false, roughness: 0.34, metalness: 0.08 });
       const mGoggle = new THREE.MeshPhysicalMaterial({
         color: 0x38bdf8,
         flatShading: false,
@@ -5512,12 +5822,12 @@
         mGoggle.envMap = night ? eyewearEnvNight : eyewearEnvDay;
         mGoggle.needsUpdate = true;
       };
-      const mPack = new THREE.MeshStandardMaterial({ color: 0x334155, flatShading: true, roughness: 0.8 });
-      const mPole = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, flatShading: true, metalness: 0.45, roughness: 0.35 });
-      const mBamboo = new THREE.MeshStandardMaterial({ color: 0xc89d54, flatShading: true, metalness: 0.05, roughness: 0.62 });
-      const mCarbon = new THREE.MeshStandardMaterial({ color: 0x181c24, flatShading: true, metalness: 0.55, roughness: 0.25 });
+      const mPack = new THREE.MeshStandardMaterial({ color: 0x334155, flatShading: false, roughness: 0.76 });
+      const mPole = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, flatShading: false, metalness: 0.45, roughness: 0.35 });
+      const mBamboo = new THREE.MeshStandardMaterial({ color: 0xc89d54, flatShading: false, metalness: 0.05, roughness: 0.62 });
+      const mCarbon = new THREE.MeshStandardMaterial({ color: 0x181c24, flatShading: false, metalness: 0.55, roughness: 0.25 });
       const mReflectStrip = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0x94a3b8, emissiveIntensity: 0.35, metalness: 0.7, roughness: 0.2 });
-      const mHair = new THREE.MeshStandardMaterial({ color: 0x3b2618, flatShading: true, roughness: 0.88 });
+      const mHair = new THREE.MeshStandardMaterial({ color: 0x3b2618, flatShading: false, roughness: 0.82 });
       const mFrame = new THREE.MeshStandardMaterial({ color: 0x0f172a, flatShading: true, metalness: 0.35, roughness: 0.42 });
       const mMetal = new THREE.MeshStandardMaterial({ color: 0xdbeafe, flatShading: true, metalness: 0.78, roughness: 0.22 });
 
@@ -5822,11 +6132,13 @@
         customizerOpen = true;
         customizerPanel.classList.add('open');
         if (state === 'menu') scenicMenu.classList.add('hidden');
+        if (typeof enterStudioMode === 'function') enterStudioMode();
       }
       function closeCustomizer() {
         clearResetSkinConfirm();
         customizerOpen = false;
         customizerPanel.classList.remove('open');
+        if (typeof exitStudioMode === 'function') exitStudioMode();
         if (state === 'menu') scenicMenu.classList.remove('hidden');
       }
       document.getElementById('menuCustomBtn').addEventListener('click', openCustomizer);
@@ -6145,19 +6457,41 @@
           return { group: g, frontTip, tailTip, topMeshes, baseMeshes, trimStripeMeshes, trimEdgesMeshes, trimTailMeshes };
         }
 
+        // Sculpted fabric tube generator: adds subtle organic ski-pant folds, knee creases & cloth imperfections!
+        function makeSculptedClothTube(rTop, rBot, height, radSegs, heightSegs, seed, foldAmp) {
+          const geo = new THREE.CylinderGeometry(rTop, rBot, height, radSegs, heightSegs);
+          const pos = geo.attributes.position;
+          for (let i = 0; i < pos.count; i++) {
+            const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+            const r = Math.hypot(vx, vz);
+            if (r < 0.001) continue;
+            const ang = Math.atan2(vz, vx);
+            const yn = (vy + height * 0.5) / height; // 0 = bottom, 1 = top
+            // Horizontal crease ripples + vertical drape pleats + subtle organic asymmetry
+            const horizFold = Math.sin(yn * Math.PI * 3.5 + seed + Math.cos(ang * 2.0 + seed) * 0.65) * foldAmp;
+            const vertPleat = Math.sin(ang * 4.0 + yn * 2.2 + seed * 1.7) * (foldAmp * 0.55);
+            const kneeBunch = Math.exp(-Math.pow((yn - 0.25) / 0.22, 2)) * Math.sin(ang * 2.0 + seed) * (foldAmp * 0.75);
+            const scaleR = 1.0 + horizFold + vertPleat + kneeBunch;
+            pos.setX(i, vx * scaleR);
+            pos.setZ(i, vz * scaleR);
+          }
+          geo.computeVertexNormals();
+          return geo;
+        }
+
         function makeLeg(sideSign) {
           const hipJoint = new THREE.Group();
           hipJoint.position.set(sideSign * 0.24, -0.08, 0);
           hips.add(hipJoint);
-          const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.52, 10), mPants);
+          const thigh = new THREE.Mesh(makeSculptedClothTube(0.168, 0.145, 0.50, 18, 8, sideSign * 1.3, 0.055), mPants);
           thigh.position.y = -0.24; thigh.castShadow = true; hipJoint.add(thigh);
           // Outer thigh zip-vent accent strip (visible on all pant styles!)
           const thighVent = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.24, 0.03), mFrame);
-          thighVent.position.set(sideSign * 0.145, -0.22, -0.02); hipJoint.add(thighVent);
+          thighVent.position.set(sideSign * 0.15, -0.22, -0.02); hipJoint.add(thighVent);
 
           // Sculpted Cargo Pocket with flap & metal snap (shown on Baggy & Ultra-Baggy!)
           const cargoPocket = new THREE.Group();
-          cargoPocket.position.set(sideSign * 0.16, -0.28, 0.02);
+          cargoPocket.position.set(sideSign * 0.165, -0.28, 0.02);
           const cargoBody = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.20, 0.18), mPants);
           cargoBody.castShadow = true; cargoPocket.add(cargoBody);
           const cargoFlap = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.055, 0.19), mPants);
@@ -6176,48 +6510,49 @@
           kpRib.position.set(0, 0.06, 0.115); kneePad.add(kpRib);
           kneeJoint.add(kneePad);
 
-          const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.135, 0.48, 10), mPants);
-          shin.position.y = -0.22; shin.castShadow = true; kneeJoint.add(shin);
-          // Ultra-Baggy draped wide pant cuff & knee fold (shown on Ultra-Baggy!)
+          // Lower pant leg with organic knee creases — hem stops cleanly above the boot sole (y = -0.355), NEVER under the skis!
+          const shin = new THREE.Mesh(makeSculptedClothTube(0.148, 0.152, 0.37, 18, 8, sideSign * 2.7 + 0.8, 0.068), mPants);
+          shin.position.y = -0.175; shin.castShadow = true; kneeJoint.add(shin);
+          // Ultra-Baggy draped wide pant cuff with deep cloth folds — stops cleanly at y = -0.365 over the boot cuff, NEVER under the skis!
           const ultraCuff = new THREE.Group();
-          const ucBell = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.27, 0.34, 10), mPants);
-          ucBell.position.set(0, -0.30, 0.01); ucBell.castShadow = true; ultraCuff.add(ucBell);
-          const ucPleat = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.12, 0.32), mPants);
-          ucPleat.position.set(0, -0.02, 0.04); ucPleat.rotation.x = 0.18; ultraCuff.add(ucPleat);
-          const ucTrim = new THREE.Mesh(new THREE.CylinderGeometry(0.268, 0.274, 0.04, 10), mFrame);
-          ucTrim.position.set(0, -0.45, 0.01); ultraCuff.add(ucTrim);
+          const ucBell = new THREE.Mesh(makeSculptedClothTube(0.21, 0.265, 0.32, 20, 8, sideSign * 4.1, 0.085), mPants);
+          ucBell.position.set(0, -0.20, 0.01); ucBell.castShadow = true; ultraCuff.add(ucBell);
+          const ucTrim = new THREE.Mesh(new THREE.CylinderGeometry(0.262, 0.268, 0.032, 18), mFrame);
+          ucTrim.position.set(0, -0.352, 0.01); ultraCuff.add(ucTrim);
           kneeJoint.add(ultraCuff);
 
-          // Reinforced inner-cuff ski-edge scuff guard
-          const gaiter = new THREE.Mesh(new THREE.CylinderGeometry(0.142, 0.155, 0.14, 10), mFrame);
-          gaiter.position.y = -0.37; kneeJoint.add(gaiter);
+          // Reinforced inner-cuff ski-edge scuff guard (cleanly above boot sole!)
+          const gaiter = new THREE.Mesh(new THREE.CylinderGeometry(0.150, 0.162, 0.10, 14), mFrame);
+          gaiter.position.y = -0.315; kneeJoint.add(gaiter);
 
           const ankleJoint = new THREE.Group();
           ankleJoint.position.set(0, -0.44, 0); kneeJoint.add(ankleJoint);
-          // Detailed 4-Buckle Alpine / Freestyle Ski Boot (cuff, power strap, tongue, 4 micro-buckles, GripWalk lugged sole, walk-mode lever!)
-          const bootUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.142, 0.132, 0.24, 10), mBoot);
-          bootUpper.position.set(0, 0.15, -0.01); bootUpper.castShadow = true; ankleJoint.add(bootUpper);
-          const bootTongue = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.22, 0.08), mFrame);
-          bootTongue.position.set(0, 0.16, 0.10); bootTongue.rotation.x = 0.16; ankleJoint.add(bootTongue);
-          const powerStrap = new THREE.Mesh(new THREE.CylinderGeometry(0.148, 0.148, 0.055, 10), mJacketTrim);
-          powerStrap.position.set(0, 0.24, -0.01); ankleJoint.add(powerStrap);
-          const bootShell = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.17, 0.48), mBoot);
-          bootShell.position.set(0, 0.06, 0.09); bootShell.castShadow = true; ankleJoint.add(bootShell);
-          const bootToeCap = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.11, 0.12), mFrame);
-          bootToeCap.position.set(0, 0.045, 0.30); ankleJoint.add(bootToeCap);
-          const bootSole = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.048, 0.52), mFrame);
-          bootSole.position.set(0, -0.012, 0.09); ankleJoint.add(bootSole);
-          // Rear walk-mode ski/hike lever
-          const walkLever = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.09, 0.04), mMetal);
-          walkLever.position.set(0, 0.14, -0.145); ankleJoint.add(walkLever);
-          // 4 Metallic micro-adjust buckles (2 cuff + 2 forefoot)
+          // Detailed, smoothly sculpted 4-Buckle Ski Boot — raised cleanly above the ski top so it NEVER clips through the ski underside!
+          const bootGroup = new THREE.Group();
+          bootGroup.position.set(0, 0.052, 0);
+          ankleJoint.add(bootGroup);
+          const bootUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.140, 0.128, 0.23, 14), mBoot);
+          bootUpper.position.set(0, 0.145, -0.01); bootUpper.castShadow = true; bootGroup.add(bootUpper);
+          const bootTongue = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.11, 6, 10), mFrame);
+          bootTongue.scale.set(1.1, 1.0, 0.55); bootTongue.position.set(0, 0.155, 0.098); bootTongue.rotation.x = 0.18; bootGroup.add(bootTongue);
+          const powerStrap = new THREE.Mesh(new THREE.CylinderGeometry(0.146, 0.144, 0.052, 14), mJacketTrim);
+          powerStrap.position.set(0, 0.23, -0.01); bootGroup.add(powerStrap);
+          const bootShell = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.26, 8, 12), mBoot);
+          bootShell.rotation.x = Math.PI * 0.5; bootShell.scale.set(1.12, 1.0, 0.78);
+          bootShell.position.set(0, 0.065, 0.09); bootShell.castShadow = true; bootGroup.add(bootShell);
+          const bootToeCap = new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 8), mFrame);
+          bootToeCap.scale.set(1.06, 0.62, 0.92); bootToeCap.position.set(0, 0.048, 0.27); bootGroup.add(bootToeCap);
+          const bootSole = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.036, 0.48), mFrame);
+          bootSole.position.set(0, 0.008, 0.09); bootGroup.add(bootSole);
+          const walkLever = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.085, 0.038), mMetal);
+          walkLever.position.set(0, 0.14, -0.14); bootGroup.add(walkLever);
           const bucklePositions = [
-            [0, 0.20, 0.06], [0, 0.135, 0.085],
-            [0, 0.105, 0.17], [0, 0.09, 0.255]
+            [0, 0.195, 0.058], [0, 0.132, 0.082],
+            [0, 0.102, 0.165], [0, 0.088, 0.242]
           ];
           for (const [bx, by, bz] of bucklePositions) {
-            const bBar = new THREE.Mesh(new THREE.BoxGeometry(0.265, 0.026, 0.042), mMetal);
-            bBar.position.set(bx, by, bz); ankleJoint.add(bBar);
+            const bBar = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.024, 0.038), mMetal);
+            bBar.position.set(bx, by, bz); bootGroup.add(bBar);
           }
 
           const skiGroup = new THREE.Group();
@@ -6289,90 +6624,116 @@
         pufBadge.position.set(0.22, 0.62, 0.35); jacketPuffer.add(pufBadge);
         torsoGroup.add(jacketPuffer);
 
-        // 3. Oversized Park Hoodie
+        // 3. Oversized Park Hoodie (smooth sculpted torso, kangaroo pouch, draped hood + metal-tip drawstrings!)
         const jacketHoodie = new THREE.Group();
-        const hoodBody = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.88, 0.60), mJacket);
-        hoodBody.position.set(0, 0.38, 0); hoodBody.castShadow = true; jacketHoodie.add(hoodBody);
-        const hoodRibHem = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.09, 0.58), mJacketTrim);
-        hoodRibHem.position.set(0, -0.04, 0); jacketHoodie.add(hoodRibHem);
-        const hoodPocket = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.25, 0.09), mJacketTrim);
-        hoodPocket.position.set(0, 0.18, 0.305); jacketHoodie.add(hoodPocket);
-        const hoodDrape = new THREE.Mesh(new THREE.SphereGeometry(0.30, 10, 8), mJacket);
+        const hoodBody = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.43, 0.86, 16), mJacket);
+        hoodBody.scale.set(1.12, 1, 0.78); hoodBody.position.set(0, 0.39, 0); hoodBody.castShadow = true; jacketHoodie.add(hoodBody);
+        const hoodRibHem = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.41, 0.09, 16), mJacketTrim);
+        hoodRibHem.scale.set(1.12, 1, 0.78); hoodRibHem.position.set(0, -0.05, 0); jacketHoodie.add(hoodRibHem);
+        const hoodPocket = new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.28, 6, 12), mJacketTrim);
+        hoodPocket.rotation.z = Math.PI * 0.5; hoodPocket.scale.set(1.0, 1.0, 0.55);
+        hoodPocket.position.set(0, 0.19, 0.34); jacketHoodie.add(hoodPocket);
+        const hoodDrape = new THREE.Mesh(new THREE.SphereGeometry(0.30, 14, 10), mJacket);
         hoodDrape.scale.set(1.22, 0.72, 1.05); hoodDrape.position.set(0, 0.80, -0.22); jacketHoodie.add(hoodDrape);
-        const hoodCollarRim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.06, 8, 12), mJacket);
+        const hoodCollarRim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.06, 10, 16), mJacket);
         hoodCollarRim.rotation.x = Math.PI * 0.5; hoodCollarRim.position.set(0, 0.82, 0.02); jacketHoodie.add(hoodCollarRim);
         for (const sgn of [-1, 1]) {
-          const draw = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.30, 6), mJacketTrim);
-          draw.position.set(sgn * 0.10, 0.63, 0.32); jacketHoodie.add(draw);
-          const aglet = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.04, 6), mMetal);
-          aglet.position.set(sgn * 0.10, 0.47, 0.32); jacketHoodie.add(aglet);
+          const draw = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.30, 8), mJacketTrim);
+          draw.position.set(sgn * 0.10, 0.63, 0.36); jacketHoodie.add(draw);
+          const aglet = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.04, 8), mMetal);
+          aglet.position.set(sgn * 0.10, 0.47, 0.36); jacketHoodie.add(aglet);
         }
         torsoGroup.add(jacketHoodie);
 
-        // 4. Tech Anorak (Half-zip pullover + big center kangaroo flap pouch + storm hood!)
+        // 4. Tech Anorak (cleanly stacked lower body + upper yoke — ZERO overlapping faces / ZERO z-fighting!)
         const jacketAnorak = new THREE.Group();
-        const anoBody = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.39, 0.84, 10), mJacket);
-        anoBody.scale.set(1.14, 1, 0.80); anoBody.position.y = 0.40; anoBody.castShadow = true; jacketAnorak.add(anoBody);
-        const anoYoke = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.42, 0.30, 10), mJacketTrim);
-        anoYoke.scale.set(1.15, 1, 0.81); anoYoke.position.y = 0.67; jacketAnorak.add(anoYoke);
-        const anoHalfZip = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.36, 0.05), mFrame);
-        anoHalfZip.position.set(0, 0.64, 0.335); jacketAnorak.add(anoHalfZip);
-        const anoPouch = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.28, 0.11), mFrame);
-        anoPouch.position.set(0, 0.24, 0.31); jacketAnorak.add(anoPouch);
-        const anoFlap = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.08, 0.12), mJacket);
-        anoFlap.position.set(0, 0.38, 0.32); anoFlap.rotation.x = 0.12; jacketAnorak.add(anoFlap);
-        const anoHood = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 7), mJacketTrim);
+        const anoBody = new THREE.Mesh(new THREE.CylinderGeometry(0.425, 0.39, 0.54, 16), mJacket);
+        anoBody.scale.set(1.14, 1, 0.80); anoBody.position.y = 0.27; anoBody.castShadow = true; jacketAnorak.add(anoBody);
+        const anoYoke = new THREE.Mesh(new THREE.CylinderGeometry(0.425, 0.425, 0.29, 16), mJacketTrim);
+        anoYoke.scale.set(1.14, 1, 0.80); anoYoke.position.y = 0.685; anoYoke.castShadow = true; jacketAnorak.add(anoYoke);
+        const anoHalfZip = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.34, 0.04), mFrame);
+        anoHalfZip.position.set(0, 0.66, 0.36); jacketAnorak.add(anoHalfZip);
+        const anoPouch = new THREE.Mesh(new THREE.CapsuleGeometry(0.125, 0.26, 6, 12), mFrame);
+        anoPouch.rotation.z = Math.PI * 0.5; anoPouch.scale.set(1.0, 1.0, 0.62);
+        anoPouch.position.set(0, 0.24, 0.35); jacketAnorak.add(anoPouch);
+        const anoFlap = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.36, 6, 10), mJacket);
+        anoFlap.rotation.z = Math.PI * 0.5; anoFlap.position.set(0, 0.36, 0.385); jacketAnorak.add(anoFlap);
+        const anoHood = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 10), mJacketTrim);
         anoHood.scale.set(1.15, 0.65, 1.0); anoHood.position.set(0, 0.82, -0.22); jacketAnorak.add(anoHood);
         torsoGroup.add(jacketAnorak);
 
-        // 5. Puffer Vest over Hoodie
+        // 5. Puffer Vest over Hoodie (smooth rounded down vest baffles!)
         const jacketVest = new THREE.Group();
-        const vestBase = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.35, 0.82, 10), mJacketTrim);
+        const vestBase = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.35, 0.82, 16), mJacketTrim);
         vestBase.scale.set(1.10, 1, 0.76); vestBase.position.y = 0.40; jacketVest.add(vestBase);
         for (let b = 0; b < 4; b++) {
-          const vb = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.17, 0.64), mJacket);
+          const vb = new THREE.Mesh(new THREE.SphereGeometry(0.395, 14, 10), mJacket);
+          vb.scale.set(1.15, 0.34, 0.85);
           vb.position.set(0, 0.14 + b * 0.18, 0); vb.castShadow = true; jacketVest.add(vb);
         }
-        const vestCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.18, 10), mFrame);
+        const vestCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.18, 14), mFrame);
         vestCollar.position.set(0, 0.83, 0); jacketVest.add(vestCollar);
-        const vestZip = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.76, 0.05), mMetal);
-        vestZip.position.set(0, 0.43, 0.33); jacketVest.add(vestZip);
+        const vestZip = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.76, 0.04), mMetal);
+        vestZip.position.set(0, 0.43, 0.355); jacketVest.add(vestZip);
         torsoGroup.add(jacketVest);
 
-        // 6. Freestyle Varsity Jacket
+        // 6. Freestyle Varsity Jacket (smooth sculpted bomber torso!)
         const jacketVarsity = new THREE.Group();
-        const varBody = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.82, 0.58), mJacket);
-        varBody.position.set(0, 0.41, 0); varBody.castShadow = true; jacketVarsity.add(varBody);
-        const varHem1 = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.09, 0.60), mFrame);
-        varHem1.position.set(0, 0.02, 0); jacketVarsity.add(varHem1);
-        const varHem2 = new THREE.Mesh(new THREE.BoxGeometry(0.87, 0.03, 0.61), mJacketTrim);
-        varHem2.position.set(0, 0.02, 0); jacketVarsity.add(varHem2);
-        const varCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.30, 0.12, 10), mFrame);
+        const varBody = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.40, 0.80, 16), mJacket);
+        varBody.scale.set(1.12, 1, 0.78); varBody.position.set(0, 0.41, 0); varBody.castShadow = true; jacketVarsity.add(varBody);
+        const varHem1 = new THREE.Mesh(new THREE.CylinderGeometry(0.41, 0.39, 0.09, 16), mFrame);
+        varHem1.scale.set(1.13, 1, 0.79); varHem1.position.set(0, 0.03, 0); jacketVarsity.add(varHem1);
+        const varHem2 = new THREE.Mesh(new THREE.CylinderGeometry(0.415, 0.398, 0.03, 16), mJacketTrim);
+        varHem2.scale.set(1.135, 1, 0.795); varHem2.position.set(0, 0.03, 0); jacketVarsity.add(varHem2);
+        const varCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.30, 0.12, 14), mFrame);
         varCollar.position.set(0, 0.83, 0); jacketVarsity.add(varCollar);
         for (let s = 0; s < 5; s++) {
-          const snap = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.03, 8), mJacketTrim);
-          snap.rotation.x = Math.PI * 0.5; snap.position.set(0, 0.14 + s * 0.14, 0.295); jacketVarsity.add(snap);
+          const snap = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.03, 10), mJacketTrim);
+          snap.rotation.x = Math.PI * 0.5; snap.position.set(0, 0.14 + s * 0.14, 0.335); jacketVarsity.add(snap);
         }
-        const varPatch = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.03), mJacketTrim);
-        varPatch.position.set(0.22, 0.58, 0.295); jacketVarsity.add(varPatch);
+        const varPatch = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 0.025), mJacketTrim);
+        varPatch.position.set(0.22, 0.58, 0.325); jacketVarsity.add(varPatch);
         for (const sgn of [-1, 1]) {
-          const welt = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.20, 0.04), mJacketTrim);
-          welt.position.set(sgn * 0.24, 0.22, 0.295); welt.rotation.z = sgn * 0.28; jacketVarsity.add(welt);
+          const welt = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.20, 0.035), mJacketTrim);
+          welt.position.set(sgn * 0.24, 0.22, 0.315); welt.rotation.z = sgn * 0.28; jacketVarsity.add(welt);
         }
         torsoGroup.add(jacketVarsity);
 
-        // 7. 90s Retro Colorblock Shell
+        // 7. 90s Retro Colorblock Shell (smooth conformal diagonal colorblock bands hugging the exact torso contour!)
         const jacketRetro = new THREE.Group();
-        const retBody = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.37, 0.82, 10), mJacket);
+        const retBody = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.37, 0.82, 18, 10), mJacket);
         retBody.scale.set(1.14, 1, 0.80); retBody.position.y = 0.41; retBody.castShadow = true; jacketRetro.add(retBody);
-        const retDiag1 = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.22, 0.62), mJacketTrim);
-        retDiag1.position.set(0, 0.52, 0); retDiag1.rotation.z = 0.26; jacketRetro.add(retDiag1);
-        const retDiag2 = new THREE.Mesh(new THREE.BoxGeometry(0.90, 0.12, 0.63), mScarf);
-        retDiag2.position.set(0, 0.36, 0); retDiag2.rotation.z = 0.26; jacketRetro.add(retDiag2);
-        const retCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.32, 0.20, 10), mJacketTrim);
-        retCollar.position.set(0, 0.84, 0); jacketRetro.add(retCollar);
-        const retZip = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.82, 0.05), mFrame);
-        retZip.position.set(0, 0.43, 0.325); jacketRetro.add(retZip);
+        const makeRetroColorblockBand = (yCenter, bandH, slopeX, rLift, mat) => {
+          const segU = 22, segV = 4;
+          const geo = new THREE.CylinderGeometry(1, 1, 1, segU, segV, true);
+          const pos = geo.attributes.position;
+          const halfH = bandH * 0.5;
+          for (let i = 0; i < pos.count; i++) {
+            const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+            const ang = Math.atan2(vz, vx);
+            const ux = Math.cos(ang), uz = Math.sin(ang);
+            // Local Y along torso [-0.41, 0.41], sheared diagonally by ux so colorblocks wrap smoothly around the jacket!
+            const rawY = yCenter + vy * bandH + ux * slopeX;
+            const clampedY = Math.max(-0.405, Math.min(0.405, rawY));
+            const t = (clampedY + 0.41) / 0.82;
+            const baseR = 0.37 + (0.42 - 0.37) * t;
+            const rx = baseR * 1.14 + rLift;
+            const rz = baseR * 0.80 + rLift;
+            pos.setXYZ(i, ux * rx, clampedY + 0.41, uz * rz);
+          }
+          geo.computeVertexNormals();
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.castShadow = true;
+          return mesh;
+        };
+        // Bold upper diagonal accent block + lower neon contrast stripe + contoured shoulder yoke
+        jacketRetro.add(makeRetroColorblockBand(0.11, 0.22, 0.12, 0.008, mJacketTrim));
+        jacketRetro.add(makeRetroColorblockBand(-0.07, 0.11, 0.12, 0.011, mScarf));
+        jacketRetro.add(makeRetroColorblockBand(-0.29, 0.12, -0.04, 0.007, mJacketTrim));
+        const retCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.20, 16), mJacketTrim);
+        retCollar.scale.set(1.06, 1, 0.86); retCollar.position.set(0, 0.84, 0); jacketRetro.add(retCollar);
+        const retZip = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.80, 0.024), mFrame);
+        retZip.position.set(0, 0.41, 0.326); jacketRetro.add(retZip);
         torsoGroup.add(jacketRetro);
 
         // 8. Race Speed Suit
@@ -6413,12 +6774,12 @@
         }
         torsoGroup.add(bibOverlay);
 
-        // --- SUPER-DETAILED ALPINE BACKCOUNTRY BACKPACK (TOGGLEABLE) ---
+        // --- SUPER-DETAILED SCULPTED ALPINE BACKPACK (SMOOTH CONTOURED BODY!) ---
         const packGroup = new THREE.Group();
-        const packMain = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.66, 0.28), mPack);
-        packMain.position.set(0, 0.44, -0.39); packMain.castShadow = true; packGroup.add(packMain);
-        const packLid = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.16, 0.33), mPack);
-        packLid.position.set(0, 0.76, -0.38); packLid.rotation.x = 0.18; packGroup.add(packLid);
+        const packMain = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 0.30, 10, 16), mPack);
+        packMain.scale.set(1.06, 1.0, 0.58); packMain.position.set(0, 0.44, -0.39); packMain.castShadow = true; packGroup.add(packMain);
+        const packLid = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 10), mPack);
+        packLid.scale.set(1.04, 0.38, 0.65); packLid.position.set(0, 0.74, -0.38); packLid.rotation.x = 0.16; packGroup.add(packLid);
         const packHandle = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.018, 6, 10, Math.PI), mFrame);
         packHandle.position.set(0, 0.85, -0.35); packGroup.add(packHandle);
         const packAvyPouch = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.30, 0.11), mFrame);
@@ -6519,46 +6880,58 @@
         beaniePatch.position.set(0, 0.30, 0.27); headBeanie.add(beaniePatch);
         const pomPom = new THREE.Mesh(new THREE.IcosahedronGeometry(0.105, 1), mJacketTrim);
         pomPom.position.set(0, 0.65, -0.04); pomPom.castShadow = true; headBeanie.add(pomPom);
-        const beanieHairBack = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.18), mHair);
-        beanieHairBack.position.set(0, 0.16, -0.17); headBeanie.add(beanieHairBack);
+        const beanieHairBack = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), mHair);
+        beanieHairBack.scale.set(1.05, 0.78, 0.72); beanieHairBack.position.set(0, 0.16, -0.14); headBeanie.add(beanieHairBack);
         headJoint.add(headBeanie);
 
-        // Headgear 4: Snapback Cap (6-panel crown, flat curved brim, top button, front emblem, rear strap + hair!)
+        // Headgear 4: Snapback Cap (6-panel crown, smooth curved visor brim, top button, front emblem, rear strap + smooth hair!)
         const headCap = new THREE.Group();
-        const capCrown = new THREE.Mesh(new THREE.SphereGeometry(0.265, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), mHelmet);
+        const capCrown = new THREE.Mesh(new THREE.SphereGeometry(0.265, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.56), mHelmet);
         capCrown.position.set(0, 0.29, -0.01); capCrown.castShadow = true; headCap.add(capCrown);
-        const capBrim = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.032, 0.24), mJacketTrim);
-        capBrim.position.set(0, 0.31, 0.25); capBrim.rotation.x = 0.08; capBrim.castShadow = true; headCap.add(capBrim);
-        const capBtn = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 6), mJacketTrim);
+        const capBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.024, 18, 1, false, -0.95, 1.9), mJacketTrim);
+        capBrim.scale.set(1.0, 1.0, 1.55); capBrim.position.set(0, 0.31, 0.12); capBrim.rotation.x = 0.08; capBrim.castShadow = true; headCap.add(capBrim);
+        const capBtn = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), mJacketTrim);
         capBtn.position.set(0, 0.56, -0.01); headCap.add(capBtn);
-        const capEmblem = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.09, 0.03), mFrame);
+        const capEmblem = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.085, 0.025), mFrame);
         capEmblem.position.set(0, 0.39, 0.245); headCap.add(capEmblem);
         const capStrap = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 0.04), mFrame);
         capStrap.position.set(0, 0.29, -0.26); headCap.add(capStrap);
-        const capHair = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.20, 0.18), mHair);
-        capHair.position.set(0, 0.16, -0.17); headCap.add(capHair);
+        const capHair = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), mHair);
+        capHair.scale.set(1.05, 0.82, 0.75); capHair.position.set(0, 0.16, -0.14); headCap.add(capHair);
         headJoint.add(headCap);
 
         // Headgear 5: Full Knit Ski Balaclava (hooded wrap, contoured eye frame, vented mouth panel!)
         const headBalaclava = new THREE.Group();
-        const balaHood = new THREE.Mesh(new THREE.SphereGeometry(0.268, 14, 10), mHelmet);
+        const balaHood = new THREE.Mesh(new THREE.SphereGeometry(0.268, 16, 12), mHelmet);
         balaHood.scale.set(0.99, 1.08, 1.03); balaHood.position.set(0, 0.21, 0.0); balaHood.castShadow = true; headBalaclava.add(balaHood);
-        const balaNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.25, 0.22, 12), mHelmet);
+        const balaNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.25, 0.22, 14), mHelmet);
         balaNeck.position.set(0, 0.02, 0.0); headBalaclava.add(balaNeck);
-        const balaMouthVent = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.09, 0.06), mFrame);
-        balaMouthVent.position.set(0, 0.10, 0.235); headBalaclava.add(balaMouthVent);
-        const balaSeam = new THREE.Mesh(new THREE.TorusGeometry(0.268, 0.015, 6, 14), mJacketTrim);
+        const balaMouthVent = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.08, 6, 10), mFrame);
+        balaMouthVent.rotation.z = Math.PI * 0.5; balaMouthVent.position.set(0, 0.10, 0.235); headBalaclava.add(balaMouthVent);
+        const balaSeam = new THREE.Mesh(new THREE.TorusGeometry(0.268, 0.015, 6, 16), mJacketTrim);
         balaSeam.rotation.y = Math.PI * 0.5; balaSeam.position.set(0, 0.22, 0.0); headBalaclava.add(balaSeam);
         headJoint.add(headBalaclava);
 
-        // Headgear 6: No Helmet (Layered Styled Hair!)
+        // Headgear 6: No Helmet (Smooth Layered Flowing Hair — ZERO blocky boxes!)
         const headNone = new THREE.Group();
-        const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), mHair);
-        hairCrown.scale.set(1.02, 0.78, 1.06); hairCrown.position.set(0, 0.31, -0.02); hairCrown.castShadow = true; headNone.add(hairCrown);
-        const hairSweep = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.11, 0.22), mHair);
-        hairSweep.position.set(0.03, 0.42, 0.12); hairSweep.rotation.z = -0.18; hairSweep.rotation.x = 0.22; headNone.add(hairSweep);
-        const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.22, 0.18), mHair);
-        hairBack.position.set(0, 0.18, -0.17); headNone.add(hairBack);
+        const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.265, 16, 12), mHair);
+        hairCrown.scale.set(1.02, 0.86, 1.06); hairCrown.position.set(0, 0.30, -0.02); hairCrown.castShadow = true; headNone.add(hairCrown);
+        const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.235, 14, 10), mHair);
+        hairBack.scale.set(1.04, 0.92, 0.78); hairBack.position.set(0, 0.17, -0.13); hairBack.castShadow = true; headNone.add(hairBack);
+        // Sculpted sweeping bangs & side locks
+        for (let i = -2; i <= 2; i++) {
+          const lock = new THREE.Mesh(new THREE.CapsuleGeometry(0.052 - Math.abs(i) * 0.005, 0.14, 6, 10), mHair);
+          lock.position.set(i * 0.072 + 0.02, 0.39 - Math.abs(i) * 0.02, 0.14 - Math.abs(i) * 0.03);
+          lock.rotation.set(0.45, i * 0.16, -0.35 - i * 0.12);
+          lock.castShadow = true;
+          headNone.add(lock);
+        }
+        for (const sgn of [-1, 1]) {
+          const sideLock = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.16, 6, 10), mHair);
+          sideLock.position.set(sgn * 0.22, 0.22, -0.03);
+          sideLock.rotation.z = sgn * 0.18;
+          headNone.add(sideLock);
+        }
         headJoint.add(headNone);
 
         const headModels = {
@@ -6824,6 +7197,1600 @@
       scene.add(rig.root);
       applySkinAndGoggles(false);
       if (rig && rig.applyHeadlamp) rig.applyHeadlamp(headlampCfg);
+
+      // =====================================================================
+      // 3D ALPINE SUMMIT CHALET STUDIO (PANORAMIC VIEW OF THE CURRENT PEAK!)
+      // =====================================================================
+      const STUDIO_ORIGIN = new THREE.Vector3(0, 30, -14);
+      const studioGroup = new THREE.Group();
+      studioGroup.position.copy(STUDIO_ORIGIN);
+      studioGroup.visible = false;
+      scene.add(studioGroup);
+
+      // Build luxury Alpine Summit Ski Chalet with floor-to-ceiling panoramic window overlooking the live peak!
+      (() => {
+        const cedarMat = new THREE.MeshStandardMaterial({ color: 0x7a4f30, roughness: 0.76, metalness: 0.04 });
+        const timberMat = new THREE.MeshStandardMaterial({ color: 0x3b2416, roughness: 0.84, metalness: 0.05 });
+        const plankFloorMat = new THREE.MeshStandardMaterial({ color: 0x4b3120, roughness: 0.78, metalness: 0.06 });
+        const slateMat = new THREE.MeshStandardMaterial({ color: 0x263140, roughness: 0.88, metalness: 0.12 });
+        const steelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.72 });
+        const rugMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.94, metalness: 0.02 });
+        const rugAccentMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.92, metalness: 0.02 });
+        const ringMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+        const glassMat = new THREE.MeshPhysicalMaterial({
+          color: 0xdbf4ff,
+          transparent: true,
+          opacity: 0.13,
+          roughness: 0.08,
+          metalness: 0.1,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        });
+
+        const roomW = 6.2, roomD = 5.6, wallH = 5.2;
+
+        // Warm hardwood chalet floor + exterior snow balcony deck extending toward the peak (+Z)
+        const floor = new THREE.Mesh(new THREE.BoxGeometry(roomW * 2, 0.28, roomD * 2), plankFloorMat);
+        floor.position.y = -0.14; floor.receiveShadow = true; studioGroup.add(floor);
+        // Exterior summit balcony deck + glass railing overlooking the actual peak!
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(roomW * 2.1, 0.24, 3.2), timberMat);
+        deck.position.set(0, -0.16, roomD + 1.5); deck.receiveShadow = true; studioGroup.add(deck);
+        const railBar = new THREE.Mesh(new THREE.BoxGeometry(roomW * 2.08, 0.10, 0.12), timberMat);
+        railBar.position.set(0, 0.98, roomD + 2.95); studioGroup.add(railBar);
+        for (let rx = -roomW; rx <= roomW; rx += 2.06) {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.02, 0.11), steelMat);
+          post.position.set(rx, 0.48, roomD + 2.95); studioGroup.add(post);
+        }
+        const deckGlass = new THREE.Mesh(new THREE.PlaneGeometry(roomW * 2.04, 0.85), glassMat);
+        deckGlass.position.set(0, 0.50, roomD + 2.95); studioGroup.add(deckGlass);
+
+        // Woven alpine rug + illuminated turntable pedestal
+        const rug = new THREE.Mesh(new THREE.CylinderGeometry(2.65, 2.72, 0.035, 36), rugMat);
+        rug.position.y = 0.018; rug.receiveShadow = true; studioGroup.add(rug);
+        const rugTrim = new THREE.Mesh(new THREE.TorusGeometry(2.38, 0.04, 6, 36), rugAccentMat);
+        rugTrim.rotation.x = Math.PI * 0.5; rugTrim.position.y = 0.032; studioGroup.add(rugTrim);
+        const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(1.48, 1.60, 0.11, 36), slateMat);
+        pedestal.position.y = 0.06; pedestal.receiveShadow = true; studioGroup.add(pedestal);
+        const glowRing = new THREE.Mesh(new THREE.TorusGeometry(1.50, 0.026, 8, 44), ringMat);
+        glowRing.rotation.x = Math.PI * 0.5; glowRing.position.y = 0.118; studioGroup.add(glowRing);
+
+        // +Z PANORAMIC GLASS WALL overlooking the live current peak! (Low slate sill + sleek timber mullions + open sky/mountain view!)
+        const sill = new THREE.Mesh(new THREE.BoxGeometry(roomW * 2, 0.42, 0.24), slateMat);
+        sill.position.set(0, 0.21, roomD); studioGroup.add(sill);
+        const headerBeam = new THREE.Mesh(new THREE.BoxGeometry(roomW * 2 + 0.4, 0.38, 0.34), timberMat);
+        headerBeam.position.set(0, wallH - 0.19, roomD); studioGroup.add(headerBeam);
+        for (const mx of [-roomW, -roomW * 0.42, roomW * 0.42, roomW]) {
+          const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.24, wallH, 0.28), timberMat);
+          mullion.position.set(mx, wallH * 0.5, roomD); studioGroup.add(mullion);
+        }
+        const panoGlass = new THREE.Mesh(new THREE.PlaneGeometry(roomW * 1.96, wallH - 0.72), glassMat);
+        panoGlass.position.set(0, 0.42 + (wallH - 0.72) * 0.5, roomD); studioGroup.add(panoGlass);
+
+        // Back wall (-Z, behind camera) & Left/Right timber chalet walls with tall side vista windows
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(roomW * 2, wallH, 0.22), cedarMat);
+        backWall.position.set(0, wallH * 0.5, -roomD); backWall.receiveShadow = true; studioGroup.add(backWall);
+        const backTrim = new THREE.Mesh(new THREE.BoxGeometry(roomW * 2, 0.65, 0.28), slateMat);
+        backTrim.position.set(0, 0.325, -roomD + 0.04); studioGroup.add(backTrim);
+
+        for (const sgn of [-1, 1]) {
+          // Solid rear half of side wall + panoramic side window on the downhill half!
+          const sideSolid = new THREE.Mesh(new THREE.BoxGeometry(0.24, wallH, roomD * 1.15), cedarMat);
+          sideSolid.position.set(sgn * roomW, wallH * 0.5, -roomD * 0.42); studioGroup.add(sideSolid);
+          const sideSill = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.65, roomD * 0.9), slateMat);
+          sideSill.position.set(sgn * roomW, 0.325, roomD * 0.55); studioGroup.add(sideSill);
+          const sideTop = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.42, roomD * 0.9), timberMat);
+          sideTop.position.set(sgn * roomW, wallH - 0.21, roomD * 0.55); studioGroup.add(sideTop);
+          const sideGlass = new THREE.Mesh(new THREE.PlaneGeometry(roomD * 0.88, wallH - 1.07), glassMat);
+          sideGlass.rotation.y = sgn * Math.PI * 0.5;
+          sideGlass.position.set(sgn * roomW, 0.65 + (wallH - 1.07) * 0.5, roomD * 0.55); studioGroup.add(sideGlass);
+        }
+
+        // Exposed timber ceiling & cathedral rafters
+        const ceiling = new THREE.Mesh(new THREE.BoxGeometry(roomW * 2 + 0.5, 0.22, roomD * 2 + 0.8), timberMat);
+        ceiling.position.set(0, wallH + 0.11, 0.2); studioGroup.add(ceiling);
+        for (let bz = -roomD + 1.2; bz <= roomD - 0.6; bz += 2.2) {
+          const rafter = new THREE.Mesh(new THREE.BoxGeometry(roomW * 2, 0.26, 0.24), timberMat);
+          rafter.position.set(0, wallH - 0.13, bz); studioGroup.add(rafter);
+        }
+
+        // Stone hearth fireplace with warm glowing embers on the left chalet wall (-X)
+        const hearth = new THREE.Mesh(new THREE.BoxGeometry(0.95, wallH, 2.3), slateMat);
+        hearth.position.set(-roomW + 0.48, wallH * 0.5, -1.6); studioGroup.add(hearth);
+        const firebox = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.95, 1.35), new THREE.MeshBasicMaterial({ color: 0x1a0b04 }));
+        firebox.position.set(-roomW + 0.82, 0.72, -1.6); studioGroup.add(firebox);
+        const flameGlow = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.62, 6), new THREE.MeshBasicMaterial({ color: 0xff7b1a }));
+        flameGlow.position.set(-roomW + 0.86, 0.56, -1.6); studioGroup.add(flameGlow);
+        const flameCore = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.42, 6), new THREE.MeshBasicMaterial({ color: 0xffd166 }));
+        flameCore.position.set(-roomW + 0.88, 0.50, -1.52); studioGroup.add(flameCore);
+        const mantel = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.16, 2.55), timberMat);
+        mantel.position.set(-roomW + 0.56, 1.48, -1.6); studioGroup.add(mantel);
+
+        // Right-wall ski rack with colorful spare skis + tuning bench!
+        const rackBar = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 3.2), timberMat);
+        rackBar.position.set(roomW - 0.18, 1.55, -2.0); studioGroup.add(rackBar);
+        const spareColors = [0xef4444, 0x38bdf8, 0xfacc15, 0x22c55e, 0xa855f7];
+        spareColors.forEach((sc, idx) => {
+          const sMat = new THREE.MeshStandardMaterial({ color: sc, roughness: 0.35, metalness: 0.15 });
+          const skiProp = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.88, 0.14), sMat);
+          skiProp.position.set(roomW - 0.28, 0.98, -3.1 + idx * 0.55);
+          skiProp.rotation.z = 0.08;
+          studioGroup.add(skiProp);
+        });
+        const benchTop = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.12, 2.8), cedarMat);
+        benchTop.position.set(roomW - 1.15, 0.54, -2.0); studioGroup.add(benchTop);
+        for (const bz of [-3.0, -1.0]) {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.52, 0.12), timberMat);
+          leg.position.set(roomW - 1.15, 0.26, bz); studioGroup.add(leg);
+        }
+
+        // Warm Edison-style pendant lamps hanging from rafters
+        const pendantCoords = [[0, 0], [-2.5, 1.4], [2.5, 1.4]];
+        for (const [px, pz] of pendantCoords) {
+          const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.72, 6), steelMat);
+          cord.position.set(px, wallH - 0.36, pz); studioGroup.add(cord);
+          const shade = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.24, 14, 1, true), steelMat);
+          shade.position.set(px, wallH - 0.78, pz); studioGroup.add(shade);
+          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffe4b5 }));
+          bulb.position.set(px, wallH - 0.86, pz); studioGroup.add(bulb);
+        }
+
+        // Balanced chalet studio lighting (warm key + fireplace glow + cool alpine window fill + ski under-fill!)
+        const keyLight = new THREE.PointLight(0xfff1dc, 32, 18, 1.5);
+        keyLight.position.set(1.8, 4.1, -2.6); studioGroup.add(keyLight);
+        const fireLight = new THREE.PointLight(0xff8a3d, 22, 14, 1.6);
+        fireLight.position.set(-roomW + 1.5, 1.2, -1.6); studioGroup.add(fireLight);
+        const windowRim = new THREE.PointLight(0x9bd8ff, 24, 18, 1.5);
+        windowRim.position.set(0, 3.2, 3.6); studioGroup.add(windowRim);
+        const underFill = new THREE.PointLight(0xdbeafe, 13, 12, 1.6);
+        underFill.position.set(0, 0.45, -2.0); studioGroup.add(underFill);
+      })();
+
+      // Deterministic mesh index list inside rig.root so 3D paint/text/image decals save & reload cleanly!
+      const rigMeshList = [];
+      rig.root.traverse((obj) => {
+        if (obj.isMesh) {
+          obj.userData.rigMeshIdx = rigMeshList.length;
+          rigMeshList.push(obj);
+        }
+      });
+
+      const DECALS_KEY = 'algot_ski3d_decals_v2';
+      const SAVED_SKINS_KEY = 'algot_ski3d_saved_skins_v1';
+      const PAINT_TEX_SIZE = 512;
+      let skierPaintOps = [];
+      const paintLayers = new Map(); // meshIdx -> { canvas, ctx, tex, overlayMesh }
+      const paintImgCache = new Map(); // dataUrl -> HTMLImageElement
+      let activePaintStroke = null;
+      let studioTool = 'orbit'; // 'orbit' | 'paint' | 'text' | 'image'
+      let studioYaw = 0.42;
+      let studioPitch = 0.22;
+      let studioDist = 3.85;
+      let studioFlipSkis = false;
+      let studioFlipBlend = 0;
+      let studioDragMode = null; // 'orbit' | 'paint' | null
+      let studioLastX = 0, studioLastY = 0;
+      let studioImportedImgData = null;
+      let studioSavedRig = null;
+      const studioRaycaster = new THREE.Raycaster();
+      const _studioNdc = new THREE.Vector2();
+
+      const studioRotRow = document.getElementById('studioRotRow');
+      const studioDecalRot = document.getElementById('studioDecalRot');
+      const studioDecalRotVal = document.getElementById('studioDecalRotVal');
+      const studioPaintOpts = document.getElementById('studioPaintOpts');
+      const studioTextOpts = document.getElementById('studioTextOpts');
+      const studioImageOpts = document.getElementById('studioImageOpts');
+      const studioBrushColor = document.getElementById('studioBrushColor');
+      const studioBrushShape = document.getElementById('studioBrushShape');
+      const studioBrushSize = document.getElementById('studioBrushSize');
+      const studioBrushOpacity = document.getElementById('studioBrushOpacity');
+      const studioTextInput = document.getElementById('studioTextInput');
+      const studioTextColor = document.getElementById('studioTextColor');
+      const studioTextOutline = document.getElementById('studioTextOutline');
+      const studioTextFont = document.getElementById('studioTextFont');
+      const studioTextSize = document.getElementById('studioTextSize');
+      const studioImageInput = document.getElementById('studioImageInput');
+      const studioImportImgBtn = document.getElementById('studioImportImgBtn');
+      const studioImgStatus = document.getElementById('studioImgStatus');
+      const studioImageSize = document.getElementById('studioImageSize');
+      const studioImageTint = document.getElementById('studioImageTint');
+      const studioImageTintAmt = document.getElementById('studioImageTintAmt');
+      const studioImageBright = document.getElementById('studioImageBright');
+      const studioImageOpacity = document.getElementById('studioImageOpacity');
+      const studioImageFlipH = document.getElementById('studioImageFlipH');
+      const studioFlipSkisBtn = document.getElementById('studioFlipSkisBtn');
+      const studioUndoDecalBtn = document.getElementById('studioUndoDecalBtn');
+      const studioClearDecalsBtn = document.getElementById('studioClearDecalsBtn');
+      const studioHintEl = document.getElementById('studioHint');
+      const saveSkinNameInput = document.getElementById('saveSkinNameInput');
+      const saveSkinSlotBtn = document.getElementById('saveSkinSlotBtn');
+      const savedSkinsList = document.getElementById('savedSkinsList');
+
+      // Compute true world-space UV surface metric (meters per 1.0 UV unit in U and V)
+      // so brush strokes, text, and images NEVER stretch long/wide on skis, poles, pants, or jackets!
+      const _uvPA = new THREE.Vector3(), _uvPB = new THREE.Vector3(), _uvPC = new THREE.Vector3();
+      const _uvE1 = new THREE.Vector3(), _uvE2 = new THREE.Vector3();
+      const _uvTU = new THREE.Vector3(), _uvTV = new THREE.Vector3();
+      const _uvA = new THREE.Vector2(), _uvB = new THREE.Vector2(), _uvC = new THREE.Vector2();
+      const meshUvMetricCache = new Map();
+
+      function computeTriangleUvMetric(mesh, a, b, c) {
+        const geo = mesh.geometry;
+        const pos = geo && geo.attributes && geo.attributes.position;
+        const uv = geo && geo.attributes && geo.attributes.uv;
+        if (!pos || !uv) return null;
+        mesh.updateMatrixWorld(true);
+        _uvPA.fromBufferAttribute(pos, a).applyMatrix4(mesh.matrixWorld);
+        _uvPB.fromBufferAttribute(pos, b).applyMatrix4(mesh.matrixWorld);
+        _uvPC.fromBufferAttribute(pos, c).applyMatrix4(mesh.matrixWorld);
+        _uvA.fromBufferAttribute(uv, a);
+        _uvB.fromBufferAttribute(uv, b);
+        _uvC.fromBufferAttribute(uv, c);
+        _uvE1.subVectors(_uvPB, _uvPA);
+        _uvE2.subVectors(_uvPC, _uvPA);
+        const du1 = _uvB.x - _uvA.x, dv1 = _uvB.y - _uvA.y;
+        const du2 = _uvC.x - _uvA.x, dv2 = _uvC.y - _uvA.y;
+        const det = du1 * dv2 - du2 * dv1;
+        if (Math.abs(det) < 1e-8) return null;
+        const invDet = 1 / det;
+        _uvTU.copy(_uvE1).multiplyScalar(dv2 * invDet).addScaledVector(_uvE2, -dv1 * invDet);
+        _uvTV.copy(_uvE2).multiplyScalar(du1 * invDet).addScaledVector(_uvE1, -du2 * invDet);
+        const lenU = THREE.MathUtils.clamp(_uvTU.length(), 0.05, 4.5);
+        const lenV = THREE.MathUtils.clamp(_uvTV.length(), 0.05, 4.5);
+        return { lenU: +lenU.toFixed(4), lenV: +lenV.toFixed(4) };
+      }
+
+      function getMeshFallbackUvMetric(meshIdx) {
+        if (meshUvMetricCache.has(meshIdx)) return meshUvMetricCache.get(meshIdx);
+        const mesh = rigMeshList[meshIdx];
+        const geo = mesh && mesh.geometry;
+        if (!geo || !geo.attributes || !geo.attributes.position || !geo.attributes.uv) {
+          return { lenU: 0.7, lenV: 0.7 };
+        }
+        const idx = geo.index;
+        const triCount = idx ? Math.floor(idx.count / 3) : Math.floor(geo.attributes.position.count / 3);
+        let sumU = 0, sumV = 0, cnt = 0;
+        const step = Math.max(1, Math.floor(triCount / 24));
+        for (let t = 0; t < triCount; t += step) {
+          const a = idx ? idx.getX(t * 3) : t * 3;
+          const b = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+          const c = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+          const m = computeTriangleUvMetric(mesh, a, b, c);
+          if (m) { sumU += m.lenU; sumV += m.lenV; cnt++; }
+        }
+        const res = cnt > 0
+          ? { lenU: +(sumU / cnt).toFixed(4), lenV: +(sumV / cnt).toFixed(4) }
+          : { lenU: 0.7, lenV: 0.7 };
+        meshUvMetricCache.set(meshIdx, res);
+        return res;
+      }
+
+      function getHitUvMetric(hit, meshIdx) {
+        if (hit && hit.face && hit.object) {
+          const m = computeTriangleUvMetric(hit.object, hit.face.a, hit.face.b, hit.face.c);
+          if (m) return m;
+        }
+        return getMeshFallbackUvMetric(meshIdx);
+      }
+
+      // Lazy per-mesh UV-wrapped transparent CanvasTexture overlay sharing the EXACT geometry of the 3D part!
+      // -> Text, images & continuous paint strokes wrap 100% around curves/folds and NEVER stick out outside any part!
+      function getOrCreatePaintLayer(meshIdx) {
+        if (paintLayers.has(meshIdx)) return paintLayers.get(meshIdx);
+        const target = rigMeshList[meshIdx];
+        if (!target || !target.geometry || !target.geometry.attributes.uv) return null;
+        const canvas = document.createElement('canvas');
+        canvas.width = PAINT_TEX_SIZE;
+        canvas.height = PAINT_TEX_SIZE;
+        const ctx = canvas.getContext('2d');
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        // MeshStandardMaterial reacts naturally to day/night lighting, headlamp & fog, and renderOrder 1 stays BEHIND ski smoke (renderOrder 5)!
+        const overlayMat = new THREE.MeshStandardMaterial({
+          map: tex,
+          roughness: 0.72,
+          metalness: 0.04,
+          transparent: true,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+          side: THREE.DoubleSide
+        });
+        const overlayMesh = new THREE.Mesh(target.geometry, overlayMat);
+        overlayMesh.userData.isDecal = true;
+        overlayMesh.renderOrder = 1;
+        target.add(overlayMesh);
+        const layer = { canvas, ctx, tex, overlayMesh };
+        paintLayers.set(meshIdx, layer);
+        return layer;
+      }
+
+      const PAINT_REF_PX_PER_M = 280;
+
+      function drawUvSegment(ctx, u0, v0, u1, v1, color, worldRadius, lenU, lenV) {
+        const S = PAINT_TEX_SIZE;
+        const sx = (S / lenU) / PAINT_REF_PX_PER_M;
+        const sy = (S / lenV) / PAINT_REF_PX_PER_M;
+        const xScale = lenU * PAINT_REF_PX_PER_M;
+        const yScale = lenV * PAINT_REF_PX_PER_M;
+        const y0 = (1 - v0) * yScale;
+        const y1 = (1 - v1) * yScale;
+        ctx.save();
+        ctx.scale(sx, sy);
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = Math.max(1.5, worldRadius * 2 * PAINT_REF_PX_PER_M);
+        const du = u1 - u0;
+        if (Math.abs(du) > 0.5) {
+          // Wrap cleanly across cylinder UV seam (u = 0 <-> 1)
+          const u1Wrap = du > 0 ? (u1 - 1) : (u1 + 1);
+          const u0Wrap = du > 0 ? (u0 + 1) : (u0 - 1);
+          ctx.beginPath(); ctx.moveTo(u0 * xScale, y0); ctx.lineTo(u1Wrap * xScale, y1); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(u0Wrap * xScale, y0); ctx.lineTo(u1 * xScale, y1); ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.moveTo(u0 * xScale, y0); ctx.lineTo(u1 * xScale, y1); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function renderPaintOpToLayer(op, layer) {
+        const ctx = layer.ctx;
+        const S = PAINT_TEX_SIZE;
+        const fallbackM = getMeshFallbackUvMetric(op.meshIdx);
+        const lenU = Math.max(0.05, op.lenU || fallbackM.lenU);
+        const lenV = Math.max(0.05, op.lenV || fallbackM.lenV);
+        const sx = (S / lenU) / PAINT_REF_PX_PER_M;
+        const sy = (S / lenV) / PAINT_REF_PX_PER_M;
+        const xScale = lenU * PAINT_REF_PX_PER_M;
+        const yScale = lenV * PAINT_REF_PX_PER_M;
+
+        if (op.kind === 'stroke' && op.points && op.points.length) {
+          const worldR = (op.size || 0.08) * 0.34;
+          const pts = op.points;
+          if (pts.length === 1) {
+            ctx.save();
+            ctx.scale(sx, sy);
+            ctx.fillStyle = op.color || '#38bdf8';
+            ctx.beginPath();
+            ctx.arc(pts[0][0] * xScale, (1 - pts[0][1]) * yScale, Math.max(1.2, worldR * PAINT_REF_PX_PER_M), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          } else {
+            for (let i = 1; i < pts.length; i++) {
+              const segLenU = pts[i][2] || lenU;
+              const segLenV = pts[i][3] || lenV;
+              drawUvSegment(ctx, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], op.color || '#38bdf8', worldR, segLenU, segLenV);
+            }
+          }
+          layer.tex.needsUpdate = true;
+        } else if (op.kind === 'text') {
+          const cx = (op.u || 0.5) * xScale;
+          const cy = (1 - (op.v || 0.5)) * yScale;
+          const fontPx = Math.max(14, Math.round((op.size || 0.28) * 0.42 * PAINT_REF_PX_PER_M));
+          ctx.save();
+          ctx.scale(sx, sy);
+          ctx.font = `900 ${fontPx}px "Bitcount Single", system-ui, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.lineWidth = Math.max(2, Math.round(fontPx * 0.16));
+          ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+          ctx.fillStyle = op.color || '#ffffff';
+          const txt = op.text || 'SEND IT';
+          // Draw across UV seam wraps too so text wraps seamlessly around cylinders (jackets, pants, helmets, poles)!
+          for (const ox of [0, -xScale, xScale]) {
+            ctx.strokeText(txt, cx + ox, cy);
+            ctx.fillText(txt, cx + ox, cy);
+          }
+          ctx.restore();
+          layer.tex.needsUpdate = true;
+        } else if (op.kind === 'image' && op.imgData) {
+          const drawImg = (img) => {
+            const cx = (op.u || 0.5) * xScale;
+            const cy = (1 - (op.v || 0.5)) * yScale;
+            const w = Math.max(18, (op.size || 0.32) * 0.82 * PAINT_REF_PX_PER_M);
+            const h = w * (op.aspect || (img.height / Math.max(1, img.width)));
+            ctx.save();
+            ctx.scale(sx, sy);
+            for (const ox of [0, -xScale, xScale]) {
+              ctx.drawImage(img, cx + ox - w * 0.5, cy - h * 0.5, w, h);
+            }
+            ctx.restore();
+            layer.tex.needsUpdate = true;
+          };
+          if (paintImgCache.has(op.imgData)) {
+            const cached = paintImgCache.get(op.imgData);
+            if (cached.complete && cached.naturalWidth > 0) drawImg(cached);
+          } else {
+            const img = new Image();
+            paintImgCache.set(op.imgData, img);
+            img.onload = () => drawImg(img);
+            img.src = op.imgData;
+          }
+        }
+      }
+
+      function rebuildPaintLayer(meshIdx) {
+        const layer = paintLayers.get(meshIdx);
+        if (!layer) return;
+        layer.ctx.clearRect(0, 0, PAINT_TEX_SIZE, PAINT_TEX_SIZE);
+        for (const op of skierPaintOps) {
+          if (op.meshIdx === meshIdx) renderPaintOpToLayer(op, layer);
+        }
+        layer.tex.needsUpdate = true;
+      }
+
+      // =====================================================================
+      // TRUE HIGH-RES 3D CLIPPED CAMERA-PROJECTED DECALS (PAINT, TEXT, IMAGES)
+      // Uses Sutherland-Hodgman 3D triangle clipping against the camera view box
+      // with dedicated [0,1]x[0,1] decal UVs -> ALWAYS razor-sharp full-res,
+      // ZERO UV duplication on BoxGeometry/skis/pockets, ZERO smudging/pixelation,
+      // ZERO overhang, locked 100% to animations, and renders behind ski smoke!
+      // =====================================================================
+      const _projCamRight = new THREE.Vector3();
+      const _projCamUp = new THREE.Vector3();
+      const _projRayDir = new THREE.Vector3();
+      const _projLocalO = new THREE.Vector3();
+      const _projM3 = new THREE.Matrix3();
+      const _projSphere = new THREE.Sphere();
+      const _projMeshSphere = new THREE.Sphere();
+      const _projVecTmp = new THREE.Vector3();
+      const projBrushTexCache = new Map();
+      const projImageTexCache = new Map();
+      const activeProjectedDecals = []; // { mesh, parent, ownsMat }
+      let activeStrokeMeshMap = null;   // meshIdx -> { mesh, parent, pos: [], norm: [], uv: [], layerIdx }
+      let decalLayerCounter = 0;
+
+      function configureCrispDecalTex(tex) {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.generateMipmaps = true;
+        tex.minFilter = THREE.LinearMipmapLinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.wrapS = THREE.ClampToEdgeWrapping;
+        tex.wrapT = THREE.ClampToEdgeWrapping;
+        if (renderer && renderer.capabilities) {
+          tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy() || 4);
+        }
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      const STUDIO_FONT_STACKS = {
+        bitcount: '900 {PX}px "Bitcount Single", system-ui, sans-serif',
+        impact: '900 {PX}px Impact, "Arial Black", system-ui, sans-serif',
+        serif: '900 {PX}px Georgia, "Times New Roman", serif',
+        mono: '900 {PX}px "Courier New", ui-monospace, monospace',
+        script: '700 italic {PX}px "Brush Script MT", "Segoe Script", cursive',
+        condensed: '900 {PX}px "Arial Narrow", Impact, sans-serif'
+      };
+
+      function getBrushDabTexture(color, shape = 'circle') {
+        const key = `${color || '#38bdf8'}|${shape || 'circle'}`;
+        if (projBrushTexCache.has(key)) return projBrushTexCache.get(key);
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const g = c.getContext('2d');
+        const col = color || '#38bdf8';
+        g.fillStyle = col;
+        if (shape === 'soft') {
+          const grad = g.createRadialGradient(128, 128, 18, 128, 128, 120);
+          grad.addColorStop(0, col);
+          grad.addColorStop(0.5, col);
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = grad;
+          g.fillRect(0, 0, 256, 256);
+        } else if (shape === 'square') {
+          g.fillRect(16, 16, 224, 224);
+        } else if (shape === 'diamond') {
+          g.beginPath();
+          g.moveTo(128, 10); g.lineTo(246, 128); g.lineTo(128, 246); g.lineTo(10, 128);
+          g.closePath(); g.fill();
+        } else if (shape === 'star') {
+          g.beginPath();
+          for (let i = 0; i < 10; i++) {
+            const ang = -Math.PI * 0.5 + (i * Math.PI) / 5;
+            const rad = (i % 2 === 0) ? 118 : 48;
+            const px = 128 + Math.cos(ang) * rad;
+            const py = 128 + Math.sin(ang) * rad;
+            if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+          }
+          g.closePath(); g.fill();
+        } else if (shape === 'stripe') {
+          g.fillRect(8, 86, 240, 84);
+        } else if (shape === 'splatter') {
+          // Deterministic crisp graffiti spray splatter pattern
+          const dots = [
+            [128,128,44],[88,104,22],[168,112,20],[114,168,24],[158,162,18],
+            [62,138,14],[192,144,13],[132,74,16],[78,68,10],[186,78,11],
+            [176,200,12],[86,198,11],[42,96,8],[214,114,8],[138,216,9],
+            [52,172,7],[206,178,7],[108,44,7],[158,46,6],[124,96,18]
+          ];
+          for (const [dx, dy, dr] of dots) {
+            g.beginPath(); g.arc(dx, dy, dr, 0, Math.PI * 2); g.fill();
+          }
+        } else {
+          g.beginPath();
+          g.arc(128, 128, 118, 0, Math.PI * 2);
+          g.fill();
+        }
+        const tex = configureCrispDecalTex(new THREE.CanvasTexture(c));
+        projBrushTexCache.set(key, tex);
+        return tex;
+      }
+
+      function buildProjectedTextTexture(text, color, fontKey = 'bitcount', outlineCol = '#000000') {
+        const c = document.createElement('canvas');
+        const fontPx = 180;
+        const fontTpl = STUDIO_FONT_STACKS[fontKey] || STUDIO_FONT_STACKS.bitcount;
+        const fontStr = fontTpl.replace('{PX}', fontPx);
+        const tmpCtx = c.getContext('2d');
+        tmpCtx.font = fontStr;
+        const metrics = tmpCtx.measureText(text);
+        const padX = 52, padY = 44;
+        const w = Math.min(2048, Math.max(192, Math.ceil(metrics.width + padX * 2)));
+        const h = Math.ceil(fontPx * 1.28 + padY * 2);
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.font = fontStr;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = Math.max(14, Math.round(fontPx * 0.16));
+        ctx.strokeStyle = outlineCol || '#000000';
+        ctx.fillStyle = color || '#ffffff';
+        ctx.strokeText(text, w * 0.5, h * 0.52);
+        ctx.fillText(text, w * 0.5, h * 0.52);
+        const tex = configureCrispDecalTex(new THREE.CanvasTexture(c));
+        return { tex, aspect: h / w };
+      }
+
+      function getHighResImageTexture(dataUrl, imgOpts, onReady) {
+        const opts = imgOpts || {};
+        const tint = opts.tint || '#ffffff';
+        const tintAmt = +(opts.tintAmt || 0);
+        const bright = +(opts.bright || 1);
+        const flipH = !!opts.flipH;
+        const hasFx = tintAmt > 0.001 || Math.abs(bright - 1) > 0.01 || flipH;
+        const cacheKey = hasFx ? `${dataUrl}|${tint}|${tintAmt.toFixed(2)}|${bright.toFixed(2)}|${flipH ? 1 : 0}` : dataUrl;
+
+        if (projImageTexCache.has(cacheKey)) {
+          const entry = projImageTexCache.get(cacheKey);
+          if (entry.ready) onReady(entry.tex);
+          else entry.waiters.push(onReady);
+          return;
+        }
+        const entry = { tex: null, ready: false, waiters: [onReady] };
+        projImageTexCache.set(cacheKey, entry);
+        const img = new Image();
+        img.onload = () => {
+          let tex;
+          if (!hasFx) {
+            tex = configureCrispDecalTex(new THREE.Texture(img));
+          } else {
+            const cw = img.naturalWidth || img.width || 512;
+            const ch = img.naturalHeight || img.height || 512;
+            const c = document.createElement('canvas');
+            c.width = cw; c.height = ch;
+            const g = c.getContext('2d');
+            g.save();
+            if (Math.abs(bright - 1) > 0.01) g.filter = `brightness(${bright.toFixed(2)})`;
+            if (flipH) { g.translate(cw, 0); g.scale(-1, 1); }
+            g.drawImage(img, 0, 0, cw, ch);
+            g.restore();
+            if (tintAmt > 0.001) {
+              // Luminance-weighted tint: preserves dark colors, shadows & black outlines while vividly tinting light/midtones!
+              const tr = parseInt(tint.slice(1, 3), 16) || 255;
+              const tg = parseInt(tint.slice(3, 5), 16) || 255;
+              const tb = parseInt(tint.slice(5, 7), 16) || 255;
+              const imgData = g.getImageData(0, 0, cw, ch);
+              const d = imgData.data;
+              const amt = Math.min(1, tintAmt);
+              for (let i = 0; i < d.length; i += 4) {
+                if (d[i + 3] === 0) continue;
+                const r = d[i], gr = d[i + 1], b = d[i + 2];
+                const lum = (0.299 * r + 0.587 * gr + 0.114 * b) / 255;
+                if (lum <= 0.16) continue; // Keep dark pixels & black outlines untouched!
+                const w = Math.pow((lum - 0.16) / 0.84, 1.15) * amt;
+                const dstR = tr * lum;
+                const dstG = tg * lum;
+                const dstB = tb * lum;
+                d[i]     = Math.round(r + (dstR - r) * w);
+                d[i + 1] = Math.round(gr + (dstG - gr) * w);
+                d[i + 2] = Math.round(b + (dstB - b) * w);
+              }
+              g.putImageData(imgData, 0, 0);
+            }
+            tex = configureCrispDecalTex(new THREE.CanvasTexture(c));
+          }
+          entry.tex = tex;
+          entry.ready = true;
+          for (const cb of entry.waiters) cb(tex);
+          entry.waiters.length = 0;
+        };
+        img.src = dataUrl;
+      }
+
+      function makeDecalMaterial(tex, layerIdx, opacity = 1.0) {
+        return new THREE.MeshStandardMaterial({
+          map: tex,
+          roughness: 0.68,
+          metalness: 0.04,
+          transparent: true,
+          opacity: THREE.MathUtils.clamp(opacity, 0.05, 1.0),
+          alphaTest: 0.01,
+          depthTest: true,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -2 - (layerIdx % 60) * 0.06,
+          polygonOffsetUnits: -2 - (layerIdx % 60) * 0.06,
+          side: THREE.FrontSide
+        });
+      }
+
+      function clearProjectedDecals() {
+        for (const entry of activeProjectedDecals) {
+          if (entry.parent) entry.parent.remove(entry.mesh);
+          if (entry.mesh.geometry) entry.mesh.geometry.dispose();
+          if (entry.ownsMat && entry.mesh.material) {
+            if (entry.ownsTex && entry.mesh.material.map) entry.mesh.material.map.dispose();
+            entry.mesh.material.dispose();
+          }
+        }
+        activeProjectedDecals.length = 0;
+        activeStrokeMeshMap = null;
+        decalLayerCounter = 0;
+      }
+
+      // Compute M3^T * worldVec so dot(v_local - o_local, res) === dot(v_world - o_world, worldVec) even with non-uniform scale!
+      function mulM3Transpose(m3, v) {
+        const e = m3.elements;
+        return [
+          +(e[0] * v.x + e[1] * v.y + e[2] * v.z).toFixed(5),
+          +(e[3] * v.x + e[4] * v.y + e[5] * v.z).toFixed(5),
+          +(e[6] * v.x + e[7] * v.y + e[8] * v.z).toFixed(5)
+        ];
+      }
+
+      // Sutherland-Hodgman clip a 3D polygon against one plane of the camera projection box
+      function clipPolyPlane(poly, getDist) {
+        const n = poly.length;
+        if (n < 3) return [];
+        const out = [];
+        for (let i = 0; i < n; i++) {
+          const A = poly[i];
+          const B = poly[(i + 1) % n];
+          const dA = getDist(A);
+          const dB = getDist(B);
+          const inA = dA >= 0;
+          const inB = dB >= 0;
+          if (inA) out.push(A);
+          if (inA !== inB) {
+            const t = dA / (dA - dB);
+            out.push({
+              px: A.px + (B.px - A.px) * t,
+              py: A.py + (B.py - A.py) * t,
+              pz: A.pz + (B.pz - A.pz) * t,
+              nx: A.nx + (B.nx - A.nx) * t,
+              ny: A.ny + (B.ny - A.ny) * t,
+              nz: A.nz + (B.nz - A.nz) * t,
+              x: A.x + (B.x - A.x) * t,
+              y: A.y + (B.y - A.y) * t,
+              z: A.z + (B.z - A.z) * t
+            });
+          }
+        }
+        return out;
+      }
+
+      // Clip all front-facing triangles of target mesh against the camera projection box and append vertices + crisp [0,1] UVs!
+      function appendClippedDecalGeometry(target, halfW, halfH, depthTol, outPos, outNorm, outUv, normalPush = 0.0028, meshList = rigMeshList) {
+        const mesh = meshList[target.meshIdx];
+        if (!mesh || !mesh.geometry) return false;
+        const geo = mesh.geometry;
+        const pos = geo.attributes.position;
+        const norm = geo.attributes.normal;
+        if (!pos) return false;
+        const idx = geo.index;
+        const triCount = idx ? Math.floor(idx.count / 3) : Math.floor(pos.count / 3);
+        const [ox, oy, oz] = target.o;
+        const [rx, ry, rz] = target.r;
+        const [ux, uy, uz] = target.u;
+        const [dx, dy, dz] = target.d;
+        const flip = target.flip || 1;
+        const inv2W = 1 / Math.max(1e-5, halfW * 2);
+        const inv2H = 1 / Math.max(1e-5, halfH * 2);
+        let added = false;
+
+        for (let t = 0; t < triCount; t++) {
+          const i0 = idx ? idx.getX(t * 3) : t * 3;
+          const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+          const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+
+          const p0x = pos.getX(i0), p0y = pos.getY(i0), p0z = pos.getZ(i0);
+          const p1x = pos.getX(i1), p1y = pos.getY(i1), p1z = pos.getZ(i1);
+          const p2x = pos.getX(i2), p2y = pos.getY(i2), p2z = pos.getZ(i2);
+
+          const a0 = p0x - ox, a1 = p0y - oy, a2 = p0z - oz;
+          const b0 = p1x - ox, b1 = p1y - oy, b2 = p1z - oz;
+          const c0 = p2x - ox, c1 = p2y - oy, c2 = p2z - oz;
+
+          const z0 = a0 * dx + a1 * dy + a2 * dz;
+          const z1 = b0 * dx + b1 * dy + b2 * dz;
+          const z2 = c0 * dx + c1 * dy + c2 * dz;
+          if (Math.min(z0, z1, z2) > depthTol || Math.max(z0, z1, z2) < -depthTol) continue;
+
+          const x0 = a0 * rx + a1 * ry + a2 * rz;
+          const x1 = b0 * rx + b1 * ry + b2 * rz;
+          const x2 = c0 * rx + c1 * ry + c2 * rz;
+          if (Math.max(x0, x1, x2) < -halfW || Math.min(x0, x1, x2) > halfW) continue;
+
+          const y0 = a0 * ux + a1 * uy + a2 * uz;
+          const y1 = b0 * ux + b1 * uy + b2 * uz;
+          const y2 = c0 * ux + c1 * uy + c2 * uz;
+          if (Math.max(y0, y1, y2) < -halfH || Math.min(y0, y1, y2) > halfH) continue;
+
+          // Exact camera back-face cull (front-facing CCW in camera Y-up has positive cross product)
+          const detYUp = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0);
+          if (detYUp * flip <= 1e-6) continue;
+
+          // Compute face normal fallback if geometry has no vertex normals
+          let n0x, n0y, n0z, n1x, n1y, n1z, n2x, n2y, n2z;
+          if (norm) {
+            n0x = norm.getX(i0); n0y = norm.getY(i0); n0z = norm.getZ(i0);
+            n1x = norm.getX(i1); n1y = norm.getY(i1); n1z = norm.getZ(i1);
+            n2x = norm.getX(i2); n2y = norm.getY(i2); n2z = norm.getZ(i2);
+          } else {
+            const e1x = p1x - p0x, e1y = p1y - p0y, e1z = p1z - p0z;
+            const e2x = p2x - p0x, e2y = p2y - p0y, e2z = p2z - p0z;
+            let fnx = e1y * e2z - e1z * e2y;
+            let fny = e1z * e2x - e1x * e2z;
+            let fnz = e1x * e2y - e1y * e2x;
+            const fl = Math.hypot(fnx, fny, fnz) || 1;
+            fnx /= fl; fny /= fl; fnz /= fl;
+            n0x = n1x = n2x = fnx; n0y = n1y = n2y = fny; n0z = n1z = n2z = fnz;
+          }
+
+          let poly = [
+            { px: p0x, py: p0y, pz: p0z, nx: n0x, ny: n0y, nz: n0z, x: x0, y: y0, z: z0 },
+            { px: p1x, py: p1y, pz: p1z, nx: n1x, ny: n1y, nz: n1z, x: x1, y: y1, z: z1 },
+            { px: p2x, py: p2y, pz: p2z, nx: n2x, ny: n2y, nz: n2z, x: x2, y: y2, z: z2 }
+          ];
+          poly = clipPolyPlane(poly, (v) => v.x + halfW);
+          if (poly.length < 3) continue;
+          poly = clipPolyPlane(poly, (v) => halfW - v.x);
+          if (poly.length < 3) continue;
+          poly = clipPolyPlane(poly, (v) => v.y + halfH);
+          if (poly.length < 3) continue;
+          poly = clipPolyPlane(poly, (v) => halfH - v.y);
+          if (poly.length < 3) continue;
+          poly = clipPolyPlane(poly, (v) => v.z + depthTol);
+          if (poly.length < 3) continue;
+          poly = clipPolyPlane(poly, (v) => depthTol - v.z);
+          if (poly.length < 3) continue;
+
+          const pushVert = (v) => {
+            const nl = Math.hypot(v.nx, v.ny, v.nz) || 1;
+            const nnx = v.nx / nl, nny = v.ny / nl, nnz = v.nz / nl;
+            outPos.push(v.px + nnx * normalPush, v.py + nny * normalPush, v.pz + nnz * normalPush);
+            outNorm.push(nnx, nny, nnz);
+            outUv.push(0.5 + v.x * inv2W, 0.5 + v.y * inv2H);
+          };
+          for (let k = 1; k < poly.length - 1; k++) {
+            pushVert(poly[0]);
+            pushVert(poly[k]);
+            pushVert(poly[k + 1]);
+          }
+          added = true;
+        }
+        return added;
+      }
+
+      function attachDecalMesh(meshIdx, posArr, normArr, uvArr, tex, layerIdx, ownsTex = false, opacity = 1.0) {
+        const parent = rigMeshList[meshIdx];
+        if (!parent || !posArr.length) return null;
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
+        geo.setAttribute('normal', new THREE.Float32BufferAttribute(normArr, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvArr, 2));
+        const mat = makeDecalMaterial(tex, layerIdx, opacity);
+        const decalMesh = new THREE.Mesh(geo, mat);
+        decalMesh.userData.isDecal = true;
+        // Ordered 1..9 so newer decals draw over older decals AND all decals stay strictly BEHIND ski smoke (renderOrder 10)!
+        decalMesh.renderOrder = 1 + Math.min(8, layerIdx * 0.03);
+        parent.add(decalMesh);
+        activeProjectedDecals.push({ mesh: decalMesh, parent, ownsMat: true, ownsTex });
+        return decalMesh;
+      }
+
+      function meshHasProjectedOverlap(mesh, target, halfW, halfH, depthTol) {
+        const geo = mesh.geometry;
+        const pos = geo && geo.attributes && geo.attributes.position;
+        if (!pos) return false;
+        const idx = geo.index;
+        const triCount = idx ? Math.floor(idx.count / 3) : Math.floor(pos.count / 3);
+        const [ox, oy, oz] = target.o;
+        const [rx, ry, rz] = target.r;
+        const [ux, uy, uz] = target.u;
+        const [dx, dy, dz] = target.d;
+        const flip = target.flip || 1;
+        for (let t = 0; t < triCount; t++) {
+          const i0 = idx ? idx.getX(t * 3) : t * 3;
+          const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+          const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+          const ax = pos.getX(i0) - ox, ay = pos.getY(i0) - oy, az = pos.getZ(i0) - oz;
+          const bx = pos.getX(i1) - ox, by = pos.getY(i1) - oy, bz = pos.getZ(i1) - oz;
+          const cx = pos.getX(i2) - ox, cy = pos.getY(i2) - oy, cz = pos.getZ(i2) - oz;
+          const z0 = ax * dx + ay * dy + az * dz;
+          const z1 = bx * dx + by * dy + bz * dz;
+          const z2 = cx * dx + cy * dy + cz * dz;
+          if (Math.min(z0, z1, z2) > depthTol || Math.max(z0, z1, z2) < -depthTol) continue;
+          const x0 = ax * rx + ay * ry + az * rz;
+          const x1 = bx * rx + by * ry + bz * rz;
+          const x2 = cx * rx + cy * ry + cz * rz;
+          if (Math.max(x0, x1, x2) < -halfW || Math.min(x0, x1, x2) > halfW) continue;
+          const y0 = ax * ux + ay * uy + az * uz;
+          const y1 = bx * ux + by * uy + bz * uz;
+          const y2 = cx * ux + cy * uy + cz * uz;
+          if (Math.max(y0, y1, y2) < -halfH || Math.min(y0, y1, y2) > halfH) continue;
+          const detYUp = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0);
+          if (detYUp * flip > 1e-6) return true;
+        }
+        return false;
+      }
+
+      const _projRotR = new THREE.Vector3();
+      const _projRotU = new THREE.Vector3();
+
+      function captureCameraProjectionTargets(hitPoint, halfW, halfH, depthTol, rotRad = 0) {
+        camera.updateMatrixWorld(true);
+        _projRayDir.subVectors(hitPoint, camera.position).normalize();
+        _projCamUp.setFromMatrixColumn(camera.matrixWorld, 1).normalize();
+        _projCamRight.crossVectors(_projRayDir, _projCamUp).normalize();
+        _projCamUp.crossVectors(_projCamRight, _projRayDir).normalize();
+
+        if (Math.abs(rotRad) > 1e-4) {
+          const c = Math.cos(rotRad), s = Math.sin(rotRad);
+          _projRotR.copy(_projCamRight).multiplyScalar(c).addScaledVector(_projCamUp, -s);
+          _projRotU.copy(_projCamRight).multiplyScalar(s).addScaledVector(_projCamUp, c);
+          _projCamRight.copy(_projRotR);
+          _projCamUp.copy(_projRotU);
+        }
+
+        const boundR = Math.hypot(halfW, halfH, depthTol) + 0.08;
+        _projSphere.set(hitPoint, boundR);
+        const targets = [];
+        for (let mIdx = 0; mIdx < rigMeshList.length; mIdx++) {
+          const m = rigMeshList[mIdx];
+          if (!m || !m.geometry || !m.geometry.attributes || !m.geometry.attributes.position) continue;
+          let vis = true;
+          for (let p = m; p; p = p.parent) { if (!p.visible) { vis = false; break; } }
+          if (!vis) continue;
+          m.updateMatrixWorld(true);
+          if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+          _projMeshSphere.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld);
+          if (!_projMeshSphere.intersectsSphere(_projSphere)) continue;
+
+          _projLocalO.copy(hitPoint);
+          m.worldToLocal(_projLocalO);
+          _projM3.setFromMatrix4(m.matrixWorld);
+          const target = {
+            meshIdx: mIdx,
+            o: [+_projLocalO.x.toFixed(5), +_projLocalO.y.toFixed(5), +_projLocalO.z.toFixed(5)],
+            r: mulM3Transpose(_projM3, _projCamRight),
+            u: mulM3Transpose(_projM3, _projCamUp),
+            d: mulM3Transpose(_projM3, _projRayDir),
+            flip: m.matrixWorld.determinant() < 0 ? -1 : 1
+          };
+          if (meshHasProjectedOverlap(m, target, halfW, halfH, depthTol)) {
+            targets.push(target);
+          }
+        }
+        return targets;
+      }
+
+      function renderProjectedOp(op) {
+        const layerIdx = ++decalLayerCounter;
+        const normalPush = 0.0024 + (layerIdx % 35) * 0.00018;
+        if (op.kind === 'proj_stroke' && op.dabs) {
+          const tex = getBrushDabTexture(op.color || '#38bdf8', op.shape || 'circle');
+          const opAlpha = op.opacity !== undefined ? op.opacity : 1.0;
+          const byMesh = new Map();
+          for (const dab of op.dabs) {
+            for (const target of dab.targets) {
+              let bucket = byMesh.get(target.meshIdx);
+              if (!bucket) { bucket = { pos: [], norm: [], uv: [] }; byMesh.set(target.meshIdx, bucket); }
+              appendClippedDecalGeometry(target, dab.halfW, dab.halfH, dab.depth, bucket.pos, bucket.norm, bucket.uv, normalPush);
+            }
+          }
+          for (const [mIdx, b] of byMesh.entries()) {
+            attachDecalMesh(mIdx, b.pos, b.norm, b.uv, tex, layerIdx, false, opAlpha);
+          }
+        } else if (op.kind === 'proj_text' && op.targets) {
+          const built = buildProjectedTextTexture(op.text || 'SEND IT', op.color || '#ffffff', op.font || 'bitcount', op.outline || '#000000');
+          let firstOwned = true;
+          for (const target of op.targets) {
+            const pos = [], norm = [], uv = [];
+            if (appendClippedDecalGeometry(target, op.halfW, op.halfH, op.depth, pos, norm, uv, normalPush)) {
+              attachDecalMesh(target.meshIdx, pos, norm, uv, built.tex, layerIdx, firstOwned, 1.0);
+              firstOwned = false;
+            }
+          }
+        } else if (op.kind === 'proj_image' && op.imgData && op.targets) {
+          const imgOpts = {
+            tint: op.tint || '#ffffff',
+            tintAmt: op.tintAmt || 0,
+            bright: op.bright !== undefined ? op.bright : 1,
+            flipH: !!op.flipH
+          };
+          const opAlpha = op.opacity !== undefined ? op.opacity : 1.0;
+          getHighResImageTexture(op.imgData, imgOpts, (tex) => {
+            for (const target of op.targets) {
+              const pos = [], norm = [], uv = [];
+              if (appendClippedDecalGeometry(target, op.halfW, op.halfH, op.depth, pos, norm, uv, normalPush)) {
+                attachDecalMesh(target.meshIdx, pos, norm, uv, tex, layerIdx, false, opAlpha);
+              }
+            }
+          });
+        }
+      }
+
+      function rebuildAllPaintLayers() {
+        clearProjectedDecals();
+        for (const layer of paintLayers.values()) {
+          layer.ctx.clearRect(0, 0, PAINT_TEX_SIZE, PAINT_TEX_SIZE);
+          layer.tex.needsUpdate = true;
+        }
+        for (const op of skierPaintOps) {
+          if (op.kind && op.kind.startsWith('proj_')) {
+            renderProjectedOp(op);
+          } else {
+            const layer = getOrCreatePaintLayer(op.meshIdx);
+            if (layer) renderPaintOpToLayer(op, layer);
+          }
+        }
+      }
+
+      function saveDecalsToStorage() {
+        try { localStorage.setItem(DECALS_KEY, JSON.stringify(skierPaintOps.slice(-180))); } catch {}
+      }
+
+      function clearAllDecals(save = true) {
+        skierPaintOps = [];
+        activePaintStroke = null;
+        clearProjectedDecals();
+        for (const layer of paintLayers.values()) {
+          layer.ctx.clearRect(0, 0, PAINT_TEX_SIZE, PAINT_TEX_SIZE);
+          layer.tex.needsUpdate = true;
+        }
+        if (save) saveDecalsToStorage();
+      }
+
+      function undoLastDecal() {
+        if (!skierPaintOps.length) return;
+        skierPaintOps.pop();
+        activePaintStroke = null;
+        rebuildAllPaintLayers();
+        saveDecalsToStorage();
+      }
+
+      // Restore saved UV paint/text/image ops on load
+      try {
+        const savedOps = JSON.parse(localStorage.getItem(DECALS_KEY) || 'null');
+        if (Array.isArray(savedOps)) {
+          skierPaintOps = savedOps;
+          rebuildAllPaintLayers();
+        }
+      } catch {}
+
+      function raycastSkierMesh(clientX, clientY) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        _studioNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        _studioNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+        studioRaycaster.setFromCamera(_studioNdc, camera);
+        const candidates = rigMeshList.filter((m) => {
+          let p = m;
+          while (p) { if (!p.visible) return false; p = p.parent; }
+          return true;
+        });
+        const hits = studioRaycaster.intersectObjects(candidates, false);
+        if (!hits.length || !hits[0].uv) return null;
+        return hits[0];
+      }
+
+      let lastProjPaintPoint = null;
+      let studioLastHoverX = null, studioLastHoverY = null;
+      const studioPreviewEntries = []; // { mesh, parent, ownsTex }
+      let cachedPreviewTextKey = '';
+      let cachedPreviewTextBuilt = null;
+
+      function getStudioDecalRotRad() {
+        return ((parseFloat(studioDecalRot && studioDecalRot.value) || 0) * Math.PI) / 180;
+      }
+
+      function clearStudioHoverPreview() {
+        for (const e of studioPreviewEntries) {
+          if (e.parent) e.parent.remove(e.mesh);
+          if (e.mesh.geometry) e.mesh.geometry.dispose();
+          if (e.mesh.material) e.mesh.material.dispose();
+        }
+        studioPreviewEntries.length = 0;
+      }
+
+      function showStudioPreviewOnTargets(targets, halfW, halfH, depthTol, tex, opacity = 0.85) {
+        clearStudioHoverPreview();
+        const previewPush = 0.0075;
+        for (const t of targets) {
+          const parent = rigMeshList[t.meshIdx];
+          if (!parent) continue;
+          const pos = [], norm = [], uv = [];
+          if (!appendClippedDecalGeometry(t, halfW, halfH, depthTol, pos, norm, uv, previewPush)) continue;
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+          geo.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
+          geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+          const mat = new THREE.MeshBasicMaterial({
+            map: tex,
+            transparent: true,
+            opacity: THREE.MathUtils.clamp(opacity * 0.82, 0.18, 0.88),
+            alphaTest: 0.01,
+            depthTest: true,
+            depthWrite: false,
+            polygonOffset: true,
+            polygonOffsetFactor: -6,
+            polygonOffsetUnits: -6,
+            side: THREE.FrontSide
+          });
+          const m = new THREE.Mesh(geo, mat);
+          m.userData.isDecal = true;
+          m.renderOrder = 9;
+          parent.add(m);
+          studioPreviewEntries.push({ mesh: m, parent });
+        }
+      }
+
+      function updateStudioHoverPreview(clientX, clientY) {
+        if (!customizerOpen || studioTool === 'orbit' || studioDragMode === 'orbit') {
+          clearStudioHoverPreview();
+          return;
+        }
+        if (clientX == null || clientY == null) return;
+        studioLastHoverX = clientX;
+        studioLastHoverY = clientY;
+        const hit = raycastSkierMesh(clientX, clientY);
+        if (!hit) {
+          clearStudioHoverPreview();
+          return;
+        }
+        const rotRad = getStudioDecalRotRad();
+
+        if (studioTool === 'paint') {
+          const col = (studioBrushColor && studioBrushColor.value) || '#38bdf8';
+          const shape = (studioBrushShape && studioBrushShape.value) || 'circle';
+          const sz = parseFloat(studioBrushSize && studioBrushSize.value) || 0.08;
+          const alpha = parseFloat(studioBrushOpacity && studioBrushOpacity.value) || 1.0;
+          const worldR = Math.max(0.012, sz * 0.34);
+          const depthTol = Math.max(0.11, worldR * 2.0);
+          const targets = captureCameraProjectionTargets(hit.point, worldR, worldR, depthTol, rotRad);
+          if (!targets.length) { clearStudioHoverPreview(); return; }
+          showStudioPreviewOnTargets(targets, worldR, worldR, depthTol, getBrushDabTexture(col, shape), alpha);
+        } else if (studioTool === 'text') {
+          const txt = ((studioTextInput && studioTextInput.value) || '').trim();
+          if (!txt) { clearStudioHoverPreview(); return; }
+          const col = (studioTextColor && studioTextColor.value) || '#ffffff';
+          const outline = (studioTextOutline && studioTextOutline.value) || '#000000';
+          const fontKey = (studioTextFont && studioTextFont.value) || 'bitcount';
+          const sz = parseFloat(studioTextSize && studioTextSize.value) || 0.28;
+          const key = `${txt}|${col}|${outline}|${fontKey}`;
+          if (key !== cachedPreviewTextKey || !cachedPreviewTextBuilt) {
+            if (cachedPreviewTextBuilt && cachedPreviewTextBuilt.tex) cachedPreviewTextBuilt.tex.dispose();
+            cachedPreviewTextBuilt = buildProjectedTextTexture(txt, col, fontKey, outline);
+            cachedPreviewTextKey = key;
+          }
+          const halfH = Math.max(0.025, sz * 0.22);
+          const halfW = halfH / Math.max(0.1, cachedPreviewTextBuilt.aspect);
+          const depthTol = Math.max(0.18, Math.max(halfW, halfH) * 0.95);
+          const targets = captureCameraProjectionTargets(hit.point, halfW, halfH, depthTol, rotRad);
+          if (!targets.length) { clearStudioHoverPreview(); return; }
+          showStudioPreviewOnTargets(targets, halfW, halfH, depthTol, cachedPreviewTextBuilt.tex, 0.92);
+        } else if (studioTool === 'image') {
+          if (!studioImportedImgData) { clearStudioHoverPreview(); return; }
+          const sz = parseFloat(studioImageSize && studioImageSize.value) || 0.32;
+          const aspect = studioImportedImgData.aspect || 1;
+          const halfW = Math.max(0.03, sz * 0.42);
+          const halfH = halfW * aspect;
+          const depthTol = Math.max(0.18, Math.max(halfW, halfH) * 0.95);
+          const imgOpts = {
+            tint: (studioImageTint && studioImageTint.value) || '#ffffff',
+            tintAmt: parseFloat(studioImageTintAmt && studioImageTintAmt.value) || 0,
+            bright: parseFloat(studioImageBright && studioImageBright.value) || 1,
+            flipH: !!(studioImageFlipH && studioImageFlipH.checked)
+          };
+          const alpha = parseFloat(studioImageOpacity && studioImageOpacity.value) || 1.0;
+          const targets = captureCameraProjectionTargets(hit.point, halfW, halfH, depthTol, rotRad);
+          if (!targets.length) { clearStudioHoverPreview(); return; }
+          getHighResImageTexture(studioImportedImgData.data, imgOpts, (tex) => {
+            if (customizerOpen && studioTool === 'image') {
+              showStudioPreviewOnTargets(targets, halfW, halfH, depthTol, tex, alpha);
+            }
+          });
+        }
+      }
+
+      function stampStudioDecalAt(clientX, clientY, isDragPaint = false) {
+        if (!customizerOpen) return false;
+        const hit = raycastSkierMesh(clientX, clientY);
+        if (!hit) {
+          if (isDragPaint) {
+            activePaintStroke = null;
+            activeStrokeMeshMap = null;
+            lastProjPaintPoint = null;
+          }
+          return false;
+        }
+        const rotRad = getStudioDecalRotRad();
+
+        if (studioTool === 'paint') {
+          const col = (studioBrushColor && studioBrushColor.value) || '#38bdf8';
+          const shape = (studioBrushShape && studioBrushShape.value) || 'circle';
+          const sz = parseFloat(studioBrushSize && studioBrushSize.value) || 0.08;
+          const alpha = parseFloat(studioBrushOpacity && studioBrushOpacity.value) || 1.0;
+          const worldR = Math.max(0.012, sz * 0.34);
+          const depthTol = Math.max(0.11, worldR * 2.0);
+          const brushTex = getBrushDabTexture(col, shape);
+
+          if (!isDragPaint || !activePaintStroke || activePaintStroke.kind !== 'proj_stroke' || !activeStrokeMeshMap) {
+            activePaintStroke = { kind: 'proj_stroke', color: col, shape, opacity: alpha, size: sz, dabs: [] };
+            skierPaintOps.push(activePaintStroke);
+            const layerIdx = ++decalLayerCounter;
+            activeStrokeMeshMap = {
+              layerIdx,
+              normalPush: 0.0024 + (layerIdx % 35) * 0.00018,
+              byMesh: new Map()
+            };
+          }
+
+          const stampDabAt = (pt) => {
+            const targets = captureCameraProjectionTargets(pt, worldR, worldR, depthTol, rotRad);
+            if (!targets.length) return;
+            const dab = { targets, halfW: +worldR.toFixed(4), halfH: +worldR.toFixed(4), depth: +depthTol.toFixed(4) };
+            activePaintStroke.dabs.push(dab);
+            for (const t of targets) {
+              let entry = activeStrokeMeshMap.byMesh.get(t.meshIdx);
+              if (!entry) {
+                entry = { pos: [], norm: [], uv: [], mesh: null };
+                activeStrokeMeshMap.byMesh.set(t.meshIdx, entry);
+              }
+              if (appendClippedDecalGeometry(t, dab.halfW, dab.halfH, dab.depth, entry.pos, entry.norm, entry.uv, activeStrokeMeshMap.normalPush)) {
+                if (!entry.mesh) {
+                  entry.mesh = attachDecalMesh(t.meshIdx, entry.pos, entry.norm, entry.uv, brushTex, activeStrokeMeshMap.layerIdx, false, alpha);
+                } else {
+                  const newGeo = new THREE.BufferGeometry();
+                  newGeo.setAttribute('position', new THREE.Float32BufferAttribute(entry.pos, 3));
+                  newGeo.setAttribute('normal', new THREE.Float32BufferAttribute(entry.norm, 3));
+                  newGeo.setAttribute('uv', new THREE.Float32BufferAttribute(entry.uv, 2));
+                  entry.mesh.geometry.dispose();
+                  entry.mesh.geometry = newGeo;
+                }
+              }
+            }
+          };
+
+          if (!isDragPaint || !lastProjPaintPoint) {
+            stampDabAt(hit.point);
+            lastProjPaintPoint = hit.point.clone();
+          } else {
+            const prevPt = lastProjPaintPoint;
+            const dist = prevPt.distanceTo(hit.point);
+            const minStep = (shape === 'star' || shape === 'splatter' || shape === 'diamond') ? worldR * 0.72 : worldR * 0.35;
+            if (dist < minStep) return true;
+            const steps = Math.min(8, Math.max(1, Math.ceil(dist / (worldR * 0.45))));
+            for (let s = 1; s <= steps; s++) {
+              _projVecTmp.lerpVectors(prevPt, hit.point, s / steps);
+              stampDabAt(_projVecTmp);
+            }
+            lastProjPaintPoint = hit.point.clone();
+          }
+          return true;
+        } else if (studioTool === 'text') {
+          const txt = ((studioTextInput && studioTextInput.value) || '').trim();
+          if (!txt) return false;
+          const sz = parseFloat(studioTextSize && studioTextSize.value) || 0.28;
+          const col = (studioTextColor && studioTextColor.value) || '#ffffff';
+          const outline = (studioTextOutline && studioTextOutline.value) || '#000000';
+          const fontKey = (studioTextFont && studioTextFont.value) || 'bitcount';
+          const built = buildProjectedTextTexture(txt, col, fontKey, outline);
+          const halfH = Math.max(0.025, sz * 0.22);
+          const halfW = halfH / Math.max(0.1, built.aspect);
+          const depthTol = Math.max(0.18, Math.max(halfW, halfH) * 0.95);
+          const targets = captureCameraProjectionTargets(hit.point, halfW, halfH, depthTol, rotRad);
+          if (!targets.length) {
+            built.tex.dispose();
+            return false;
+          }
+          const op = {
+            kind: 'proj_text',
+            text: txt,
+            color: col,
+            outline,
+            font: fontKey,
+            size: sz,
+            halfW: +halfW.toFixed(4),
+            halfH: +halfH.toFixed(4),
+            depth: +depthTol.toFixed(4),
+            targets
+          };
+          skierPaintOps.push(op);
+          const layerIdx = ++decalLayerCounter;
+          const normalPush = 0.0024 + (layerIdx % 35) * 0.00018;
+          let firstOwned = true;
+          for (const t of targets) {
+            const pos = [], norm = [], uv = [];
+            if (appendClippedDecalGeometry(t, op.halfW, op.halfH, op.depth, pos, norm, uv, normalPush)) {
+              attachDecalMesh(t.meshIdx, pos, norm, uv, built.tex, layerIdx, firstOwned, 1.0);
+              firstOwned = false;
+            }
+          }
+          if (firstOwned) built.tex.dispose();
+          saveDecalsToStorage();
+          return true;
+        } else if (studioTool === 'image') {
+          if (!studioImportedImgData) {
+            if (studioImgStatus) studioImgStatus.textContent = 'Import an image first!';
+            return false;
+          }
+          const sz = parseFloat(studioImageSize && studioImageSize.value) || 0.32;
+          const aspect = studioImportedImgData.aspect || 1;
+          const halfW = Math.max(0.03, sz * 0.42);
+          const halfH = halfW * aspect;
+          const depthTol = Math.max(0.18, Math.max(halfW, halfH) * 0.95);
+          const tint = (studioImageTint && studioImageTint.value) || '#ffffff';
+          const tintAmt = parseFloat(studioImageTintAmt && studioImageTintAmt.value) || 0;
+          const bright = parseFloat(studioImageBright && studioImageBright.value) || 1;
+          const opacity = parseFloat(studioImageOpacity && studioImageOpacity.value) || 1.0;
+          const flipH = !!(studioImageFlipH && studioImageFlipH.checked);
+          const targets = captureCameraProjectionTargets(hit.point, halfW, halfH, depthTol, rotRad);
+          if (!targets.length) return false;
+          const op = {
+            kind: 'proj_image',
+            size: sz,
+            imgData: studioImportedImgData.data,
+            aspect,
+            tint,
+            tintAmt,
+            bright,
+            opacity,
+            flipH,
+            halfW: +halfW.toFixed(4),
+            halfH: +halfH.toFixed(4),
+            depth: +depthTol.toFixed(4),
+            targets
+          };
+          skierPaintOps.push(op);
+          renderProjectedOp(op);
+          saveDecalsToStorage();
+          return true;
+        }
+        return false;
+      }
+
+      // --- NAMED SKIN SAVING (SAVE, LOAD & DELETE FULL OUTFITS + UV PAINT/TEXT/IMAGES!) ---
+      let savedSkins = [];
+      try {
+        const raw = JSON.parse(localStorage.getItem(SAVED_SKINS_KEY) || 'null');
+        if (Array.isArray(raw)) savedSkins = raw;
+      } catch {}
+
+      function persistSavedSkins() {
+        try {
+          localStorage.setItem(SAVED_SKINS_KEY, JSON.stringify(savedSkins));
+          return true;
+        } catch {
+          if (studioHintEl) studioHintEl.textContent = 'Storage full! Delete an old saved skin or use smaller images.';
+          return false;
+        }
+      }
+
+      function renderSavedSkinsList() {
+        if (!savedSkinsList) return;
+        savedSkinsList.innerHTML = '';
+        if (!savedSkins.length) {
+          const empty = document.createElement('div');
+          empty.className = 'studio-hint';
+          empty.textContent = 'No saved skins yet — type a name and hit SAVE SKIN.';
+          savedSkinsList.appendChild(empty);
+          return;
+        }
+        savedSkins.forEach((slot, idx) => {
+          const row = document.createElement('div');
+          row.className = 'saved-skin-item';
+          const loadBtn = document.createElement('button');
+          loadBtn.type = 'button';
+          loadBtn.className = 'saved-skin-load';
+          loadBtn.textContent = slot.name || `Skin ${idx + 1}`;
+          loadBtn.title = 'Load this skin';
+          loadBtn.addEventListener('click', () => {
+            skierSkin = { ...DEFAULT_SKIN, ...(slot.skin || {}) };
+            applySkinAndGoggles(true);
+            skierPaintOps = Array.isArray(slot.paintOps) ? JSON.parse(JSON.stringify(slot.paintOps)) : [];
+            rebuildAllPaintLayers();
+            saveDecalsToStorage();
+            if (studioHintEl) studioHintEl.textContent = `Loaded skin "${slot.name}"!`;
+          });
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'saved-skin-del';
+          delBtn.textContent = '×';
+          delBtn.title = 'Delete saved skin';
+          delBtn.addEventListener('click', () => {
+            savedSkins.splice(idx, 1);
+            persistSavedSkins();
+            renderSavedSkinsList();
+          });
+          row.appendChild(loadBtn);
+          row.appendChild(delBtn);
+          savedSkinsList.appendChild(row);
+        });
+      }
+
+      if (saveSkinSlotBtn) {
+        saveSkinSlotBtn.addEventListener('click', () => {
+          const name = (saveSkinNameInput && saveSkinNameInput.value.trim()) || `Skin ${savedSkins.length + 1}`;
+          const existingIdx = savedSkins.findIndex((s) => s.name.toLowerCase() === name.toLowerCase());
+          const slotData = {
+            name,
+            skin: { ...skierSkin },
+            paintOps: JSON.parse(JSON.stringify(skierPaintOps.slice(-180)))
+          };
+          if (existingIdx >= 0) savedSkins[existingIdx] = slotData;
+          else savedSkins.unshift(slotData);
+          if (savedSkins.length > 16) savedSkins.length = 16;
+          persistSavedSkins();
+          renderSavedSkinsList();
+          if (saveSkinNameInput) saveSkinNameInput.value = '';
+          if (studioHintEl) studioHintEl.textContent = `Saved skin "${name}"!`;
+        });
+      }
+      renderSavedSkinsList();
+
+      // Wire up Studio UI Tool Buttons + Live 3D Hover Preview & Q/E Rotation
+      document.querySelectorAll('[data-studio-tool]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          studioTool = btn.dataset.studioTool || 'orbit';
+          document.querySelectorAll('[data-studio-tool]').forEach((b) => b.classList.toggle('active', b === btn));
+          if (studioRotRow) studioRotRow.style.display = studioTool !== 'orbit' ? 'flex' : 'none';
+          if (studioPaintOpts) studioPaintOpts.style.display = studioTool === 'paint' ? 'flex' : 'none';
+          if (studioTextOpts) studioTextOpts.style.display = studioTool === 'text' ? 'flex' : 'none';
+          if (studioImageOpts) studioImageOpts.style.display = studioTool === 'image' ? 'flex' : 'none';
+          if (studioTool === 'orbit') clearStudioHoverPreview();
+          if (studioHintEl) {
+            studioHintEl.textContent = studioTool === 'orbit'
+              ? 'Drag to rotate skier 360° • Scroll to zoom • Flip Skis to see ski underside!'
+              : (studioTool === 'paint'
+                ? 'Hover to preview • Left-drag to paint • Q/E to rotate brush • Right-drag to orbit.'
+                : (studioTool === 'text'
+                  ? 'Hover to preview • Click to stamp text • Q/E to rotate • Right-drag to orbit.'
+                  : 'Hover to preview • Click to stamp image • Q/E to rotate • Right-drag to orbit.'));
+          }
+        });
+      });
+      if (studioDecalRot) {
+        studioDecalRot.addEventListener('input', () => {
+          if (studioDecalRotVal) studioDecalRotVal.textContent = `${studioDecalRot.value}°`;
+          if (studioLastHoverX != null) updateStudioHoverPreview(studioLastHoverX, studioLastHoverY);
+        });
+      }
+      // Refresh live 3D hover preview whenever any studio brush/font/image control changes
+      [
+        studioBrushColor, studioBrushShape, studioBrushSize, studioBrushOpacity,
+        studioTextInput, studioTextColor, studioTextOutline, studioTextFont, studioTextSize,
+        studioImageSize, studioImageTint, studioImageTintAmt, studioImageBright, studioImageOpacity, studioImageFlipH
+      ].forEach((el) => {
+        if (!el) return;
+        const refreshPrev = () => {
+          if (customizerOpen && studioTool !== 'orbit' && studioLastHoverX != null) {
+            updateStudioHoverPreview(studioLastHoverX, studioLastHoverY);
+          }
+        };
+        el.addEventListener('input', refreshPrev);
+        el.addEventListener('change', refreshPrev);
+      });
+      window.addEventListener('keydown', (e) => {
+        if (!customizerOpen || studioTool === 'orbit' || !studioDecalRot) return;
+        const tag = document.activeElement && document.activeElement.tagName;
+        if (tag === 'INPUT' && document.activeElement.type === 'text') return;
+        const k = e.key.toLowerCase();
+        if (k === 'q' || k === 'e') {
+          let deg = (parseFloat(studioDecalRot.value) || 0) + (k === 'q' ? -15 : 15);
+          if (deg > 180) deg -= 360;
+          if (deg < -180) deg += 360;
+          studioDecalRot.value = String(Math.round(deg));
+          if (studioDecalRotVal) studioDecalRotVal.textContent = `${studioDecalRot.value}°`;
+          if (studioLastHoverX != null) updateStudioHoverPreview(studioLastHoverX, studioLastHoverY);
+        }
+      });
+      if (studioImportImgBtn && studioImageInput) {
+        studioImportImgBtn.addEventListener('click', () => studioImageInput.click());
+        studioImageInput.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+              const maxSide = 1024;
+              const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+              const cw = Math.max(16, Math.round(img.width * scale));
+              const ch = Math.max(16, Math.round(img.height * scale));
+              const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+              c.getContext('2d').drawImage(img, 0, 0, cw, ch);
+              let dataUrl = c.toDataURL('image/webp', 0.90);
+              if (!dataUrl || !dataUrl.startsWith('data:image/webp')) dataUrl = c.toDataURL('image/png');
+              studioImportedImgData = { data: dataUrl, aspect: ch / cw };
+              if (studioImgStatus) studioImgStatus.textContent = file.name;
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+      if (studioFlipSkisBtn) {
+        studioFlipSkisBtn.addEventListener('click', () => {
+          studioFlipSkis = !studioFlipSkis;
+          studioFlipSkisBtn.textContent = studioFlipSkis ? 'FLIP SKIS: ON' : 'FLIP SKIS: OFF';
+          if (studioFlipSkis) {
+            studioYaw = Math.PI;
+            studioPitch = 0.02;
+            studioDist = 4.35;
+          } else {
+            studioYaw = Math.PI - 0.34;
+            studioPitch = 0.14;
+            studioDist = 3.75;
+          }
+        });
+      }
+      if (studioUndoDecalBtn) studioUndoDecalBtn.addEventListener('click', undoLastDecal);
+      if (studioClearDecalsBtn) studioClearDecalsBtn.addEventListener('click', () => clearAllDecals(true));
+
+      function enterStudioMode() {
+        studioSavedRig = {
+          pos: rig.root.position.clone(),
+          rotY: rig.root.rotation.y,
+          lpX: rig.leanPivot.rotation.x,
+          lpZ: rig.leanPivot.rotation.z,
+          quat: rig.trickPivot.quaternion.clone()
+        };
+        // Position the Alpine Summit Chalet overlooking the ACTUAL current peak (+Z downhill vista through the panoramic glass!)
+        const stZ = (state === 'playing' ? skier.z : 0) - 10;
+        const stX = getValleyCenter(stZ);
+        const stY = sampleSurfaceHeight(stX, stZ) + 8.5;
+        STUDIO_ORIGIN.set(stX, stY, stZ);
+        studioGroup.position.copy(STUDIO_ORIGIN);
+        studioGroup.visible = true;
+        studioFlipSkis = false;
+        studioFlipBlend = 0;
+        studioYaw = Math.PI - 0.34;
+        studioPitch = 0.14;
+        studioDist = 3.75;
+        if (studioFlipSkisBtn) studioFlipSkisBtn.textContent = 'FLIP SKIS: OFF';
+        rig.root.visible = true;
+        rig.root.position.set(STUDIO_ORIGIN.x, STUDIO_ORIGIN.y + 0.14, STUDIO_ORIGIN.z);
+        rig.root.rotation.set(0, Math.PI, 0);
+        rig.leanPivot.rotation.set(0, 0, 0);
+        rig.trickPivot.quaternion.identity();
+        for (const part of rig.fpHiddenParts) part.visible = true;
+        rig.packGroup.visible = skierSkin.backpack !== false;
+        camPos.set(STUDIO_ORIGIN.x + Math.sin(studioYaw) * studioDist, STUDIO_ORIGIN.y + 1.45, STUDIO_ORIGIN.z + Math.cos(studioYaw) * studioDist);
+        camLook.set(STUDIO_ORIGIN.x, STUDIO_ORIGIN.y + 1.12, STUDIO_ORIGIN.z);
+      }
+
+      const STUDIO_NEUTRAL_POSE = {
+        grounded: true,
+        grinding: false,
+        speed: 0,
+        steer: 0,
+        tuck: false,
+        brake: false,
+        climbing: false,
+        hockeyStopBlend: 0,
+        butterType: null,
+        butterBlend: 0,
+        butterDirBlend: 0,
+        grabType: null,
+        grabBlend: 0,
+        edgeAngle: 0,
+        switchStance: false,
+        landSquash: 0,
+        grindYaw: 0,
+        grindTipTilt: 0,
+        grindBalance: 0,
+        corkBlend: 0,
+        isBio: false,
+        ab: null
+      };
+
+      function exitStudioMode() {
+        clearStudioHoverPreview();
+        studioGroup.visible = false;
+        studioDragMode = null;
+        activePaintStroke = null;
+        activeStrokeMeshMap = null;
+        lastProjPaintPoint = null;
+        studioLastHoverX = null;
+        studioLastHoverY = null;
+        studioFlipSkis = false;
+        studioFlipBlend = 0;
+        // Re-seat skis cleanly back on the boots!
+        rig.leftLeg.skiGroup.position.set(0, -0.03, 0);
+        rig.rightLeg.skiGroup.position.set(0, -0.03, 0);
+        rig.leftLeg.skiGroup.rotation.set(0, 0, 0);
+        rig.rightLeg.skiGroup.rotation.set(0, 0, 0);
+        if (studioSavedRig) {
+          rig.root.position.copy(studioSavedRig.pos);
+          rig.root.rotation.y = studioSavedRig.rotY;
+          rig.leanPivot.rotation.x = studioSavedRig.lpX;
+          rig.leanPivot.rotation.z = studioSavedRig.lpZ;
+          rig.trickPivot.quaternion.copy(studioSavedRig.quat);
+          studioSavedRig = null;
+        }
+        if (typeof mpBroadcastProfile === 'function') mpBroadcastProfile();
+      }
+
+      // Studio mouse interaction (live 3D hover preview + left-drag paint/stamp + right-drag orbit + wheel zoom!)
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        if (!customizerOpen) return;
+        e.stopPropagation();
+        studioLastX = e.clientX;
+        studioLastY = e.clientY;
+        activePaintStroke = null;
+        if (e.button === 2 || studioTool === 'orbit') {
+          studioDragMode = 'orbit';
+          clearStudioHoverPreview();
+        } else if (e.button === 0) {
+          if (studioTool === 'paint') {
+            studioDragMode = 'paint';
+            stampStudioDecalAt(e.clientX, e.clientY, false);
+            updateStudioHoverPreview(e.clientX, e.clientY);
+          } else if (studioTool === 'text' || studioTool === 'image') {
+            stampStudioDecalAt(e.clientX, e.clientY, false);
+            updateStudioHoverPreview(e.clientX, e.clientY);
+          }
+        }
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!customizerOpen) return;
+        if (studioDragMode === 'orbit') {
+          const dx = e.clientX - studioLastX;
+          const dy = e.clientY - studioLastY;
+          studioLastX = e.clientX;
+          studioLastY = e.clientY;
+          studioYaw -= dx * 0.0085;
+          studioPitch = THREE.MathUtils.clamp(studioPitch + dy * 0.0065, -0.78, 1.15);
+        } else if (studioDragMode === 'paint') {
+          stampStudioDecalAt(e.clientX, e.clientY, true);
+          updateStudioHoverPreview(e.clientX, e.clientY);
+        } else if (studioTool !== 'orbit' && e.target === renderer.domElement) {
+          updateStudioHoverPreview(e.clientX, e.clientY);
+        } else if (e.target !== renderer.domElement) {
+          clearStudioHoverPreview();
+        }
+      });
+      window.addEventListener('pointerup', () => {
+        if (studioDragMode === 'paint' && activePaintStroke) saveDecalsToStorage();
+        studioDragMode = null;
+        activePaintStroke = null;
+        activeStrokeMeshMap = null;
+        lastProjPaintPoint = null;
+      });
+      renderer.domElement.addEventListener('contextmenu', (e) => { if (customizerOpen) e.preventDefault(); });
+      renderer.domElement.addEventListener('wheel', (e) => {
+        if (!customizerOpen) return;
+        e.preventDefault();
+        e.stopPropagation();
+        studioDist = THREE.MathUtils.clamp(studioDist + e.deltaY * 0.0028, 1.45, 5.4);
+      }, { passive: false });
 
       // Verlet Ragdoll
       const ragdollGroup = new THREE.Group();
@@ -7096,7 +9063,7 @@
         airBioPitchTotal: 0, airBackCorkPitchTotal: 0,
         completedSpins: 0, completedFlips: 0, completedCorks: 0,
         flipDir: 0, grabType: null, animGrabType: null, grabBlend: 0, scoredGrabType: null, grabFinished: false, grabTime: 0, lastGrab: 'MUTE GRAB', trickScore: 0,
-        grinding: false, grindFeature: null, grindTime: 0, grindType: null, grindCooldown: 0,
+        grinding: false, grindFeature: null, grindTime: 0, grindType: null, grindCooldown: 0, grindRailZ: 0,
         grindYaw: 0, grindSpinTotal: 0, grindTipTilt: 0, grindLateralOffset: 0, grindLateralVel: 0, grindBalance: 0, grindDriftDir: 1, grindEntryLean: 0, boxCopingGrind: false, boxCopingSide: 0, peakRampVy: 0,
         prevEdgeSign: 0, onRamp: false, landingStickTimer: 0,
         afterbangTimer: 0, afterbangStyle: 0
@@ -7116,18 +9083,18 @@
         headYaw: 0, headVyaw: 0
       };
 
-      function triggerSteezyAfterbang(impactT = 0.5) {
+      function triggerSteezyAfterbang(impactT = 0.5, heavyRail = false) {
         const tClamped = THREE.MathUtils.clamp(impactT, 0, 1);
         abState.active = true;
         abState.elapsed = 0;
-        abState.duration = 0.92 + tClamped * 0.28; // snappy ~0.92s..1.20s
-        abState.strength = 0.65 + tClamped * 0.65;
-        abState.foldAngle = THREE.MathUtils.degToRad(30 + tClamped * 68); // 30° to 98° fold!
+        abState.duration = (heavyRail ? 1.08 : 0.92) + tClamped * 0.30;
+        abState.strength = (heavyRail ? 0.95 : 0.65) + tClamped * 0.65;
+        // Super-heavy rail stomps fold even deeper (up to 105°!), normal big jumps 30°-98°!
+        abState.foldAngle = THREE.MathUtils.degToRad((heavyRail ? 52 : 30) + tClamped * (heavyRail ? 53 : 68));
         abState.side = Math.random() < 0.5 ? 1 : -1;
-        // Fast downward velocity kick into the chest & arm springs so upper body folds crisply on impact!
-        abState.spineVx = (3.4 + tClamped * 3.8);
-        abState.armVx = -(2.4 + tClamped * 2.4);
-        abState.armVz = 1.4 + tClamped * 1.0;
+        abState.spineVx = (heavyRail ? 5.2 : 3.4) + tClamped * (heavyRail ? 4.8 : 3.8);
+        abState.armVx = -((heavyRail ? 3.2 : 2.4) + tClamped * 2.4);
+        abState.armVz = (heavyRail ? 1.9 : 1.4) + tClamped * 1.0;
         abState.headVyaw = 0;
       }
 
@@ -7429,9 +9396,11 @@
         const fx = isCrashFrame && ragNodes.length ? ragNodes[0].pos.x : skier.x;
         const fy = isCrashFrame && ragNodes.length ? ragNodes[0].pos.y : skier.y;
         const fz = isCrashFrame && ragNodes.length ? ragNodes[0].pos.z : skier.z;
+        const fRootY = isCrashFrame ? fy : rig.root.position.y;
         replayFrames.push({
           t: nowSec,
           x: fx, y: fy, z: fz,
+          rootY: fRootY,
           vx: skier.vx, vy: skier.vy, vz: skier.vz,
           h: skier.heading,
           qx: skier.airQuat.x, qy: skier.airQuat.y, qz: skier.airQuat.z, qw: skier.airQuat.w,
@@ -7456,6 +9425,7 @@
           gy: skier.grindYaw,
           gtt: skier.grindTipTilt,
           gb: skier.grindBalance,
+          ab: abState.active ? { ...abState } : null,
           spd: speed,
           sink: skier.sinkVisual,
           crashed: isCrashFrame,
@@ -7682,7 +9652,8 @@
         } else {
           ragdollGroup.visible = false;
           rig.root.visible = true;
-          rig.root.position.set(rx, ry - rSink, rz);
+          const rRootY = THREE.MathUtils.lerp(f0.rootY !== undefined ? f0.rootY : (f0.y - f0.sink), f1.rootY !== undefined ? f1.rootY : (f1.y - f1.sink), alpha);
+          rig.root.position.set(rx, rRootY, rz);
           rig.root.rotation.y = rh;
           rig.leanPivot.rotation.x = rlp;
           rig.leanPivot.rotation.z = rlr;
@@ -7698,8 +9669,9 @@
             spinVel: 0,
             corkBlend: 0,
             isBio: false,
-            afterbang: 0,
+            afterbang: f0.ab ? 1 : 0,
             afterbangStyle: 0,
+            ab: f0.ab || null,
             butterType: f0.bt,
             climbing: f0.cl,
             climbPhase: f0.cp,
@@ -9125,8 +11097,8 @@
           lElbowX = -0.52; rElbowX = -0.52;
         }
 
-        // Physics-driven Steezy Afterbang: fast shock absorption + deep 30°–98° upper-body fold + loose trailing arms!
-        if (pose.grounded && pose.ab && pose.ab.active && !pose.butterType && !pose.brake && !pose.climbing && !(pose.hockeyStopBlend > 0.05)) {
+        // Physics-driven Steezy Afterbang: works on BOTH big snow landings AND big-height rail/box stomps!
+        if ((pose.grounded || pose.grinding) && pose.ab && pose.ab.active && !pose.butterType && !pose.brake && !pose.climbing && !(pose.hockeyStopBlend > 0.05)) {
           const ab = pose.ab;
           const t = ab.elapsed;
           const str = ab.strength;
@@ -9257,7 +11229,7 @@
         }
         if (abState.active) {
           abState.elapsed += dt;
-          if (!skier.grounded || abState.elapsed >= abState.duration) {
+          if ((!skier.grounded && !skier.grinding) || abState.elapsed >= abState.duration) {
             abState.active = false;
           } else {
             // Fast, punchy spring-damper folding upper torso 30°-98° on impact, then rebounding with one soft bounce!
@@ -9395,17 +11367,18 @@
             }
           };
 
-          const prevZGrind = skier.z;
-          const exPrevZ = sampleParkFeatureExact(f, prevZGrind);
-          const railDxDz = getParkFeatureCenterX(f, skier.z + 0.5) - getParkFeatureCenterX(f, skier.z - 0.5);
-          const railYaw = Math.atan2(railDxDz, 1.0);
-          const cosRail = Math.max(0.55, Math.cos(railYaw));
-          const curRailSpd = Math.max(11.0, Math.hypot(skier.vx, skier.vz) + 4.8 * dt);
-          skier.vz = curRailSpd * cosRail;
-          skier.z += skier.vz * dt;
-          const exNow = sampleParkFeatureExact(f, skier.z);
+          const exBefore = sampleParkFeatureExact(f, skier.grindRailZ);
+          const railYaw = exBefore.yaw;
+          const sinRail = exBefore.sinYaw;
+          const cosRail = exBefore.cosYaw;
+          // Project current velocity onto the windy rail's own tangent axis so speed & exit velocity are 100% clean at ANY windiness!
+          const curAlongSpd = Math.max(11.0, Math.hypot(skier.vx, skier.vz) + 4.8 * dt);
+          skier.grindRailZ += curAlongSpd * cosRail * dt;
+          const exNow = sampleParkFeatureExact(f, skier.grindRailZ);
           const cxNow = exNow.x;
-          const curveVx = (cxNow - exPrevZ.x) / Math.max(0.001, dt);
+          const sinNow = exNow.sinYaw;
+          const cosNow = exNow.cosYaw;
+          const yawNow = exNow.yaw;
 
           // W/S balance control on rails & boxes (switched W/S, snappy & responsive!)
           const balInput = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
@@ -9422,18 +11395,25 @@
             skier.grindSpinTotal += Math.abs(dYaw);
           }
 
-          // Off-center ski contact along the ENTIRE ski (tail tip -> nose tip!)
+          // Off-center ski contact in TRUE PERPENDICULAR-TO-RAIL coordinates (exact on straight AND super windy slopes!)
           const sideSin = Math.sin(skier.grindYaw);
           const ctrlSign = Math.abs(sideSin) >= 0.25 ? Math.sign(sideSin) : 1;
           const fullSkiReach = (skierSkin.skiModel === 'blade') ? 1.05 : 1.66;
           const isBoxFeature = (f.kind === 'box' || f.kind === 'pyramid_box');
           const isNarrowRail = !isBoxFeature || skier.boxCopingGrind;
+          const boxHalfW = f.boxWidth * 0.5;
           const maxRailOff = isBoxFeature
-            ? (skier.boxCopingGrind ? (f.boxWidth * 0.5 + 0.14 + Math.abs(sideSin) * fullSkiReach) : (f.boxWidth * 0.5 + 0.18))
+            ? (skier.boxCopingGrind ? (boxHalfW + 0.14 + Math.abs(sideSin) * fullSkiReach) : (boxHalfW + 0.16))
             : (f.halfW + Math.abs(sideSin) * fullSkiReach);
 
+          // Helper to reconstruct world (vx, vz) from rail-aligned (vAlong, vPerp)
+          const setWorldVelFromRail = (vAlong, vPerp) => {
+            skier.vx = vAlong * sinNow + vPerp * cosNow;
+            skier.vz = vAlong * cosNow - vPerp * sinNow;
+          };
+
           if (isBoxFeature && !skier.boxCopingGrind) {
-            // Flat box deck: glide naturally in the direction you came from (carries incoming lateral momentum!), W/S steers gently, slides cleanly off either side!
+            // Flat box deck: glide naturally in the direction you came from (in true perpendicular frame!), W/S steers gently, slides cleanly off either side!
             if (balInput !== 0) {
               skier.grindLateralVel = THREE.MathUtils.clamp(skier.grindLateralVel + (-ctrlSign * balInput * 14.5) * dt, -7.5, 7.5);
             } else {
@@ -9442,20 +11422,20 @@
             }
             skier.grindLateralOffset += (skier.grindLateralVel + (-ctrlSign * balInput * 1.4)) * dt;
             if (Math.abs(skier.grindLateralOffset) > maxRailOff) {
-              skier.vx = curveVx + skier.grindLateralVel;
+              setWorldVelFromRail(curAlongSpd, skier.grindLateralVel);
               finishGrind(false);
               return;
             }
           } else {
             // Narrow rail OR Box Side-Edge Coping Grind: fast accelerated W/S balancing + gravity drift!
-            const copingAnchor = skier.boxCopingGrind ? (skier.boxCopingSide * f.boxWidth * 0.5) : 0;
+            const copingAnchor = skier.boxCopingGrind ? (skier.boxCopingSide * boxHalfW) : 0;
             const localEdgeOff = skier.grindLateralOffset - copingAnchor;
             const driftSign = Math.abs(localEdgeOff) > 0.04
               ? Math.sign(localEdgeOff)
               : (skier.grindDriftDir || 1);
             let autoDrift = driftSign * ((f.kind === 's_rail' ? 0.14 : 0.20) + Math.abs(localEdgeOff) * 0.36) * dt;
             if (f.kind === 's_rail') {
-              const stDrift = Math.max(0, Math.min(1, (skier.z - f.zStart) / Math.max(0.1, f.len)));
+              const stDrift = Math.max(0, Math.min(1, (skier.grindRailZ - f.zStart) / Math.max(0.1, f.len)));
               autoDrift += Math.sin(stDrift * Math.PI * 2) * (f.sDir || 1) * 0.12 * dt;
             }
             if (balInput !== 0) {
@@ -9472,22 +11452,23 @@
                 skier.boxCopingGrind = false;
                 skier.grindType = f.kind === 'pyramid_box' ? 'PYRAMID BOX' : 'BOX SLIDE';
               } else if (Math.abs(newLocalEdgeOff) > maxEdgeReach) {
-                skier.vx = curveVx + skier.grindLateralVel + driftSign * 1.4;
+                setWorldVelFromRail(curAlongSpd, skier.grindLateralVel + driftSign * 1.4);
                 finishGrind(false);
                 return;
               }
             } else if (Math.abs(skier.grindLateralOffset) > maxRailOff) {
-              skier.vx = curveVx + skier.grindLateralVel + driftSign * 1.4;
+              setWorldVelFromRail(curAlongSpd, skier.grindLateralVel + driftSign * 1.4);
               finishGrind(false);
               return;
             }
           }
-          // Lock directly to exact viewport rail centerline + offset
-          skier.x = cxNow + skier.grindLateralOffset;
-          skier.vx = curveVx;
+          // Lock directly to exact 3D rotated viewport rail/box frame: centerline + perpOff * (cosYaw, -sinYaw)!
+          skier.x = cxNow + skier.grindLateralOffset * cosNow;
+          skier.z = skier.grindRailZ - skier.grindLateralOffset * sinNow;
+          setWorldVelFromRail(curAlongSpd, isBoxFeature && !skier.boxCopingGrind ? skier.grindLateralVel : 0);
 
           // Project rail/coping contact along ski axis: narrow rails & box side-edges get responsive gravity droop; flat box deck stays 100% flat!
-          const copingAnchorNow = skier.boxCopingGrind ? (skier.boxCopingSide * f.boxWidth * 0.5) : 0;
+          const copingAnchorNow = skier.boxCopingGrind ? (skier.boxCopingSide * boxHalfW) : 0;
           const railAlongSki = -(skier.grindLateralOffset - copingAnchorNow) * sideSin;
           let targetTipTilt = 0;
           if (isNarrowRail) {
@@ -9498,18 +11479,18 @@
           skier.grindTipTilt += (targetTipTilt - skier.grindTipTilt) * Math.min(1, 18 * dt);
 
           const topY = exNow.topY;
-          const nextZ = Math.min(f.zEnd, skier.z + 0.45);
-          const dzSample = Math.max(0.05, nextZ - skier.z);
+          const nextZ = Math.min(f.zEnd, skier.grindRailZ + 0.45);
+          const dzSample = Math.max(0.05, nextZ - skier.grindRailZ);
           const exNext = sampleParkFeatureExact(f, nextZ);
-          const prevZSample = Math.max(f.zStart, skier.z - 0.45);
+          const prevZSample = Math.max(f.zStart, skier.grindRailZ - 0.45);
           const exPrev = sampleParkFeatureExact(f, prevZSample);
           const dsFwd = Math.max(0.05, Math.hypot(exNext.x - exNow.x, dzSample));
-          const dsBack = Math.max(0.05, Math.hypot(exNow.x - exPrev.x, skier.z - prevZSample));
-          const slopeDs = (skier.z + 0.45 <= f.zEnd) ? (exNext.topY - topY) / dsFwd : (topY - exPrev.topY) / dsBack;
+          const dsBack = Math.max(0.05, Math.hypot(exNow.x - exPrev.x, skier.grindRailZ - prevZSample));
+          const slopeDs = (skier.grindRailZ + 0.45 <= f.zEnd) ? (exNext.topY - topY) / dsFwd : (topY - exPrev.topY) / dsBack;
           const featPitch = -Math.atan(slopeDs);
           // Smooth Y settle onto rail (zero jarring frame-1 snap!)
           skier.y += (topY - skier.y) * Math.min(1, 22 * dt);
-          skier.vy = slopeDs * curRailSpd;
+          skier.vy = slopeDs * curAlongSpd;
           skier.grindTime += dt;
           skier.sinkVisual = 0;
 
@@ -9517,7 +11498,7 @@
           _qTarget.setFromAxisAngle(_vUp, skier.grindYaw);
           skier.airQuat.slerp(_qTarget, 1 - Math.exp(-15 * dt));
           rig.trickPivot.quaternion.copy(skier.airQuat);
-          const rHeadDiff = Math.atan2(Math.sin(railYaw - skier.heading), Math.cos(railYaw - skier.heading));
+          const rHeadDiff = Math.atan2(Math.sin(yawNow - skier.heading), Math.cos(yawNow - skier.heading));
           skier.heading += rHeadDiff * Math.min(1, 10 * dt);
 
           const spinDegLive = Math.floor((skier.grindSpinTotal + 0.55) / Math.PI) * 180;
@@ -9533,7 +11514,15 @@
           }
           // Glowing sparks on rails AND metal box side-edge coping grinds (nothing on flat plastic box deck)!
           if ((f.isRail || skier.boxCopingGrind) && Math.random() < 0.55) {
-            emitRailSparks(cxNow + copingAnchorNow, topY + 0.04, skier.z, (Math.random() - 0.5) * 2.2, 0.8, -skier.vz * 0.16, 2);
+            emitRailSparks(
+              cxNow + copingAnchorNow * cosNow,
+              topY + 0.04,
+              skier.grindRailZ - copingAnchorNow * sinNow,
+              (Math.random() - 0.5) * 2.2,
+              0.8,
+              -skier.vz * 0.16,
+              2
+            );
           }
 
           rig.root.position.set(skier.x, skier.y, skier.z);
@@ -9543,7 +11532,7 @@
           skier.grindEntryLean *= Math.exp(-2.6 * dt);
           let targetRailLean = isNarrowRail ? skier.grindEntryLean : 0;
           if (f.kind === 's_rail') {
-            const st = Math.max(0, Math.min(1, (skier.z - f.zStart) / Math.max(0.1, f.len)));
+            const st = Math.max(0, Math.min(1, (skier.grindRailZ - f.zStart) / Math.max(0.1, f.len)));
             targetRailLean += Math.sin(st * Math.PI * 2) * (f.sDir || 1) * 0.28;
           }
           rig.leanPivot.rotation.z += (targetRailLean - rig.leanPivot.rotation.z) * Math.min(1, 12 * dt);
@@ -9572,7 +11561,7 @@
             return;
           }
           jumpPressedThisFrame = false;
-          if (skier.z >= f.zEnd) {
+          if (skier.grindRailZ >= f.zEnd) {
             finishGrind(false);
           }
           updateHud();
@@ -10128,31 +12117,31 @@
             skier.score += skier.trickScore;
             showPopup(`TO ${feat.kind === 'box' ? 'BOX' : 'RAIL'} +${skier.trickScore}`, 'gold');
           }
-          // Preserve exact ski yaw & position on contact — compute lateral velocity RELATIVE to the valley windiness (NOT sudden S-rail bends!)
+          // Preserve exact ski yaw & position in the windy feature's TRUE 3D tangent/perpendicular frame!
           _vLocalFwd.copy(_vFwd).applyQuaternion(skier.airQuat);
           const curLocalYaw = Math.atan2(_vLocalFwd.x, _vLocalFwd.z);
-          const exEntry = sampleParkFeatureExact(feat, skier.z);
+          const exEntry = sampleParkFeatureClosest(feat, skier.x, skier.z) || sampleParkFeatureExact(feat, skier.z);
           const railXAtEntry = exEntry.x;
-          const valleyDxDzEntry = getValleyCenter(skier.z + 0.5) - getValleyCenter(skier.z - 0.5);
-          const railDxDzEntry = feat.kind === 's_rail'
-            ? valleyDxDzEntry
-            : (getParkFeatureCenterX(feat, skier.z + 0.5) - getParkFeatureCenterX(feat, skier.z - 0.5));
-          const railYawEntry = Math.atan2(railDxDzEntry, 1.0);
-          const railCurveVxEntry = valleyDxDzEntry * Math.max(8, skier.vz);
-          const relVxEntry = skier.vx - railCurveVxEntry;
+          const railYawEntry = exEntry.yaw;
+          const sinEntry = exEntry.sinYaw;
+          const cosEntry = exEntry.cosYaw;
+          // Exact 2D vector projection of incoming velocity into perpendicular-to-rail speed (ZERO phantom drift on windy slopes!)
+          const relVxEntry = skier.vx * cosEntry - skier.vz * sinEntry;
           const entrySkiReach = (skierSkin.skiModel === 'blade') ? 1.05 : 1.66;
           const isBoxFeat = (feat.kind === 'box' || feat.kind === 'pyramid_box');
-          const rawBoxOff = skier.x - railXAtEntry;
-          const landedOnBoxCoping = isBoxFeat && Math.abs(rawBoxOff) >= (feat.boxWidth * 0.5 - 0.34);
+          const rawPerpOff = exEntry.perpOff !== undefined ? exEntry.perpOff : ((skier.x - railXAtEntry) * cosEntry);
+          const boxHalfWEntry = feat.boxWidth * 0.5;
+          const landedOnBoxCoping = isBoxFeat && Math.abs(rawPerpOff) >= (boxHalfWEntry - 0.34);
           skier.boxCopingGrind = landedOnBoxCoping;
-          skier.boxCopingSide = landedOnBoxCoping ? Math.sign(rawBoxOff || 1) : 0;
+          skier.boxCopingSide = landedOnBoxCoping ? Math.sign(rawPerpOff || 1) : 0;
 
           const entryMaxOff = isBoxFeat
-            ? (landedOnBoxCoping ? (feat.boxWidth * 0.5 + 0.14 + Math.abs(Math.sin(curLocalYaw)) * entrySkiReach) : (feat.boxWidth * 0.5 + 0.12))
+            ? (landedOnBoxCoping ? (boxHalfWEntry + 0.14 + Math.abs(Math.sin(curLocalYaw)) * entrySkiReach) : (boxHalfWEntry + 0.12))
             : (feat.halfW + Math.abs(Math.sin(curLocalYaw)) * entrySkiReach);
-          skier.grindLateralOffset = THREE.MathUtils.clamp(rawBoxOff, -entryMaxOff, entryMaxOff);
+          skier.grindLateralOffset = THREE.MathUtils.clamp(rawPerpOff, -entryMaxOff, entryMaxOff);
+          skier.grindRailZ = THREE.MathUtils.clamp(exEntry.z !== undefined ? exEntry.z : skier.z, feat.zStart, feat.zEnd);
           const isSideJumpOn = forceSideJump || (bankAirTricks && Math.abs(relVxEntry) > 2.2);
-          // On flat box deck, carry full incoming lateral glide velocity so you keep gliding in the exact direction you came from!
+          // On flat box deck, carry incoming perpendicular glide velocity so you keep gliding in the exact direction you came from!
           if (isBoxFeat && !landedOnBoxCoping) {
             skier.grindLateralVel = THREE.MathUtils.clamp(relVxEntry * 0.88, -7.5, 7.5);
           } else {
@@ -10173,6 +12162,17 @@
           }
           // Capture landing nose/tail tilt so sideways (90°) boardslides subtly tip up/down based on how you landed!
           const landingPitchTilt = Math.max(-0.22, Math.min(0.22, _vLocalFwd.y * 0.45 + (skier.vy < -6 ? 0.09 : -0.06)));
+          // Super heavy Afterbang ONLY when dropping onto a rail/box from a REAL big height (like off a jump!)
+          const railDropVy = Math.max(0, -skier.vy);
+          const railDropAir = skier.airTime || 0;
+          if (railDropAir >= 0.92 || railDropVy >= 17.5) {
+            const heavyRailT = THREE.MathUtils.clamp((railDropVy - 14.0) / 18.0 * 0.6 + (railDropAir - 0.80) / 1.2 * 0.4, 0.35, 1.0);
+            triggerSteezyAfterbang(heavyRailT, true);
+            skier.landSquash = Math.min(1.0, 0.65 + heavyRailT * 0.35);
+            if (feat.isRail || landedOnBoxCoping) {
+              emitRailSparks(railXAtEntry, topY + 0.05, skier.z, (Math.random() - 0.5) * 4.5, 2.2, -skier.vz * 0.15, 16);
+            }
+          }
           const worldSkiYaw = skier.heading + curLocalYaw;
           resetTrickState(true);
           skier.grounded = false;
@@ -10229,8 +12229,11 @@
           }
 
           if (crossedParkRamp && skier.vz > 3.0 && curSpeed > 3.5) {
-            if (crossedParkRamp.kind === 'box' || crossedParkRamp.kind === 'pyramid_box') {
-              enterGrindOn(crossedParkRamp, getParkFeatureTopY(crossedParkRamp, skier.z), false);
+            const rampBoxEx = (crossedParkRamp.kind === 'box' || crossedParkRamp.kind === 'pyramid_box')
+              ? sampleParkFeatureClosest(crossedParkRamp, skier.x, skier.z)
+              : null;
+            if (rampBoxEx && Math.abs(rampBoxEx.perpOff) <= crossedParkRamp.boxWidth * 0.5 + 0.35) {
+              enterGrindOn(crossedParkRamp, rampBoxEx.topY, false);
               return;
             } else {
               // Realistic launch off groomed rail approach ramp — keep true slope tangent velocity (no fake boost!)
@@ -10623,7 +12626,16 @@
             const i3 = i * 3;
             const fx = origX + posMod(snowPhases[i3] + windDriftX - origX, 72);
             const fy = origY + posMod(snowPhases[i3 + 1] - fallDriftY - origY, 42);
-            const fz = origZ + posMod(snowPhases[i3 + 2] - origZ, 76);
+            let fz = origZ + posMod(snowPhases[i3 + 2] - origZ, 76);
+            // Keep snowfall strictly outside the Alpine Summit Chalet studio (snow falls outside the panoramic window only!)
+            if (customizerOpen
+                && Math.abs(fx - STUDIO_ORIGIN.x) < 6.6
+                && fz > STUDIO_ORIGIN.z - 6.2
+                && fz < STUDIO_ORIGIN.z + 6.0
+                && fy > STUDIO_ORIGIN.y - 1.2
+                && fy < STUDIO_ORIGIN.y + 6.2) {
+              fz += 13.0;
+            }
             fPos.setXYZ(i, fx, fy, fz);
           }
           fPos.needsUpdate = true;
@@ -10805,11 +12817,145 @@
         tex.needsUpdate = true;
       }
 
+      const MP_SHOW_CUSTOM_KEY = 'algot_ski3d_mp_show_custom_v1';
+      let mpShowOthersCustom = true;
+      try {
+        const savedShow = localStorage.getItem(MP_SHOW_CUSTOM_KEY);
+        if (savedShow === '0') mpShowOthersCustom = false;
+      } catch {}
+      const mpShowCustomBtn = document.getElementById('mpShowCustomBtn');
+
+      function clearRemoteDecals(rem) {
+        if (!rem || !rem.decalEntries) return;
+        for (const e of rem.decalEntries) {
+          if (e.parent) e.parent.remove(e.mesh);
+          if (e.mesh.geometry) e.mesh.geometry.dispose();
+          if (e.mesh.material) {
+            if (e.ownsTex && e.mesh.material.map) e.mesh.material.map.dispose();
+            e.mesh.material.dispose();
+          }
+        }
+        rem.decalEntries.length = 0;
+      }
+
+      function attachRemoteDecalMesh(rem, meshIdx, posArr, normArr, uvArr, tex, layerIdx, ownsTex = false, opacity = 1.0) {
+        const parent = rem.meshList[meshIdx];
+        if (!parent || !posArr.length) return;
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
+        geo.setAttribute('normal', new THREE.Float32BufferAttribute(normArr, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvArr, 2));
+        const mat = makeDecalMaterial(tex, layerIdx, opacity);
+        const m = new THREE.Mesh(geo, mat);
+        m.userData.isDecal = true;
+        m.renderOrder = 1 + Math.min(8, layerIdx * 0.03);
+        parent.add(m);
+        rem.decalEntries.push({ mesh: m, parent, ownsTex });
+      }
+
+      function rebuildRemoteDecals(rem) {
+        if (!rem) return;
+        clearRemoteDecals(rem);
+        if (!mpShowOthersCustom || !Array.isArray(rem.paintOps) || !rem.paintOps.length) return;
+        let lIdx = 0;
+        for (const op of rem.paintOps) {
+          if (!op || !op.kind || !op.kind.startsWith('proj_')) continue;
+          const layerIdx = ++lIdx;
+          const normalPush = 0.0024 + (layerIdx % 35) * 0.00018;
+          if (op.kind === 'proj_stroke' && Array.isArray(op.dabs)) {
+            const tex = getBrushDabTexture(op.color || '#38bdf8', op.shape || 'circle');
+            const opAlpha = op.opacity !== undefined ? op.opacity : 1.0;
+            const byMesh = new Map();
+            for (const dab of op.dabs) {
+              if (!dab || !Array.isArray(dab.targets)) continue;
+              for (const target of dab.targets) {
+                let b = byMesh.get(target.meshIdx);
+                if (!b) { b = { pos: [], norm: [], uv: [] }; byMesh.set(target.meshIdx, b); }
+                appendClippedDecalGeometry(target, dab.halfW, dab.halfH, dab.depth, b.pos, b.norm, b.uv, normalPush, rem.meshList);
+              }
+            }
+            for (const [mIdx, b] of byMesh.entries()) {
+              attachRemoteDecalMesh(rem, mIdx, b.pos, b.norm, b.uv, tex, layerIdx, false, opAlpha);
+            }
+          } else if (op.kind === 'proj_text' && Array.isArray(op.targets)) {
+            const built = buildProjectedTextTexture(op.text || 'SEND IT', op.color || '#ffffff', op.font || 'bitcount', op.outline || '#000000');
+            let firstOwned = true;
+            for (const target of op.targets) {
+              const pos = [], norm = [], uv = [];
+              if (appendClippedDecalGeometry(target, op.halfW, op.halfH, op.depth, pos, norm, uv, normalPush, rem.meshList)) {
+                attachRemoteDecalMesh(rem, target.meshIdx, pos, norm, uv, built.tex, layerIdx, firstOwned, 1.0);
+                firstOwned = false;
+              }
+            }
+            if (firstOwned) built.tex.dispose();
+          } else if (op.kind === 'proj_image' && op.imgData && Array.isArray(op.targets)) {
+            const imgOpts = {
+              tint: op.tint || '#ffffff',
+              tintAmt: op.tintAmt || 0,
+              bright: op.bright !== undefined ? op.bright : 1,
+              flipH: !!op.flipH
+            };
+            const opAlpha = op.opacity !== undefined ? op.opacity : 1.0;
+            getHighResImageTexture(op.imgData, imgOpts, (tex) => {
+              if (!mpShowOthersCustom || !mpRemotes.has(rem.id)) return;
+              for (const target of op.targets) {
+                const pos = [], norm = [], uv = [];
+                if (appendClippedDecalGeometry(target, op.halfW, op.halfH, op.depth, pos, norm, uv, normalPush, rem.meshList)) {
+                  attachRemoteDecalMesh(rem, target.meshIdx, pos, norm, uv, tex, layerIdx, false, opAlpha);
+                }
+              }
+            });
+          }
+        }
+      }
+
+      function applyRemoteVisualSkin(rem) {
+        if (!rem) return;
+        const s = mpShowOthersCustom ? rem.skin : { ...DEFAULT_SKIN };
+        const m = rem.mats;
+        if (s.goggles) m.mGoggle.color.set(s.goggles);
+        if (s.helmet) m.mHelmet.color.set(s.helmet);
+        if (s.hair) m.mHair.color.set(s.hair);
+        if (s.jacket) m.mJacket.color.set(s.jacket);
+        if (s.trim) m.mJacketTrim.color.set(s.trim);
+        if (s.scarf) m.mScarf.color.set(s.scarf);
+        if (s.pants) m.mPants.color.set(s.pants);
+        if (s.skis) m.mSkiTop.color.set(s.skis);
+        if (s.skiAccent) applyGradientToMat(m.mSkiAccent, s.skiAccent, s.gradient2, s.gradientMode);
+        if (s.pack) m.mPack.color.set(s.pack);
+        if (s.gloves) m.mGlove.color.set(s.gloves);
+        if (s.boots) m.mBoot.color.set(s.boots);
+        if (s.skin) m.mSkin.color.set(s.skin);
+        if (rem.rig && rem.rig.applyModels) rem.rig.applyModels(s);
+        rebuildRemoteDecals(rem);
+      }
+
+      function syncMpShowCustomUI() {
+        if (mpShowCustomBtn) {
+          mpShowCustomBtn.textContent = mpShowOthersCustom ? "SHOW OTHERS' CUSTOMS: ON" : "SHOW OTHERS' CUSTOMS: OFF";
+        }
+      }
+      if (mpShowCustomBtn) {
+        mpShowCustomBtn.addEventListener('click', () => {
+          mpShowOthersCustom = !mpShowOthersCustom;
+          try { localStorage.setItem(MP_SHOW_CUSTOM_KEY, mpShowOthersCustom ? '1' : '0'); } catch {}
+          syncMpShowCustomUI();
+          for (const rem of mpRemotes.values()) applyRemoteVisualSkin(rem);
+        });
+      }
+      syncMpShowCustomUI();
+
       function createRemoteSkier(id, name, skinCfg) {
         const s = { ...DEFAULT_SKIN, ...(skinCfg || {}) };
-        const mats = cloneSkierMats(s);
+        const visSkin = mpShowOthersCustom ? s : { ...DEFAULT_SKIN };
+        const mats = cloneSkierMats(visSkin);
         const remRig = createRiggedSkier(mats);
-        remRig.applyModels(s);
+        remRig.applyModels(visSkin);
+
+        const meshList = [];
+        remRig.root.traverse((obj) => {
+          if (obj.isMesh && !obj.userData.isDecal) meshList.push(obj);
+        });
 
         const nameplate = makeNameplateSprite(name);
         remRig.root.add(nameplate.sprite);
@@ -10819,10 +12965,13 @@
         if (remRig.applyHeadlamp) remRig.applyHeadlamp(remHl);
 
         scene.add(remRig.root);
-        return {
+        const rem = {
           id,
           name: name || 'SKIER',
           skin: s,
+          paintOps: Array.isArray(s.paintOps) ? s.paintOps : [],
+          meshList,
+          decalEntries: [],
           headlamp: remHl,
           mats,
           rig: remRig,
@@ -10858,6 +13007,8 @@
           grindTipTilt: 0,
           lastSeen: performance.now()
         };
+        rebuildRemoteDecals(rem);
+        return rem;
       }
 
       function applyRemoteSkin(rem, skinCfg, name) {
@@ -10868,24 +13019,10 @@
         }
         if (skinCfg && typeof skinCfg === 'object') {
           rem.skin = { ...rem.skin, ...skinCfg };
-          const s = rem.skin;
-          const m = rem.mats;
-          if (s.goggles) m.mGoggle.color.set(s.goggles);
-          if (s.helmet) m.mHelmet.color.set(s.helmet);
-          if (s.hair) m.mHair.color.set(s.hair);
-          if (s.jacket) m.mJacket.color.set(s.jacket);
-          if (s.trim) m.mJacketTrim.color.set(s.trim);
-          if (s.scarf) m.mScarf.color.set(s.scarf);
-          if (s.pants) m.mPants.color.set(s.pants);
-          if (s.skis) m.mSkiTop.color.set(s.skis);
-          if (s.skiAccent) applyGradientToMat(m.mSkiAccent, s.skiAccent, s.gradient2, s.gradientMode);
-          if (s.pack) m.mPack.color.set(s.pack);
-          if (s.gloves) m.mGlove.color.set(s.gloves);
-          if (s.boots) m.mBoot.color.set(s.boots);
-          if (s.skin) m.mSkin.color.set(s.skin);
-          if (rem.rig && rem.rig.applyModels) rem.rig.applyModels(s);
-          if (s.headlamp && typeof s.headlamp === 'object') {
-            rem.headlamp = { ...DEFAULT_HEADLAMP, ...s.headlamp };
+          if (Array.isArray(skinCfg.paintOps)) rem.paintOps = skinCfg.paintOps;
+          applyRemoteVisualSkin(rem);
+          if (rem.skin.headlamp && typeof rem.skin.headlamp === 'object') {
+            rem.headlamp = { ...DEFAULT_HEADLAMP, ...rem.skin.headlamp };
             if (rem.rig && rem.rig.applyHeadlamp) rem.rig.applyHeadlamp(rem.headlamp);
           }
         }
@@ -10894,6 +13031,7 @@
       function removeRemoteSkier(id) {
         const rem = mpRemotes.get(id);
         if (!rem) return;
+        clearRemoteDecals(rem);
         scene.remove(rem.root);
         if (rem.nameplate && rem.nameplate.tex) rem.nameplate.tex.dispose();
         if (rem.rig && rem.rig.hlGlowMat) rem.rig.hlGlowMat.dispose();
@@ -11026,8 +13164,22 @@
         mpSendRaw({ type: 'world', mGen: { ...mGen }, peakGen: { ...peakGen } });
       }
 
+      function getCompactMpPaintOps() {
+        const out = [];
+        let approxBytes = 0;
+        const recent = skierPaintOps.slice(-45);
+        for (const op of recent) {
+          if (!op || !op.kind || !op.kind.startsWith('proj_')) continue;
+          const s = JSON.stringify(op);
+          if (approxBytes + s.length > 320000) continue;
+          approxBytes += s.length;
+          out.push(op);
+        }
+        return out;
+      }
+
       function getMpSyncSkin() {
-        return { ...skierSkin, headlamp: { ...headlampCfg } };
+        return { ...skierSkin, headlamp: { ...headlampCfg }, paintOps: getCompactMpPaintOps() };
       }
 
       function mpBroadcastProfile() {
@@ -11769,19 +13921,38 @@
             horizonGroup.position.set(specRem.pos.x, specRem.pos.y - 15, specRem.pos.z);
           }
         } else if (customizerOpen) {
-          // Close-up showcase camera orbiting the skier, framed on the right of the left-hand customizer!
+          // 3D Alpine Summit Chalet Studio: ALWAYS neutral upright standing pose; Flip Skis detaches & floats skis higher off the ground!
           for (const part of rig.fpHiddenParts) part.visible = true;
           rig.packGroup.visible = skierSkin.backpack !== false;
-          const ct = now * 0.00055;
-          const desiredCamX = skier.x + Math.sin(ct) * 4.3;
-          const desiredCamZ = skier.z + Math.cos(ct) * 4.3;
-          const desiredCamY = skier.y + 1.85;
-          camPos.lerp(_desiredLook.set(desiredCamX, desiredCamY, desiredCamZ), 1 - Math.exp(-7 * dt));
+          rig.root.position.set(STUDIO_ORIGIN.x, STUDIO_ORIGIN.y + 0.14, STUDIO_ORIGIN.z);
+          rig.root.rotation.set(0, Math.PI, 0);
+          rig.leanPivot.rotation.set(0, 0, 0);
+          rig.trickPivot.quaternion.identity();
+          animateRigPose(rig, STUDIO_NEUTRAL_POSE, Math.max(dt, 0.05));
+
+          // Flip Skis: smoothly detach both skis off the boots and float them upright higher off the ground with their undersides facing straight toward the camera!
+          const flipTarget = studioFlipSkis ? 1 : 0;
+          studioFlipBlend += (flipTarget - studioFlipBlend) * (1 - Math.exp(-10 * dt));
+          const fb = studioFlipBlend;
+          for (const leg of [rig.leftLeg, rig.rightLeg]) {
+            leg.skiGroup.position.set(0, -0.03 + fb * 1.91, fb * 0.62);
+            leg.skiGroup.rotation.set(-Math.PI * 0.5 * fb, 0, 0);
+          }
+
+          const horizR = Math.cos(studioPitch) * studioDist;
+          const desiredCamX = STUDIO_ORIGIN.x + Math.sin(studioYaw) * horizR;
+          const desiredCamZ = STUDIO_ORIGIN.z + Math.cos(studioYaw) * horizR;
+          const baseCamH = studioFlipSkis ? 1.92 : 1.18;
+          const desiredCamY = Math.max(STUDIO_ORIGIN.y + 0.28, STUDIO_ORIGIN.y + baseCamH + Math.sin(studioPitch) * studioDist);
+          camPos.lerp(_desiredLook.set(desiredCamX, desiredCamY, desiredCamZ), 1 - Math.exp(-12 * dt));
           camera.position.copy(camPos);
-          // Offset look target slightly left of camera-right so skier appears centered in the right viewport
-          const rightX = Math.cos(ct), rightZ = -Math.sin(ct);
-          camLook.lerp(_fpHeadPos.set(skier.x - rightX * 0.72, skier.y + 1.18, skier.z - rightZ * 0.72), 1 - Math.exp(-9 * dt));
+          // Offset look slightly left of camera-right so skier is cleanly framed to the right of the left-hand customizer panel
+          const rightX = Math.cos(studioYaw), rightZ = -Math.sin(studioYaw);
+          const panelShift = Math.min(0.65, studioDist * 0.16);
+          const lookY = STUDIO_ORIGIN.y + (studioFlipSkis ? 1.90 : 1.12);
+          camLook.lerp(_fpHeadPos.set(STUDIO_ORIGIN.x - rightX * panelShift, lookY, STUDIO_ORIGIN.z - rightZ * panelShift), 1 - Math.exp(-14 * dt));
           camera.lookAt(camLook);
+          horizonGroup.position.set(STUDIO_ORIGIN.x, STUDIO_ORIGIN.y - 25, STUDIO_ORIGIN.z);
         } else if (state === 'menu') {
           for (const part of rig.fpHiddenParts) part.visible = true;
           rig.packGroup.visible = skierSkin.backpack !== false;
