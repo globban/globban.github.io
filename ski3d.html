@@ -10,6 +10,10 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitcount+Single:wght@100..900&display=swap" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+    body.low-gfx, body.low-gfx * {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
     html, body {
       width: 100%;
       height: 100%;
@@ -1891,7 +1895,7 @@
       let spectateTargetId = null;
       let mpRole = 'offline'; // 'offline' | 'host' | 'guest'
       function getEffectivePowder() {
-        if (typeof isTomatoMode === 'function' && isTomatoMode()) return 0;
+        if (typeof isLowGfxMode === 'function' && isLowGfxMode()) return 0;
         const base = peakGen.peakType === 'park' ? 0.32 : 1.0;
         return base * ((peakGen.powderAmount ?? 100) / 100);
       }
@@ -1907,8 +1911,8 @@
       // QUALITY PRESETS (TOMATO -> HOLY SHIT) FOR INFINITE CHUNKS
       // =====================================================================
       const QUALITY_PRESETS = [
-        { name: 'TOMATO',    segX: 40,  chunkSegZ: 26,  shadowMap: 0,    dprCap: 0.65, flakes: 0,    particles: 30,  bump: false, texSize: 64,   trackRadius: 2.0,  normalInterval: 999,   tomato: true },
-        { name: 'POTATO',    segX: 56,  chunkSegZ: 36,  shadowMap: 0,    dprCap: 0.9,  flakes: 0,    particles: 90,  bump: false, texSize: 128,  trackRadius: 1.9,  normalInterval: 0.14 },
+        { name: 'TOMATO',    segX: 24,  chunkSegZ: 16,  shadowMap: 0,    dprCap: 0.45, flakes: 0,    particles: 18,  bump: false, texSize: 64,   trackRadius: 2.0,  normalInterval: 999,   tomato: true, lowGfx: true },
+        { name: 'POTATO',    segX: 34,  chunkSegZ: 22,  shadowMap: 0,    dprCap: 0.65, flakes: 0,    particles: 45,  bump: false, texSize: 64,   trackRadius: 2.0,  normalInterval: 999,   lowGfx: true },
         { name: 'LOW',       segX: 88,  chunkSegZ: 56,  shadowMap: 1024, dprCap: 1.0,  flakes: 350,  particles: 160, bump: true,  texSize: 256,  trackRadius: 1.45, normalInterval: 0.11 },
         { name: 'MEDIUM',    segX: 124, chunkSegZ: 80,  shadowMap: 1024, dprCap: 1.5,  flakes: 750,  particles: 240, bump: true,  texSize: 256,  trackRadius: 1.2,  normalInterval: 0.09 },
         { name: 'HIGH',      segX: 168, chunkSegZ: 108, shadowMap: 2048, dprCap: 2.0,  flakes: 1250, particles: 360, bump: true,  texSize: 512,  trackRadius: 0.98, normalInterval: 0.075 },
@@ -1922,7 +1926,9 @@
       const savedQualityNum = savedQualityRaw !== null ? parseInt(savedQualityRaw, 10) : NaN;
       let qualityIdx = Number.isFinite(savedQualityNum) ? Math.max(0, Math.min(QUALITY_PRESETS.length - 1, savedQualityNum)) : (isMobileDefault ? 1 : 4);
       function isTomatoMode() { return !!(QUALITY_PRESETS[qualityIdx] && QUALITY_PRESETS[qualityIdx].tomato); }
+      function isLowGfxMode() { return !!(QUALITY_PRESETS[qualityIdx] && QUALITY_PRESETS[qualityIdx].lowGfx); }
       function isHolyShitMode() { return !!(QUALITY_PRESETS[qualityIdx] && QUALITY_PRESETS[qualityIdx].holyShit); }
+      document.body.classList.toggle('low-gfx', isLowGfxMode());
       // Exponential render distance steps (meters): lower low (60m) & higher high (1600m) with 12 smooth steps!
       const RENDER_DIST_STEPS = [60, 90, 120, 160, 220, 300, 400, 520, 680, 900, 1200, 1600];
       const RENDER_DIST_KEY = 'algot_ski3d_renderdist_v2';
@@ -1930,7 +1936,7 @@
       const savedRenderDistNum = savedRenderDistRaw !== null ? parseInt(savedRenderDistRaw, 10) : NaN;
       let renderDistIdx = Number.isFinite(savedRenderDistNum)
         ? Math.max(0, Math.min(RENDER_DIST_STEPS.length - 1, savedRenderDistNum))
-        : (isTomatoMode() ? 4 : (isHolyShitMode() ? 8 : 6));
+        : (isTomatoMode() ? 2 : (isLowGfxMode() ? 3 : (isHolyShitMode() ? 8 : 6)));
       let renderDistMeters = RENDER_DIST_STEPS[renderDistIdx];
       let renderDistChunks = Math.max(1, Math.ceil(renderDistMeters / 120));
       if (renderDistSlider) renderDistSlider.value = String(renderDistIdx);
@@ -2184,9 +2190,10 @@
       // =====================================================================
       // THREE.JS SCENE & LIGHTING
       // =====================================================================
-      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      // Disable 4x MSAA on Tomato/Potato for huge fill-rate savings on Chromebook/integrated GPUs!
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isLowGfxMode(), powerPreference: 'high-performance' });
       renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.enabled = !isLowGfxMode();
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.08;
@@ -2652,7 +2659,7 @@
             sunLight.intensity = holy ? 0.16 : 0.12;
             scene.environmentIntensity = 0.22;
             headlamp.intensity = 120 * hlBright;
-            headlampCore.intensity = isTomatoMode() ? 0 : 145 * hlBright;
+            headlampCore.intensity = isLowGfxMode() ? 0 : 145 * hlBright;
             document.body.style.background = '#020610';
           } else {
             scene.background.setHex(0x060f1f);
@@ -2681,7 +2688,7 @@
             sunLight.intensity = (holy ? 1.62 : 1.42) * 0.42;
             scene.environmentIntensity = 0.48;
             headlamp.intensity = 105 * hlBright;
-            headlampCore.intensity = isTomatoMode() ? 0 : 125 * hlBright;
+            headlampCore.intensity = isLowGfxMode() ? 0 : 125 * hlBright;
             document.body.style.background = '#5d7a99';
           } else {
             scene.background.setHex(0xa9cce8);
@@ -3417,9 +3424,12 @@
       function getParkFeatureSegments(f) {
         if (f._cachedSegs) return f._cachedSegs;
         const isBox = (f.kind === 'box' || f.kind === 'pyramid_box');
-        const segs = isBox
-          ? (f.kind === 'pyramid_box' ? 20 : 18)
-          : ((f.kind === 'rainbow' || f.kind === 's_rail' || f.kind === 'vertical_s_rail' || f.kind === 'staircase') ? 24 : 18);
+        const lowGfx = typeof isLowGfxMode === 'function' && isLowGfxMode();
+        const segs = lowGfx
+          ? (isBox ? 6 : ((f.kind === 'rainbow' || f.kind === 's_rail' || f.kind === 'vertical_s_rail') ? 10 : 7))
+          : (isBox
+            ? (f.kind === 'pyramid_box' ? 20 : 18)
+            : ((f.kind === 'rainbow' || f.kind === 's_rail' || f.kind === 'vertical_s_rail' || f.kind === 'staircase') ? 24 : 18));
         const radius = isBox ? 0 : (f.kind === 'pvc_pipe' ? 0.40 : 0.23);
         const halfW = isBox ? (f.boxWidth * 0.5) : radius;
 
@@ -3859,7 +3869,7 @@
 
       function makeSlopeLight(inwardSign) {
         const g = new THREE.Group();
-        const pMat = isTomatoMode() ? lightPoleMatLambert : lightPoleMat;
+        const pMat = isLowGfxMode() ? lightPoleMatLambert : lightPoleMat;
         // High stadium alpine floodlight pole (18.5m tall)
         const pole = new THREE.Mesh(sharedLampPoleGeo, pMat);
         pole.position.y = 9.25;
@@ -3894,7 +3904,7 @@
         const g = new THREE.Group();
         const paintMat = f.kind === 'pvc_pipe'
           ? pvcMat
-          : getParkPaintMat(f.color, isTomatoMode());
+          : getParkPaintMat(f.color, isLowGfxMode());
 
         const segList = getParkFeatureSegments(f);
         if (f.kind === 'box' || f.kind === 'pyramid_box') {
@@ -4502,7 +4512,7 @@
             const densityWave = peakGen.alternatingSpawn
               ? (0.55 + 0.55 * Math.sin(chunkIdx * 0.85 + chunkX * 1.13 + mGen.vPhase1) + (rand() - 0.5) * 0.75)
               : 1.0;
-            const tomatoPropScale = tomato ? 0.55 : 1.0;
+            const tomatoPropScale = tomato ? 0.40 : (preset.lowGfx ? 0.58 : 1.0);
             const basePropCount = Math.max(8, Math.min(95, Math.round(46 * Math.max(0.22, densityWave) * tomatoPropScale)));
             const baseTreeRatio = isPark ? 0.82 : (0.55 + rand() * 0.35);
             const treeCount = peakGen.trees ? Math.min(180, Math.round(basePropCount * baseTreeRatio * ((peakGen.treeRate ?? 100) / 100))) : 0;
@@ -4564,12 +4574,13 @@
             const dummy = new THREE.Object3D();
             const castPropShadow = preset.shadowMap > 0 && lod < 2;
             const holy = !!preset.holyShit;
+            const lowGfxChunk = !!preset.lowGfx;
             if (batchedTrees.length > 0) {
               const nT = batchedTrees.length;
-              const trunkInst = new THREE.InstancedMesh(sharedTreeTrunkGeo, tomato ? trunkMatLambert : trunkMat, nT);
+              const trunkInst = new THREE.InstancedMesh(sharedTreeTrunkGeo, lowGfxChunk ? trunkMatLambert : trunkMat, nT);
               trunkInst.castShadow = castPropShadow;
               trunkInst.receiveShadow = holy;
-              if (tomato) {
+              if (lowGfxChunk) {
                 const coneInst = new THREE.InstancedMesh(sharedTomatoTreeConeGeo, pineMatLambert, nT);
                 for (let i = 0; i < nT; i++) {
                   const t = batchedTrees[i];
@@ -4634,7 +4645,7 @@
             }
             if (batchedRocks.length > 0) {
               const nR = batchedRocks.length;
-              const rockInst = new THREE.InstancedMesh(sharedBoulderGeo, tomato ? rockMatLambert : rockMat, nR);
+              const rockInst = new THREE.InstancedMesh(sharedBoulderGeo, lowGfxChunk ? rockMatLambert : rockMat, nR);
               rockInst.castShadow = castPropShadow;
               rockInst.receiveShadow = castPropShadow;
               const capInst = (!tomato && holy) ? new THREE.InstancedMesh(sharedBoulderSnowGeo, pineSnowMat, nR) : null;
@@ -4732,8 +4743,8 @@
         const aheadZ = Math.max(1, Math.min(14, renderDistChunks || 3));
         const maxZ = curZ + aheadZ;
         const distM = Math.max(120, renderDistMeters || 400);
-        // Park mode = 1 clean lane only; Backcountry = 1 side lane on each side (3 lanes wide, shifting with you!)
-        const sideRadius = peakGen.peakType === 'park' ? 0 : 1;
+        // Park mode & Tomato/Potato = 1 clean lane only (cuts geometry & chunk CPU work by 66% on Chromebooks!); Backcountry Low+ = 3 lanes!
+        const sideRadius = (peakGen.peakType === 'park' || isLowGfxMode()) ? 0 : 1;
         const minX = curX - sideRadius;
         const maxX = curX + sideRadius;
         const maxDiag = distM + MAP_W * 1.1;
@@ -4784,7 +4795,9 @@
         if (pending.length > 0) {
           pending.sort((a, b) => a[3] - b[3]);
           if (freshLoad) {
-            for (const [cx, cz, key, , targetLod] of pending) {
+            // On Tomato/Potato, only build nearest 2 chunks synchronously and stream the rest 1 per 2 frames so Chromebooks never freeze!
+            const immediateBatch = isLowGfxMode() ? pending.slice(0, 2) : pending;
+            for (const [cx, cz, key, , targetLod] of immediateBatch) {
               chunks.set(key, createChunk(cz, cx, targetLod));
             }
           } else {
@@ -4989,7 +5002,7 @@
       }
 
       function depressSnowAt(wx, wz, radius, maxSink) {
-        if (isTomatoMode()) return;
+        if (isLowGfxMode()) return;
         const cxMin = getChunkX(wx - radius - 1.5);
         const cxMax = getChunkX(wx + radius + 1.5);
         const czMin = getChunkZ(wz - radius - 1.5);
@@ -5585,7 +5598,7 @@
       let sparkCursor = 0;
 
       function emitRailSparks(x, y, z, vx, vy, vz, count = 3) {
-        if (isTomatoMode()) count = Math.max(1, Math.floor(count * 0.5));
+        if (isLowGfxMode()) count = Math.max(1, Math.floor(count * 0.45));
         for (let i = 0; i < count; i++) {
           const s = sparkPool[sparkCursor];
           sparkCursor = (sparkCursor + 1) % SPARK_MAX;
@@ -5674,12 +5687,14 @@
         qualityIdx = Math.max(0, Math.min(QUALITY_PRESETS.length - 1, idx));
         const preset = QUALITY_PRESETS[qualityIdx];
         const tomato = !!preset.tomato;
+        const lowGfx = !!preset.lowGfx;
         const holy = !!preset.holyShit;
+        document.body.classList.toggle('low-gfx', lowGfx);
         qualityLabel.textContent = preset.name;
         lsSet(QUALITY_KEY, String(qualityIdx));
 
         if (syncRenderDist) {
-          renderDistIdx = tomato ? 4 : (holy ? 8 : 6);
+          renderDistIdx = tomato ? 2 : (lowGfx ? 3 : (holy ? 8 : 6));
           renderDistMeters = RENDER_DIST_STEPS[renderDistIdx];
           renderDistChunks = Math.max(1, Math.ceil(renderDistMeters / CHUNK_LEN));
           if (renderDistSlider) renderDistSlider.value = String(renderDistIdx);
@@ -5719,10 +5734,11 @@
           sunLight.castShadow = false;
         }
 
-        if (typeof speedStreaks !== 'undefined') speedStreaks.visible = !tomato;
-        if (tomato && typeof skier !== 'undefined') skier.sinkVisual = 0;
+        if (typeof speedStreaks !== 'undefined') speedStreaks.visible = !lowGfx;
+        if (lowGfx && typeof skier !== 'undefined') skier.sinkVisual = 0;
 
-        createSnowTextures(preset.texSize, preset.bump, tomato, holy);
+        createSnowTextures(preset.texSize, preset.bump, lowGfx, holy);
+        parkFeatureCache.clear();
         clearAllChunks();
         ensureChunksAround(skier.x, skier.z);
         rebuildSnowflakes(preset.flakes);
@@ -13061,7 +13077,7 @@
       }
 
       function updateRemoteHeadlamps() {
-        if (isTomatoMode() || mpRemotes.size === 0) {
+        if (isLowGfxMode() || mpRemotes.size === 0) {
           for (const rhl of remoteHeadlampPool) rhl.intensity = 0;
           return;
         }
@@ -14127,7 +14143,7 @@
         motionBlurMat.uniforms.uNight.value = isNightMode ? 1.0 : 0.0;
 
         // GPU Post-Process Pass: Radial Motion Blur + HOLY SHIT HDR Bloom, Sun Glare & Filmic Grading!
-        if ((motionBlurEnabled && !isTomatoMode()) || holyPost) {
+        if ((motionBlurEnabled && !isLowGfxMode()) || holyPost) {
           const blurSpeed = state === 'playing' ? Math.hypot(skier.vx, skier.vz) : 0;
           const grabBlurBoost = (state === 'playing' && !skier.grounded && skier.grabType) ? 0.26 : 0;
           const targetBlur = (motionBlurEnabled && state === 'playing')
