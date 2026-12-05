@@ -1,4 +1,11 @@
-[   
+[
+    {
+        "gameid": "mouse-dash",
+        "customurl": "mousedash.html",
+        "thumbnail": "TN/mousedash.svg",
+        "category": "casual",
+        "blocked": false
+    },
     {
         "gameid": "bad-piggies",
         "customurl": "/badpiggies/bp.html",
