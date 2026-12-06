@@ -10368,62 +10368,70 @@
         const spdRatio = Math.min(1, speed / 22);
         const chatter = skier.grounded ? spdRatio * (0.08 * Math.sin(tNow * 14.5) + 0.05 * Math.cos(tNow * 9.3)) : 0;
 
-        // Big juicy jelly bounce on landing & takeoff!
+        // Big juicy jelly bounce on jumping & landing (crisp damping — no pendulum swing!)
         if (justLanded) {
-          const hit = Math.min(1.4, Math.abs(localUpAcc) / 22 + 0.45);
-          activeJelly.hipsY.vel += hit * 2.6;     // Positive = knee-compensated squat compression!
-          activeJelly.spineX.vel += hit * 4.8;    // Torso whips forward then rebounds
-          activeJelly.headX.vel += hit * 7.2;     // Head bobbles hard
-          activeJelly.armLX.vel += hit * 6.5;     // Arms flop down & bounce back up
-          activeJelly.armRX.vel += hit * 6.5;
-          activeJelly.armLZ.vel += hit * 5.2;
-          activeJelly.armRZ.vel -= hit * 5.2;
+          const hit = Math.min(1.6, Math.abs(localUpAcc) / 16 + 0.65);
+          activeJelly.hipsY.vel += hit * 6.2;     // Strong waist/hip landing compression!
+          activeJelly.spineX.vel += hit * 10.8;   // Strong torso/waist landing whip!
+          activeJelly.spineZ.vel += (Math.random() < 0.5 ? 1 : -1) * hit * 2.2;
+          activeJelly.headX.vel += hit * 9.5;
+          activeJelly.armLX.vel += hit * 4.5;
+          activeJelly.armRX.vel += hit * 4.5;
+          activeJelly.armLZ.vel += hit * 3.0;
+          activeJelly.armRZ.vel -= hit * 3.0;
         } else if (justLaunched) {
-          activeJelly.hipsY.vel -= 1.4;
-          activeJelly.spineX.vel -= 2.4;
-          activeJelly.headX.vel -= 3.6;
-          activeJelly.armLX.vel -= 3.8;
-          activeJelly.armRX.vel -= 3.8;
+          const pop = Math.min(1.5, Math.max(0.7, Math.abs(skier.vy) / 9.5));
+          activeJelly.hipsY.vel -= pop * 4.6;     // Big jump takeoff waist/hip pop!
+          activeJelly.spineX.vel -= pop * 8.4;    // Big torso/waist jump whip!
+          activeJelly.headX.vel -= pop * 7.2;
+          activeJelly.armLX.vel -= pop * 4.4;
+          activeJelly.armRX.vel -= pop * 4.4;
+          activeJelly.legLX.vel += pop * 4.2;
+          activeJelly.legRX.vel += pop * 4.2;
+          activeJelly.legLK.vel += pop * 5.0;
+          activeJelly.legRK.vel += pop * 5.0;
         }
 
         const grabKeep = 1 - THREE.MathUtils.clamp(skier.grabBlend || 0, 0, 1);
         const butterKeep = skier.butterActive ? 0.50 : 1.0;
 
-        // 1. Knee-compensated squat bounce (hipsY here is squat amount >= 0; knee/hip flexion keeps skis 100% flush on snow!)
-        const targetSquat = THREE.MathUtils.clamp(Math.max(0, localUpAcc) * 0.008 + Math.abs(chatter) * 0.65, 0, 0.30) * butterKeep;
-        o.hipsY = stepJellySpring(activeJelly.hipsY, targetSquat, 10.5, 0.22, cdt, 0.38);
+        // 1. Snappy waist/hip squat-jiggle (strong on jumps/landings, calm on turns)
+        const targetSquat = THREE.MathUtils.clamp(Math.max(0, localUpAcc) * 0.017 + Math.abs(chatter) * 0.85, 0, 0.42) * butterKeep;
+        o.hipsY = stepJellySpring(activeJelly.hipsY, targetSquat, 11.5, 0.42, cdt, 0.50);
 
-        // 2. Spine jelly lag: bouncy, visibly rubbery upper body (real anatomical limits!)
-        const edgeLag = (skier.grounded ? skier.edgeAngle * 0.32 : 0);
-        o.spineX = stepJellySpring(activeJelly.spineX, THREE.MathUtils.clamp(-localFwdAcc * 0.022 + Math.max(0, localUpAcc) * 0.011 + chatter * 1.1, -0.42, 0.52) * butterKeep, 8.8, 0.19, cdt, 0.54);
-        o.spineZ = stepJellySpring(activeJelly.spineZ, THREE.MathUtils.clamp(localSideAcc * 0.024 - edgeLag + chatter * 0.9, -0.46, 0.46) * butterKeep, 8.2, 0.19, cdt, 0.48);
-        o.spineY = stepJellySpring(activeJelly.spineY, THREE.MathUtils.clamp(-spinRate * 0.055, -0.42, 0.42), 8.0, 0.21, cdt, 0.46);
+        // 2. Waist & spine: much calmer when turning, strong when jumping/landing!
+        const edgeLag = (skier.grounded ? skier.edgeAngle * 0.14 : 0);
+        const turnTwistScale = skier.grounded ? 0.025 : 0.065;
+        o.spineX = stepJellySpring(activeJelly.spineX, THREE.MathUtils.clamp(-localFwdAcc * 0.024 + Math.max(0, localUpAcc) * 0.024 + chatter * 1.2, -0.68, 0.82) * butterKeep, 10.5, 0.38, cdt, 0.82);
+        o.spineZ = stepJellySpring(activeJelly.spineZ, THREE.MathUtils.clamp(localSideAcc * 0.011 - edgeLag + chatter * 0.5, -0.34, 0.34) * butterKeep, 10.2, 0.42, cdt, 0.38);
+        o.spineY = stepJellySpring(activeJelly.spineY, THREE.MathUtils.clamp(-spinRate * turnTwistScale, -0.45, 0.45), 9.8, 0.42, cdt, 0.50);
 
-        // 3. Head/neck secondary floppy bobblehead pendulum
-        o.headX = stepJellySpring(activeJelly.headX, THREE.MathUtils.clamp(o.spineX * 0.95 - localFwdAcc * 0.014 + chatter * 1.5, -0.52, 0.58), 7.6, 0.16, cdt, 0.60);
-        o.headZ = stepJellySpring(activeJelly.headZ, THREE.MathUtils.clamp(o.spineZ * 1.05 + localSideAcc * 0.018, -0.52, 0.52), 7.4, 0.16, cdt, 0.55);
-        o.headY = stepJellySpring(activeJelly.headY, THREE.MathUtils.clamp(-spinRate * 0.065, -0.58, 0.58), 7.2, 0.18, cdt, 0.62);
+        // 3. Head/neck secondary follow-through
+        const headTurnScale = skier.grounded ? 0.020 : 0.048;
+        o.headX = stepJellySpring(activeJelly.headX, THREE.MathUtils.clamp(o.spineX * 0.68 - localFwdAcc * 0.008 + chatter * 0.7, -0.55, 0.62), 10.2, 0.42, cdt, 0.62);
+        o.headZ = stepJellySpring(activeJelly.headZ, THREE.MathUtils.clamp(o.spineZ * 0.65 + localSideAcc * 0.005, -0.30, 0.30), 10.0, 0.44, cdt, 0.34);
+        o.headY = stepJellySpring(activeJelly.headY, THREE.MathUtils.clamp(-spinRate * headTurnScale, -0.42, 0.42), 9.6, 0.44, cdt, 0.46);
 
-        // 4. Floppy jelly arms that visibly trail turns, fling out on spins, and bounce on bumps (locked during grabs!)
-        const spinFling = Math.min(0.85, Math.abs(spinRate) * 0.11);
-        const airFlail = (!skier.grounded && !skier.grinding) ? 0.22 * Math.sin(tNow * 8.5) : 0.06 * spdRatio * Math.sin(tNow * 11.2);
-        o.armLX = stepJellySpring(activeJelly.armLX, THREE.MathUtils.clamp(-localFwdAcc * 0.032 - localUpAcc * 0.018 + airFlail, -0.82, 0.85), 7.0, 0.18, cdt, 0.95) * grabKeep;
-        o.armLZ = stepJellySpring(activeJelly.armLZ, THREE.MathUtils.clamp(localSideAcc * 0.030 + spinFling + Math.abs(chatter) * 1.6, -0.25, 1.05), 6.5, 0.18, cdt, 1.15) * grabKeep;
-        o.armLE = stepJellySpring(activeJelly.armLE, THREE.MathUtils.clamp(-Math.abs(localFwdAcc) * 0.020 - spinFling * 0.55 - Math.abs(chatter) * 1.2, -0.78, 0.45), 7.4, 0.20, cdt, 0.85) * grabKeep;
+        // 4. Calmer, well-damped arms (minimal turn sway, responsive on jumps/landings)
+        const spinFling = skier.grounded ? Math.min(0.14, Math.abs(spinRate) * 0.020) : Math.min(0.42, Math.abs(spinRate) * 0.055);
+        const airFlail = (!skier.grounded && !skier.grinding) ? 0.11 * Math.sin(tNow * 7.5) : 0.015 * spdRatio * Math.sin(tNow * 10.5);
+        o.armLX = stepJellySpring(activeJelly.armLX, THREE.MathUtils.clamp(-localFwdAcc * 0.010 - localUpAcc * 0.012 + airFlail, -0.42, 0.45), 9.6, 0.48, cdt, 0.50) * grabKeep;
+        o.armLZ = stepJellySpring(activeJelly.armLZ, THREE.MathUtils.clamp(localSideAcc * 0.005 + spinFling, -0.10, 0.45), 9.4, 0.50, cdt, 0.50) * grabKeep;
+        o.armLE = stepJellySpring(activeJelly.armLE, THREE.MathUtils.clamp(-Math.abs(localFwdAcc) * 0.006 - spinFling * 0.25, -0.38, 0.22), 9.8, 0.50, cdt, 0.42) * grabKeep;
 
-        o.armRX = stepJellySpring(activeJelly.armRX, THREE.MathUtils.clamp(-localFwdAcc * 0.032 - localUpAcc * 0.018 - airFlail, -0.82, 0.85), 6.8, 0.18, cdt, 0.95) * grabKeep;
-        o.armRZ = stepJellySpring(activeJelly.armRZ, THREE.MathUtils.clamp(localSideAcc * 0.030 - spinFling - Math.abs(chatter) * 1.6, -1.05, 0.25), 6.3, 0.18, cdt, 1.15) * grabKeep;
-        o.armRE = stepJellySpring(activeJelly.armRE, THREE.MathUtils.clamp(-Math.abs(localFwdAcc) * 0.020 - spinFling * 0.55 - Math.abs(chatter) * 1.2, -0.78, 0.45), 7.2, 0.20, cdt, 0.85) * grabKeep;
+        o.armRX = stepJellySpring(activeJelly.armRX, THREE.MathUtils.clamp(-localFwdAcc * 0.010 - localUpAcc * 0.012 - airFlail, -0.42, 0.45), 9.4, 0.48, cdt, 0.50) * grabKeep;
+        o.armRZ = stepJellySpring(activeJelly.armRZ, THREE.MathUtils.clamp(localSideAcc * 0.005 - spinFling, -0.45, 0.10), 9.2, 0.50, cdt, 0.50) * grabKeep;
+        o.armRE = stepJellySpring(activeJelly.armRE, THREE.MathUtils.clamp(-Math.abs(localFwdAcc) * 0.006 - spinFling * 0.25, -0.38, 0.22), 9.6, 0.50, cdt, 0.42) * grabKeep;
 
         // 5. Airborne dangling jelly legs (planted solidly on snow/rails!)
         const airLegAmt = (!skier.grounded && !skier.grinding) ? grabKeep : 0;
-        o.legLX = stepJellySpring(activeJelly.legLX, airLegAmt * THREE.MathUtils.clamp(-localFwdAcc * 0.022 + 0.14 * Math.sin(tNow * 7.2), -0.45, 0.45), 7.8, 0.20, cdt, 0.52) * airLegAmt;
-        o.legLZ = stepJellySpring(activeJelly.legLZ, airLegAmt * THREE.MathUtils.clamp(localSideAcc * 0.018 + spinFling * 0.35, -0.15, 0.48), 7.6, 0.20, cdt, 0.50) * airLegAmt;
-        o.legLK = stepJellySpring(activeJelly.legLK, airLegAmt * THREE.MathUtils.clamp(Math.abs(localUpAcc) * 0.016 + 0.14 * Math.cos(tNow * 7.2), -0.30, 0.60), 8.2, 0.22, cdt, 0.65) * airLegAmt;
+        o.legLX = stepJellySpring(activeJelly.legLX, airLegAmt * THREE.MathUtils.clamp(-localFwdAcc * 0.022 + 0.14 * Math.sin(tNow * 7.2), -0.45, 0.45), 9.4, 0.44, cdt, 0.52) * airLegAmt;
+        o.legLZ = stepJellySpring(activeJelly.legLZ, airLegAmt * THREE.MathUtils.clamp(localSideAcc * 0.018 + spinFling * 0.35, -0.15, 0.48), 9.2, 0.44, cdt, 0.50) * airLegAmt;
+        o.legLK = stepJellySpring(activeJelly.legLK, airLegAmt * THREE.MathUtils.clamp(Math.abs(localUpAcc) * 0.016 + 0.14 * Math.cos(tNow * 7.2), -0.30, 0.60), 9.8, 0.46, cdt, 0.65) * airLegAmt;
 
-        o.legRX = stepJellySpring(activeJelly.legRX, airLegAmt * THREE.MathUtils.clamp(-localFwdAcc * 0.022 - 0.14 * Math.sin(tNow * 7.2), -0.45, 0.45), 7.6, 0.20, cdt, 0.52) * airLegAmt;
-        o.legRZ = stepJellySpring(activeJelly.legRZ, airLegAmt * THREE.MathUtils.clamp(localSideAcc * 0.018 - spinFling * 0.35, -0.48, 0.15), 7.4, 0.20, cdt, 0.50) * airLegAmt;
-        o.legRK = stepJellySpring(activeJelly.legRK, airLegAmt * THREE.MathUtils.clamp(Math.abs(localUpAcc) * 0.016 - 0.14 * Math.cos(tNow * 7.2), -0.30, 0.60), 8.0, 0.22, cdt, 0.65) * airLegAmt;
+        o.legRX = stepJellySpring(activeJelly.legRX, airLegAmt * THREE.MathUtils.clamp(-localFwdAcc * 0.022 - 0.14 * Math.sin(tNow * 7.2), -0.45, 0.45), 9.2, 0.44, cdt, 0.52) * airLegAmt;
+        o.legRZ = stepJellySpring(activeJelly.legRZ, airLegAmt * THREE.MathUtils.clamp(localSideAcc * 0.018 - spinFling * 0.35, -0.48, 0.15), 9.0, 0.44, cdt, 0.50) * airLegAmt;
+        o.legRK = stepJellySpring(activeJelly.legRK, airLegAmt * THREE.MathUtils.clamp(Math.abs(localUpAcc) * 0.016 - 0.14 * Math.cos(tNow * 7.2), -0.30, 0.60), 9.6, 0.46, cdt, 0.65) * airLegAmt;
 
         return o;
       }
@@ -10433,7 +10441,7 @@
         rig.root.rotation.set(0, 0, 0);
         rig.leanPivot.position.set(0, 0, 0);
         rig.leanPivot.rotation.set(0, 0, 0);
-        rig.trickPivot.position.set(0, 0, 0);
+        rig.trickPivot.position.set(0, 1.15, 0);
         rig.trickPivot.rotation.set(0, 0, 0);
         rig.hips.position.set(0, 1.02, 0);
         rig.hips.rotation.set(0, 0, 0);
@@ -10565,7 +10573,7 @@
         rig.root.quaternion.identity();
         rig.leanPivot.position.set(0, 0, 0);
         rig.leanPivot.quaternion.identity();
-        rig.trickPivot.position.set(0, 0, 0);
+        rig.trickPivot.position.set(0, 1.15, 0);
         rig.trickPivot.quaternion.identity();
         rig.hips.position.set(0, 0, 0);
 
@@ -11396,7 +11404,7 @@
         skier.butterCharge = 0;
         skier.butterAlignTimer = 0;
         skier.airTime = 0;
-        skier.sinkVisual = isTomatoMode() ? 0 : 0.02;
+        skier.sinkVisual = isTomatoMode() ? 0 : 0.14;
         skier.landSquash = 0;
         skier.landingStickTimer = 0;
         skier.afterbangTimer = 0;
@@ -13344,15 +13352,17 @@
           : (butterHeadPitchOverride !== null
             ? butterHeadPitchOverride
             : (pose.grabType ? (-spinePitch * 0.96 + 0.08) : (-spinePitch * 0.88)));
-        // Apply Active Jelly Ragdoll spring offsets cleanly to the TARGET pose (zero accumulation + real human joint limits!)
+        // Apply Active Jelly Ragdoll spring offsets cleanly to the TARGET pose (strong waist jiggle, calmer arms!)
         const jly = pose.jelly;
         if (jly) {
-          spinePitch = THREE.MathUtils.clamp(spinePitch + jly.spineX, -0.60, 1.05);
-          spineYaw = THREE.MathUtils.clamp(spineYaw + jly.spineY, -0.80, 0.80);
-          spineRoll = THREE.MathUtils.clamp(spineRoll + jly.spineZ, -0.65, 0.65);
-          targetHeadPitch = THREE.MathUtils.clamp(targetHeadPitch + jly.headX, -0.70, 0.80);
-          targetHeadYaw = THREE.MathUtils.clamp(targetHeadYaw + jly.headY, -0.95, 0.95);
-          headRoll = THREE.MathUtils.clamp(headRoll + jly.headZ, -0.60, 0.60);
+          hipsRoll = THREE.MathUtils.clamp(hipsRoll + jly.spineZ * 0.45, -0.45, 0.45);
+          hipsYaw = THREE.MathUtils.clamp(hipsYaw + jly.spineY * 0.35, -0.60, 0.60);
+          spinePitch = THREE.MathUtils.clamp(spinePitch + jly.spineX, -0.75, 1.15);
+          spineYaw = THREE.MathUtils.clamp(spineYaw + jly.spineY, -0.85, 0.85);
+          spineRoll = THREE.MathUtils.clamp(spineRoll + jly.spineZ, -0.78, 0.78);
+          targetHeadPitch = THREE.MathUtils.clamp(targetHeadPitch + jly.headX, -0.65, 0.75);
+          targetHeadYaw = THREE.MathUtils.clamp(targetHeadYaw + jly.headY, -0.90, 0.90);
+          headRoll = THREE.MathUtils.clamp(headRoll + jly.headZ, -0.55, 0.55);
           lArmX = THREE.MathUtils.clamp(lArmX + jly.armLX, -2.25, 1.25);
           lArmZ = THREE.MathUtils.clamp(lArmZ + jly.armLZ, -0.15, 2.05);
           lElbowX = THREE.MathUtils.clamp(lElbowX + jly.armLE, -2.20, 0.0);
@@ -13365,22 +13375,16 @@
             rHipX = THREE.MathUtils.clamp(rHipX + jly.legRX, -1.65, 0.55);
             rKneeX = THREE.MathUtils.clamp(rKneeX + jly.legRK, 0.0, 2.15);
           } else {
-            // Knee-compensated jelly squat bounce: knees flex while skis stay 100% flush on the snow (ZERO sinking!)
+            // Knee-compensated waist squat bounce
             const sq = Math.max(0, jly.hipsY);
             if (sq > 0.002) {
-              lHipX = THREE.MathUtils.clamp(lHipX - sq * 1.15, -1.45, 0.35);
-              rHipX = THREE.MathUtils.clamp(rHipX - sq * 1.15, -1.45, 0.35);
-              lKneeX = THREE.MathUtils.clamp(lKneeX + sq * 2.15, 0.0, 2.15);
-              rKneeX = THREE.MathUtils.clamp(rKneeX + sq * 2.15, 0.0, 2.15);
+              lHipX = THREE.MathUtils.clamp(lHipX - sq * 1.25, -1.45, 0.35);
+              rHipX = THREE.MathUtils.clamp(rHipX - sq * 1.25, -1.45, 0.35);
+              lKneeX = THREE.MathUtils.clamp(lKneeX + sq * 2.30, 0.0, 2.15);
+              rKneeX = THREE.MathUtils.clamp(rKneeX + sq * 2.30, 0.0, 2.15);
+              hipY = Math.max(0.70, hipY - sq * 0.24);
             }
           }
-        }
-        // Always match grounded hip height to actual bent-leg geometry so skis & boots NEVER sink below the snow surface!
-        if (pose.grounded && !pose.grinding && !pose.butterType && !pose.climbing) {
-          const avgHip = (lHipX + rHipX) * 0.5;
-          const avgKnee = (lKneeX + rKneeX) * 0.5;
-          const exactStandY = 0.08 + 0.48 * Math.cos(avgHip) + 0.44 * Math.cos(avgHip + avgKnee) + 0.04;
-          hipY = Math.max(hipY, exactStandY);
         }
 
         // Crisp spring-tracking lerp when jelly is active so bouncy jelly oscillations come through vividly!
@@ -14903,7 +14907,7 @@
             }
           }
 
-          const targetVisualSink = (0.03 + Math.min(0.08, carveFactor * 0.045)) * Math.min(1.3, effPowder);
+          const targetVisualSink = 0.02 + (0.11 + Math.min(0.24, carveFactor * 0.13)) * Math.min(1.6, effPowder);
           skier.sinkVisual += (targetVisualSink - skier.sinkVisual) * Math.min(1, 10 * dt);
 
           if (skier.hockeyStopBlend > 0.15 && speed > 1.2) {
