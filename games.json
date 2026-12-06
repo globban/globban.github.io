@@ -2,7 +2,7 @@
     {
         "gameid": "mouse-dash",
         "customurl": "mousedash.html",
-        "thumbnail": "TN/mousedash.svg",
+        "thumbnail": "TN/mousedash.jpg",
         "category": "casual",
         "blocked": false
     },
@@ -170,7 +170,7 @@
   {
     "gameid": "low-poly-ski",
     "customurl": "ski3d.html",
-    "thumbnail": "TN/ski3d.png",
+    "thumbnail": "TN/ski3d.jpg",
     "category": "sports",
     "blocked": false
   },
