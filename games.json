@@ -172,7 +172,8 @@
     "customurl": "ski3d.html",
     "thumbnail": "TN/ski3d.jpg",
     "category": "sports",
-    "blocked": false
+    "blocked": false,
+    "direct": true
   },
 
   {

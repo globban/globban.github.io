@@ -85,7 +85,8 @@
   {
     "gameid": "low-poly-ski",
     "customurl": "ski3d.html",
-    "thumbnail": "TN/ski3d.jpg"
+    "thumbnail": "TN/ski3d.jpg",
+    "direct": true
   },
     {
         "gameid": "bloxdhop-io",
